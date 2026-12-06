@@ -73,6 +73,7 @@ class Flag(StrEnum):
     CONFLICT = "conflict"
     IMPACT_REVIEW = "impact_review"
     LAUNCH_RISK = "launch_risk"
+    INJECTION_SUSPECT = "injection_suspect"
 
 
 class Actor(StrEnum):

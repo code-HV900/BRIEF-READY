@@ -6,6 +6,10 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 
 | Date | Tool | What it produced | Reviewed by |
 |---|---|---|---|
+| 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 9 docs: README rewrite, limitations, this file, architecture update | V Harshith |
+| 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 8: v2 prompts (injection isolation), hardening, axe-core accessibility tests, Dockerfile and deploy script, Groq reasoning-effort setting; live eval runs on Gemini and Groq | V Harshith |
+| 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 7: E05 readings, E06 scenarios, contradiction handling, frontend for all three | V Harshith |
+| 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 6 MVP gate check (live end-to-end run) | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 5 frontend (React app, tests, Playwright e2e); eval runner, eval dataset labels (draft, need human review), fixture re-recording; Phase 4 review loop | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 3 core pipeline engines, prompts, tests | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 1 schemas + knowledge drafts; Phase 2 LLM adapter and tests | V Harshith |
@@ -15,8 +19,8 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 
 | Provider | Role | Status |
 |---|---|---|
-| Google Gemini API (free tier) | Primary LLM | Integrated (Phase 2) via `google-genai` SDK. Live smoke test passing |
-| Groq API (free tier) | Fallback LLM | Integrated (Phase 2) via `groq` SDK. Not live-tested yet (no key) |
+| Google Gemini API (free tier) | Primary LLM | Integrated (Phase 2) via `google-genai` SDK. Used for all saved responses and the main live eval. The key shared in chat was deleted on 2026-12-06. Its replacement (new "AQ." format) is rejected by Google with 401, so the app currently falls back to Groq |
+| Groq API (free tier) | Fallback LLM | Integrated (Phase 2) via `groq` SDK. Live-tested 2026-12-06 with `openai/gpt-oss-120b` (`GROQ_REASONING_EFFORT=low`). Free-tier rate limits and one injection failure are recorded in the README |
 | FixtureProvider (saved responses) | Offline demo / tests | Built. Holds real gemini-3.5-flash-lite responses for the synthetic bakery request (tests; includes Phase 7 readings and scenario wording) and the six synthetic eval cases (`eval/fixtures/`), all recorded 2026-12-06. Sessions using it set `used_saved_responses` |
 
 ## Libraries

@@ -81,17 +81,13 @@ def stage(files: list[str], target: Path, secrets: list[str]) -> None:
             if value.encode() in data:
                 raise SystemExit(f"Refusing to deploy: {f} contains a secret value.")
     readme = target / "README.md"
-    readme.write_text(
-        SPACE_HEADER + readme.read_text(encoding="utf-8"), encoding="utf-8"
-    )
+    readme.write_text(SPACE_HEADER + readme.read_text(encoding="utf-8"), encoding="utf-8")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--space", help="USER/NAME (default: <your user>/briefready)")
-    parser.add_argument(
-        "--public", action="store_true", help="anyone with the link can use it"
-    )
+    parser.add_argument("--public", action="store_true", help="anyone with the link can use it")
     args = parser.parse_args()
 
     try:
@@ -100,16 +96,10 @@ def main() -> int:
         hint = 'Install the deploy extra: backend/.venv/bin/pip install -e "backend[deploy]"'
         raise SystemExit(hint) from exc
 
-    env = (
-        {k: v for k, v in dotenv_values(ENV_FILE).items() if v}
-        if ENV_FILE.exists()
-        else {}
-    )
+    env = {k: v for k, v in dotenv_values(ENV_FILE).items() if v} if ENV_FILE.exists() else {}
     token = os.environ.get("HF_TOKEN") or env.get("HF_TOKEN")
     if not token:
-        raise SystemExit(
-            "Set HF_TOKEN (a write token from huggingface.co/settings/tokens)."
-        )
+        raise SystemExit("Set HF_TOKEN (a write token from huggingface.co/settings/tokens).")
     api = HfApi(token=token)
     user = api.whoami()["name"]
     space = args.space or f"{user}/briefready"
@@ -133,9 +123,7 @@ def main() -> int:
             api.add_space_variable(space, name, value)
             print(f"variable set: {name}={value}")
 
-    secret_values = [
-        (env.get(n) or "").split("#", 1)[0].strip() for n in (*SECRETS, "HF_TOKEN")
-    ]
+    secret_values = [(env.get(n) or "").split("#", 1)[0].strip() for n in (*SECRETS, "HF_TOKEN")]
     files = files_to_upload()
     with tempfile.TemporaryDirectory() as tmp:
         stage(files, Path(tmp), [v for v in secret_values if len(v) >= 8] + [token])
@@ -150,9 +138,7 @@ def main() -> int:
     print(f"uploaded {len(files)} files")
     print(f"Space:  https://huggingface.co/spaces/{space}")
     print(f"App:    https://{owner.lower()}-{name.lower().replace('_', '-')}.hf.space")
-    print(
-        "Visibility:", "public" if args.public else "private (only you, when logged in)"
-    )
+    print("Visibility:", "public" if args.public else "private (only you, when logged in)")
     return 0
 
 

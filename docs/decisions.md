@@ -315,3 +315,47 @@ Format: date · decision · reason · approved by
 - **Security:** a test call printed a Groq error message that echoed the request, and the key had been pasted on the
   model line. That key was replaced. Key tests now print only status codes, never error text.
 - **Approved by:** V Harshith (key rotation and Groq key).
+
+### 2026-12-06 · Phase 9: docs
+- **README rewritten** for judges, teammates and new developers:
+  - What it does, a 3-command quick start (checked in a fresh clone with no keys), and how it works.
+  - Configuration, evaluation with caveats, deploy steps, a full limitations list, layout and team.
+- **Live eval on Groq** (`openai/gpt-oss-120b`, report `eval/reports/eval_groq_20261206-182803.md`):
+  - Only 2 of 6 cases completed. Free-tier per-minute token limits (429) stopped the rest. Our back-off of 1 s and
+    then 2 s does not outlast a one-minute window.
+  - One schema failure (category outside the enum) was handled by the retry and `review_needed`, as designed.
+  - **Evidence-rule finding:** in `hostile_injection`, the pipeline marked the injected sentence "the site includes an
+    online shop with 500 products" as Confirmed. The quote is real, so E02 accepts it. Gemini did not do this.
+    Delimiters alone don't stop every model, and code cannot tell an injected instruction from a requirement when
+    both are quoted from the request.
+  - This is documented in the README Limitations and in architecture.md. A code guard was then added; see the next
+    entry.
+- **Docs updated:** architecture.md (status, fallback rules, trust boundary), ai-disclosure.md (phases 6–9, provider
+  status).
+- **Approved by:** V Harshith (requested "start phase 9").
+
+### 2026-12-06 · Injection guard (E01), follow-up to the Groq eval finding
+- **Decision:** add a code-side guard, as well as the prompt delimiters. V Harshith chose this ("add the guard") over
+  a docs-only warning.
+- **How it works:**
+  - New knowledge file `knowledge/injection_phrases.yaml` (draft, owner Tvisha) lists instruction-like phrases.
+  - Matching is case-insensitive, by whole phrase, with any whitespace between words (including line breaks) and
+    either apostrophe.
+  - Each match is widened to the full sentences it touches.
+  - Items quoted from those sentences become Unclear and get the new flag `injection_suspect`. The flag was added
+    to the `Flag` enum and mirrored in the frontend; `flags` is still `list[str]`, so there's no data-model
+    migration. The quote is kept, and a history event is recorded.
+  - The session always gets a notice when such text is found.
+  - A person can still approve a flagged item: approving an Unclear item confirms it, as with vague words.
+- **Why not block outright:** people decide. The phrase could, rarely, be part of a real request, and the guard is
+  there to make sure someone asks.
+- **Tests:** `tests/unit/test_injection_guard.py` (13 tests).
+  - Matching variants, including a phrase split by a line break. This found a real gap in the first version, which
+    searched sentence by sentence; it was fixed by searching the whole text.
+  - No false alarms on the sample request or the 5 clean eval requests.
+  - A replay of gpt-oss's obeyed injection through the full pipeline: the item ends up Unclear and is not in Must
+    implement.
+- **Live check (Groq):** the injection case gave 0 unsupported Confirmed. The injected item was Unclear and flagged,
+  and the notice was shown.
+- **Known limits:** reworded or multi-sentence injections can get past a phrase list. These are documented in the
+  README.

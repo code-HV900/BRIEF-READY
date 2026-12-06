@@ -21,6 +21,8 @@ import { Button, Chip, StatusBadge } from "./ui";
 
 type Filter = "all" | Status;
 
+const ALERT_FLAGS = new Set(["conflict", "impact_review", "injection_suspect"]);
+
 const prefersMotion = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 interface Props {
@@ -179,7 +181,7 @@ function Row({
           <div className="mt-1 flex flex-wrap gap-1">
             <Chip>{humanize(r.decision_area)}</Chip>
             {r.flags.map((f) => (
-              <Chip key={f} tone={f === "conflict" || f === "impact_review" ? "rose" : "amber"}>
+              <Chip key={f} tone={ALERT_FLAGS.has(f) ? "rose" : "amber"}>
                 {flagLabel(f)}
               </Chip>
             ))}

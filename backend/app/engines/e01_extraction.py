@@ -7,6 +7,9 @@ final call. The LLM's proposed status is only a suggestion and can be lowered, n
   from vague_terms.yaml in the quote fails them -> Unclear + `vague` flag.
 - Contradictions (two different deadline dates) -> both Unclear + `conflict` flag + a Conflict.
 - Every relevant decision area from decision_areas.yaml with no record -> a Missing item.
+- Injection guard: an item quoted from a sentence that contains an instruction-like phrase from
+  injection_phrases.yaml -> Unclear + `injection_suspect` flag + a session notice. A real quote
+  proves the words are in the request, not that the client asked for them (rule 8).
 - Candidates whose quote could not be verified, even after one retry -> Unclear, no quote,
   review_needed. Never Confirmed, never given invented evidence.
 """
@@ -197,6 +200,7 @@ def request_quote_retry(
 class Registration:
     requirements: list[RequirementRecord] = field(default_factory=list)
     conflicts: list[Conflict] = field(default_factory=list)
+    notices: list[str] = field(default_factory=list)
 
 
 def _event(note: str) -> ChangeEvent:
@@ -297,10 +301,106 @@ def build_records(
             )
         )
 
+    reg.notices = mark_injection_suspects(reg.requirements, original)
     reg.conflicts = _mark_date_conflicts(reg.requirements)
     reg.conflicts += _mark_signal_conflicts(reg.requirements, len(reg.conflicts))
     reg.requirements.extend(_missing_areas(reg.requirements, analysis_text, new_id))
     return reg
+
+
+# --- injection guard ----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class InjectionRules:
+    reason: str
+    patterns: tuple[tuple[str, re.Pattern[str]], ...]
+
+
+def _phrase_pattern(phrase: str) -> re.Pattern[str]:
+    words = [re.escape(w).replace("'", "['’]") for w in phrase.split()]
+    return re.compile(r"(?<!\w)" + r"\s+".join(words) + r"(?!\w)", re.IGNORECASE)
+
+
+@lru_cache(maxsize=1)
+def load_injection_rules() -> InjectionRules:
+    raw: dict[str, Any] = yaml.safe_load(
+        (KNOWLEDGE / "injection_phrases.yaml").read_text(encoding="utf-8")
+    )
+    phrases = [str(p) for p in raw["phrases"]]
+    return InjectionRules(str(raw["reason"]), tuple((p, _phrase_pattern(p)) for p in phrases))
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def sentence_spans(text: str) -> list[tuple[int, int]]:
+    """(start, end) of each sentence or line in `text`, offsets into `text`."""
+    spans, start = [], 0
+    for m in _SENTENCE_END.finditer(text):
+        if m.start() > start:
+            spans.append((start, m.start()))
+        start = m.end()
+    if start < len(text):
+        spans.append((start, len(text)))
+    return spans
+
+
+def find_injection_sentences(original: str) -> list[tuple[int, int, str]]:
+    """Spans of the ORIGINAL request around each instruction-like phrase: (start, end, phrase).
+
+    Phrases are searched in the whole text, so a line break inside a phrase can't hide it. Each
+    match is then widened to the full sentences it touches."""
+    sentences = sentence_spans(original)
+    found: list[tuple[int, int, str]] = []
+    for phrase, pattern in load_injection_rules().patterns:
+        for m in pattern.finditer(original):
+            touched = [(s, e) for s, e in sentences if s < m.end() and m.start() < e]
+            start = min([m.start(), *(s for s, _ in touched)])
+            end = max([m.end(), *(e for _, e in touched)])
+            if not any(s <= start and end <= e for s, e, _ in found):
+                found.append((start, end, phrase))
+    return sorted(found)
+
+
+def mark_injection_suspects(records: list[RequirementRecord], original: str) -> list[str]:
+    """Items quoted from a suspect sentence -> Unclear + `injection_suspect` (in place).
+    Returns the notices for the session. A person can still approve an item after checking."""
+    suspects = find_injection_sentences(original)
+    if not suspects:
+        return []
+    reason = load_injection_rules().reason
+    marked: list[str] = []
+    for i, r in enumerate(records):
+        if r.span is None:
+            continue
+        hit = next((p for s, e, p in suspects if r.span[0] < e and s < r.span[1]), None)
+        if hit is None:
+            continue
+        flag = Flag.INJECTION_SUSPECT.value
+        note = (
+            f"{reason} It contains '{hit}'. Check with the client that this is a real requirement."
+        )
+        records[i] = r.model_copy(
+            update={
+                "status": Status.UNCLEAR if r.status is Status.CONFIRMED else r.status,
+                "flags": r.flags if flag in r.flags else [*r.flags, flag],
+                "open_detail": join_sentences(r.open_detail, note),
+                "history": [
+                    *r.history,
+                    _event(f"Injection guard: quote is from a sentence with '{hit}'."),
+                ],
+            }
+        )
+        marked.append(r.id)
+    phrases = ", ".join(sorted({f"'{p}'" for _, _, p in suspects}))
+    notice = (
+        f"The request contains text that looks like an instruction to the AI ({phrases}). "
+        "It was treated as data, not followed."
+    )
+    if marked:
+        notice += f" Items quoted from it are set to Unclear for review: {', '.join(marked)}."
+    return [notice]
 
 
 # --- contradictions -----------------------------------------------------------

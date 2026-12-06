@@ -52,6 +52,7 @@ export const FLAG_LABEL: Record<string, string> = {
   launch_risk: "Launch risk",
   unverified_quote: "Quote not found in request",
   area_guessed: "Area guessed",
+  injection_suspect: "Looks like an instruction to the AI",
 };
 
 /** "budget_and_resources" -> "Budget and resources" */

@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: all 11 components are built (E05/E06 and contradiction handling in Phase 7), and the frontend uses them. Keep this file in sync with the code.
+> Status: all 11 components are built and used by the frontend. Production packaging is done; the live deployment is not (needs a Hugging Face token). Keep this file in sync with the code.
 
 ## Flow (E11 orchestrator state machine)
 
@@ -58,6 +58,26 @@ nothing is stored.
 | E11 | Orchestrator | `backend/app/orchestrator/state_machine.py` | Python state machine |
 
 LLM access goes only through `backend/app/llm/base.py` (Gemini → Groq → Fixture fallback chain).
+
+**Fallback rules:**
+- **Rate limits (429), 5xx errors and timeouts:** back off up to 2 times (1 s, then 2 s), then move to the next provider.
+- **Other errors (e.g. 401 bad key):** move to the next provider at once.
+- **Output fails the schema:** retry once with the error added to the prompt, then mark the item `review_needed`.
+  The chain does not fall back for this.
+- **Fixture provider (saved responses):** answers only requests it has a saved response for, and the session is
+  labelled `used_saved_responses`.
+- **Groq reasoning models:** `GROQ_REASONING_EFFORT` is sent only when set, because other models reject it.
+
+**Trust boundary:** every prompt wraps the request, and any text taken from it, in untrusted-data delimiters
+(`wrap_untrusted`; v2 prompts). Code then checks the output (E02 quotes, E01 vague words and conflicts, Pydantic schemas).
+A quote proves the words are in the request, not that the client asked for them. So E01 also runs an
+**injection guard**:
+- It searches the original request for instruction-like phrases from `knowledge/injection_phrases.yaml`, across
+  line breaks, and widens each match to the full sentences it touches.
+- Items quoted from those sentences become Unclear, with the `injection_suspect` flag. A person can still approve
+  them after checking.
+- The session gets a notice that the text was treated as data, not followed.
+- Reworded or multi-sentence injections can still get past the list.
 
 ## Production (Phase 8)
 

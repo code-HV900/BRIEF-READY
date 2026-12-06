@@ -166,6 +166,7 @@ def _register(session: ProjectSession, ctx: RunContext) -> ProjectSession:
         update={
             "requirements": [*session.requirements, *reg.requirements],
             "conflicts": [*session.conflicts, *reg.conflicts],
+            "notices": [*session.notices, *reg.notices],
         }
     )
 

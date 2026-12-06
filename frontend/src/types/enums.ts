@@ -47,7 +47,13 @@ export const LOCK_CATEGORIES = [
 export type LockCategory = (typeof LOCK_CATEGORIES)[number];
 
 // RequirementRecord.flags is string[]; these are the known values.
-export const KNOWN_FLAGS = ["vague", "conflict", "impact_review", "launch_risk"] as const;
+export const KNOWN_FLAGS = [
+  "vague",
+  "conflict",
+  "impact_review",
+  "launch_risk",
+  "injection_suspect",
+] as const;
 export type KnownFlag = (typeof KNOWN_FLAGS)[number];
 
 export const ACTORS = ["user", "system", "llm"] as const;
