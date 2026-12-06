@@ -1,0 +1,6 @@
+# Plain adjacency list for E08 (no NetworkX). Entry shape:
+#   decision_key:
+#     condition: "..."
+#     affects: [other_key, ...]
+# TODO(phase 1): fill in.
+{}

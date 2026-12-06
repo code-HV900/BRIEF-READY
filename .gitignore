@@ -1,0 +1,38 @@
+# Secrets — never commit
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+.vite/
+playwright-report/
+test-results/
+
+# Eval outputs (generated)
+eval/reports/*
+!eval/reports/.gitkeep
+
+# Raw prompt / LLM logs (never commit)
+*.log
+logs/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

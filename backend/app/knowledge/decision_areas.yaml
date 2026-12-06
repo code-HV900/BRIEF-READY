@@ -1,0 +1,15 @@
+# Decision areas checked by E01. A relevant area with no record becomes a Missing item.
+# Keys come from CLAUDE.md §6 E01. Details (descriptions, relevance rules) are Phase 1 work.
+goal: {}
+deliverables: {}
+scope: {}
+users_and_stakeholders: {}
+functions_and_content: {}
+inputs_and_dependencies: {}
+constraints: {}
+quality_needs: {}
+timeline: {}
+budget_and_resources: {}
+responsibilities: {}
+process_revisions_and_approvals: {}
+definition_of_done: {}

@@ -1,0 +1,46 @@
+"""Settings loaded from environment variables (backend/.env). Keys never leave the server."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+
+def _csv(value: str) -> list[str]:
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _strip_comment(value: str) -> str:
+    """Drop trailing inline comments copied from .env.example (e.g. 'X=   # note')."""
+    return value.split("#", 1)[0].strip()
+
+
+def _env(name: str, default: str = "") -> str:
+    return _strip_comment(os.getenv(name, default))
+
+
+@dataclass(frozen=True)
+class Settings:
+    llm_provider_order: list[str] = field(
+        default_factory=lambda: _csv(_env("LLM_PROVIDER_ORDER", "gemini,groq,fixture"))
+    )
+    gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
+    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL"))
+    groq_api_key: str = field(default_factory=lambda: _env("GROQ_API_KEY"))
+    groq_model: str = field(default_factory=lambda: _env("GROQ_MODEL"))
+    llm_temperature: float = field(default_factory=lambda: float(_env("LLM_TEMPERATURE", "0.1")))
+    max_input_chars: int = field(default_factory=lambda: int(_env("MAX_INPUT_CHARS", "5000")))
+    session_ttl_minutes: int = field(
+        default_factory=lambda: int(_env("SESSION_TTL_MINUTES", "120"))
+    )
+    cors_origins: list[str] = field(
+        default_factory=lambda: _csv(_env("CORS_ORIGINS", "http://localhost:5173"))
+    )
+
+
+settings = Settings()
