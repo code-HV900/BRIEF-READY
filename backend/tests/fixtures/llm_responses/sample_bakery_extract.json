@@ -1,17 +1,17 @@
 {
   "task": "extract",
   "input_sha256": "9c3c59e08be1c2e8a73a51222a99563ad74892d14c876f3ca6329c8c6062df76",
-  "label": "Saved demo response: live gemini-3.5-flash-lite output for sample_bakery.txt (extract), recorded 2026-12-06",
+  "label": "Saved demo response: live gemini/gemini-3.5-flash-lite output for sample_bakery.txt, recorded 2026-12-06 (extract)",
   "response": {
     "requirements": [
       {
         "text": "The client is a small family bakery.",
         "quote": "We're a small family bakery",
-        "start": 10,
-        "end": 35,
+        "start": 8,
+        "end": 33,
         "category": "other",
         "proposed_status": "confirmed",
-        "decision_area": "users_and_stakeholders",
+        "decision_area": "goal",
         "open_detail": null
       },
       {
@@ -19,26 +19,26 @@
         "quote": "modern website",
         "start": 47,
         "end": 61,
-        "category": "feature",
+        "category": "constraint",
         "proposed_status": "unclear",
         "decision_area": "quality_needs",
-        "open_detail": "Define specific design style or brand guidelines for the modern look."
+        "open_detail": "Specify design style guidelines or references."
       },
       {
-        "text": "Customers should be able to see cakes.",
+        "text": "Customers can see our cakes on the website.",
         "quote": "see our cakes",
-        "start": 69,
-        "end": 82,
+        "start": 74,
+        "end": 87,
         "category": "feature",
         "proposed_status": "confirmed",
         "decision_area": "functions_and_content",
         "open_detail": null
       },
       {
-        "text": "Customers should be able to place orders online.",
+        "text": "Customers can place orders online.",
         "quote": "place orders online",
-        "start": 87,
-        "end": 106,
+        "start": 92,
+        "end": 111,
         "category": "feature",
         "proposed_status": "confirmed",
         "decision_area": "functions_and_content",
@@ -47,48 +47,48 @@
       {
         "text": "The website should have a menu page.",
         "quote": "menu page",
-        "start": 127,
-        "end": 136,
+        "start": 133,
+        "end": 142,
         "category": "deliverable",
         "proposed_status": "confirmed",
         "decision_area": "scope",
         "open_detail": null
       },
       {
-        "text": "The website should have an about page with their story.",
-        "quote": "an about page with our story",
-        "start": 141,
-        "end": 169,
+        "text": "The website should have an about page with our story.",
+        "quote": "about page with our story",
+        "start": 150,
+        "end": 175,
         "category": "deliverable",
         "proposed_status": "confirmed",
         "decision_area": "scope",
         "open_detail": null
       },
       {
-        "text": "There may be a blog added later.",
+        "text": "A blog might be added later.",
         "quote": "maybe a blog later",
-        "start": 178,
-        "end": 196,
+        "start": 184,
+        "end": 200,
         "category": "feature",
         "proposed_status": "unclear",
         "decision_area": "scope",
-        "open_detail": "Confirm whether the blog is included in the initial scope or postponed."
+        "open_detail": "Clarify if the blog is included in the initial scope or deferred."
       },
       {
-        "text": "The work ideally should be done by March 3.",
+        "text": "The project should be done ideally by March 3.",
         "quote": "ideally by March 3",
-        "start": 224,
-        "end": 242,
+        "start": 226,
+        "end": 244,
         "category": "deadline",
         "proposed_status": "unclear",
         "decision_area": "timeline",
-        "open_detail": "Clarify if March 3 is a firm deadline or a soft target."
+        "open_detail": "Confirm if March 3 is a strict deadline or just a target."
       },
       {
         "text": "The nephew will send the photos.",
         "quote": "Our nephew will send the photos.",
-        "start": 272,
-        "end": 303,
+        "start": 273,
+        "end": 305,
         "category": "responsibility",
         "proposed_status": "confirmed",
         "decision_area": "inputs_and_dependencies",
@@ -97,8 +97,8 @@
       {
         "text": "Customers should be able to pay when they order.",
         "quote": "Customers should be able to pay when they order.",
-        "start": 304,
-        "end": 353,
+        "start": 306,
+        "end": 355,
         "category": "feature",
         "proposed_status": "confirmed",
         "decision_area": "functions_and_content",
@@ -106,23 +106,23 @@
       },
       {
         "text": "The launch should be on March 10 at the latest.",
-        "quote": "launch should be on March 10 at the latest",
+        "quote": "the launch should be on March 10 at the latest.",
         "start": 371,
-        "end": 412,
+        "end": 418,
         "category": "deadline",
         "proposed_status": "confirmed",
         "decision_area": "timeline",
         "open_detail": null
       },
       {
-        "text": "Payment gateway and processing method must be decided.",
+        "text": "The payment gateway or method used for online orders is not specified.",
         "quote": null,
         "start": null,
         "end": null,
-        "category": "constraint",
+        "category": "feature",
         "proposed_status": "missing",
-        "decision_area": "constraints",
-        "open_detail": "Specify which payment provider or gateway will be used for online payments."
+        "decision_area": "functions_and_content",
+        "open_detail": "Determine which payment processors or methods must be integrated."
       }
     ]
   }

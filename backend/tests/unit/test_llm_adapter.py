@@ -294,3 +294,20 @@ def test_groq_maps_status_codes(code: int, transient: bool) -> None:
     expected = TransientError if transient else ProviderUnavailable
     with pytest.raises(expected):
         provider.generate(_req())
+
+
+def test_recording_provider_saves_last_response_per_task(tmp_path: Path) -> None:
+    from app.llm.fixture_provider import RecordingProvider, save_recording
+    from tests.helpers import ScriptedProvider
+
+    inner = ScriptedProvider({"extract": [{"requirements": []}, {"requirements": [1]}]})
+    rec = RecordingProvider(inner)
+    req = LLMRequest(
+        task="extract", system="s", prompt="p", json_schema={}, untrusted_input="hi", temperature=0
+    )
+    for _ in range(2):
+        rec.generate(req)
+    [path] = save_recording(rec, tmp_path, "case", "Saved")
+    data = json.loads(path.read_text())
+    assert path.name == "case_extract.json" and data["response"] == {"requirements": [1]}
+    assert json.loads(FixtureProvider(tmp_path).generate(req)) == {"requirements": [1]}

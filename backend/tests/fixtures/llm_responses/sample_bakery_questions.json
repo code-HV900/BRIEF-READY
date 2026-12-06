@@ -1,16 +1,20 @@
 {
   "task": "questions",
   "input_sha256": "9c3c59e08be1c2e8a73a51222a99563ad74892d14c876f3ca6329c8c6062df76",
-  "label": "Saved demo response: live gemini-3.5-flash-lite output for sample_bakery.txt (questions), recorded 2026-12-06",
+  "label": "Saved demo response: live gemini/gemini-3.5-flash-lite output for sample_bakery.txt, recorded 2026-12-06 (questions)",
   "response": {
     "questions": [
       {
         "impact": 5,
         "risk": 5,
         "effort": 2,
-        "text": "What is the final target launch date for the website?",
-        "type": "date",
-        "options": [],
+        "text": "What is the final target date for launching the website?",
+        "type": "multiple_choice",
+        "options": [
+          "March 3",
+          "March 10",
+          "Other date"
+        ],
         "linked_requirements": [
           "REQ-008",
           "REQ-011"
@@ -22,28 +26,29 @@
         "impact": 4,
         "risk": 4,
         "effort": 2,
-        "text": "Which payment gateway or processor would you like to use for online payments?",
+        "text": "Which payment methods would you like to offer to your customers when they place orders online?",
         "type": "multiple_choice",
         "options": [
-          "Stripe",
+          "Credit card",
           "PayPal",
-          "Square"
+          "Apple Pay / Google Pay"
         ],
         "linked_requirements": [
           "REQ-012"
         ],
-        "decision_area": "constraints",
+        "decision_area": "functions_and_content",
         "decision_key": "gateway_selection"
       },
       {
-        "impact": 4,
+        "impact": 3,
         "risk": 3,
-        "effort": 2,
-        "text": "Would you like to include the blog in the initial launch or postpone it for a later update?",
+        "effort": 1,
+        "text": "Should the blog section be included in the initial launch or added in a later phase?",
         "type": "multiple_choice",
         "options": [
           "Include in initial launch",
-          "Postpone to a later update"
+          "Add in a later phase",
+          "Do not include"
         ],
         "linked_requirements": [
           "REQ-007"
@@ -54,8 +59,8 @@
       {
         "impact": 3,
         "risk": 3,
-        "effort": 3,
-        "text": "Do you have specific design style preferences, brand guidelines, or example websites you like for the modern look?",
+        "effort": 2,
+        "text": "Do you have any specific design styles, color preferences, or example websites in mind for the modern look?",
         "type": "text",
         "options": [],
         "linked_requirements": [
@@ -66,11 +71,43 @@
       },
       {
         "impact": 4,
-        "risk": 4,
-        "effort": 3,
-        "text": "What is your overall budget range for this project?",
+        "risk": 3,
+        "effort": 1,
+        "text": "What are the specific deliverables you expect at the end of this project?",
         "type": "text",
         "options": [],
+        "linked_requirements": [
+          "REQ-013"
+        ],
+        "decision_area": "deliverables",
+        "decision_key": null
+      },
+      {
+        "impact": 2,
+        "risk": 2,
+        "effort": 1,
+        "text": "Who are the main decision-makers on your team for reviewing and approving progress?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-014",
+          "REQ-016"
+        ],
+        "decision_area": "users_and_stakeholders",
+        "decision_key": null
+      },
+      {
+        "impact": 4,
+        "risk": 4,
+        "effort": 2,
+        "text": "What is your total budget range for this website project?",
+        "type": "multiple_choice",
+        "options": [
+          "Under $1,000",
+          "$1,000 - $3,000",
+          "$3,000 - $5,000",
+          "Above $5,000"
+        ],
         "linked_requirements": [
           "REQ-015"
         ],
@@ -81,48 +118,13 @@
         "impact": 3,
         "risk": 3,
         "effort": 2,
-        "text": "What are the main goals or business objectives you want to achieve with the new website?",
-        "type": "text",
-        "options": [],
-        "linked_requirements": [
-          "REQ-013"
+        "text": "How many rounds of revisions would you like to include during the design and build process?",
+        "type": "multiple_choice",
+        "options": [
+          "1 round",
+          "2 rounds",
+          "3 rounds"
         ],
-        "decision_area": "goal",
-        "decision_key": null
-      },
-      {
-        "impact": 4,
-        "risk": 3,
-        "effort": 3,
-        "text": "What specific deliverables are expected upon project completion?",
-        "type": "text",
-        "options": [],
-        "linked_requirements": [
-          "REQ-014"
-        ],
-        "decision_area": "deliverables",
-        "decision_key": null
-      },
-      {
-        "impact": 3,
-        "risk": 3,
-        "effort": 2,
-        "text": "How will responsibilities and tasks be divided between your team and the developer?",
-        "type": "text",
-        "options": [],
-        "linked_requirements": [
-          "REQ-016"
-        ],
-        "decision_area": "responsibilities",
-        "decision_key": null
-      },
-      {
-        "impact": 3,
-        "risk": 3,
-        "effort": 2,
-        "text": "What is your preferred process for reviewing, requesting revisions, and giving final approvals?",
-        "type": "text",
-        "options": [],
         "linked_requirements": [
           "REQ-017"
         ],
@@ -133,7 +135,7 @@
         "impact": 3,
         "risk": 3,
         "effort": 2,
-        "text": "What are the specific acceptance criteria or definition of done for the project to be considered complete?",
+        "text": "What criteria must be met for you to consider the website fully finished and ready?",
         "type": "text",
         "options": [],
         "linked_requirements": [

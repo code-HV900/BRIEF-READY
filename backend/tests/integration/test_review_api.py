@@ -34,34 +34,48 @@ def by_id(items: list[dict[str, Any]], item_id: str) -> dict[str, Any]:
     return next(i for i in items if i["id"] == item_id)
 
 
+def by_key(client: TestClient, sid: str, decision_key: str) -> dict[str, Any]:
+    questions = client.get(f"/api/sessions/{sid}/questions").json()["questions"]
+    return next(q for q in questions if q["decision_key"] == decision_key)
+
+
+def next_q(client: TestClient, sid: str) -> str:
+    return f"Q-{len(client.get(f'/api/sessions/{sid}').json()['questions']) + 1:03d}"
+
+
 def test_get_questions_returns_short_ranked_queue(client: TestClient, sid: str) -> None:
     body = client.get(f"/api/sessions/{sid}/questions").json()
-    assert len(body["queue"]) == 5 and body["queue"][0]["id"] == "Q-011"
+    top = body["queue"][0]
+    assert len(body["queue"]) == 5 and top["decision_key"] == "payment_model"
     priorities = [q["priority"] for q in body["queue"]]
     assert priorities == sorted(priorities, reverse=True)
-    assert any("Q-011" in b for b in body["blockers"])
+    assert any(top["id"] in b for b in body["blockers"])
 
 
 def test_answer_pay_in_person_hides_gateway_and_reranks(client: TestClient, sid: str) -> None:
-    res = client.post(f"/api/sessions/{sid}/questions/Q-011/answer", json={"value": "In person"})
+    pay, gateway = by_key(client, sid, "payment_model"), by_key(client, sid, "gateway_selection")
+    res = client.post(
+        f"/api/sessions/{sid}/questions/{pay['id']}/answer", json={"value": "In person"}
+    )
     assert res.status_code == 200, res.text
     body = res.json()
     assert body["decision_id"] == "DEC-001"
     queue_ids = [q["id"] for q in body["queue"]]
-    assert "Q-011" not in queue_ids and "Q-002" not in queue_ids
-    gateway = by_id(body["session"]["questions"], "Q-002")
-    assert gateway["state"] == "hidden" and gateway["hidden_reason"]
-    item = by_id(body["session"]["requirements"], "REQ-012")
+    assert pay["id"] not in queue_ids and gateway["id"] not in queue_ids
+    hidden = by_id(body["session"]["questions"], gateway["id"])
+    assert hidden["state"] == "hidden" and hidden["hidden_reason"]
+    item = by_id(body["session"]["requirements"], pay["linked_requirements"][0])
     assert item["status"] == "confirmed" and item["source_type"] == "client_answer"
     # the stored session is the new one
     stored = client.get(f"/api/sessions/{sid}").json()
-    assert by_id(stored["questions"], "Q-002")["state"] == "hidden"
+    assert by_id(stored["questions"], gateway["id"])["state"] == "hidden"
 
 
 def test_not_decided_yet(client: TestClient, sid: str) -> None:
-    res = client.post(f"/api/sessions/{sid}/questions/Q-005/answer", json={"not_decided": True})
+    budget = by_key(client, sid, "budget")["id"]
+    res = client.post(f"/api/sessions/{sid}/questions/{budget}/answer", json={"not_decided": True})
     assert res.status_code == 200
-    assert by_id(res.json()["session"]["questions"], "Q-005")["state"] == "deferred"
+    assert by_id(res.json()["session"]["questions"], budget)["state"] == "deferred"
 
 
 def test_decision_approve_reject_and_revert(client: TestClient, sid: str) -> None:
@@ -99,7 +113,7 @@ def test_refusals_map_to_409_and_404(client: TestClient, sid: str) -> None:
 
 
 def test_question_ops(client: TestClient, sid: str) -> None:
-    url = f"/api/sessions/{sid}/questions"
+    url, new_id = f"/api/sessions/{sid}/questions", next_q(client, sid)
     added = client.post(
         url,
         json={
@@ -108,22 +122,23 @@ def test_question_ops(client: TestClient, sid: str) -> None:
         },
     )
     assert added.status_code == 200, added.text
-    new = by_id(added.json()["session"]["questions"], "Q-012")
+    new = by_id(added.json()["session"]["questions"], new_id)
     assert new["source_type"] == "user_edit"
 
     edited = client.post(
-        url, json={"op": "edit", "question_id": "Q-012", "changes": {"text": "GF labels?"}}
+        url, json={"op": "edit", "question_id": new_id, "changes": {"text": "GF labels?"}}
     )
-    assert by_id(edited.json()["session"]["questions"], "Q-012")["text"] == "GF labels?"
-    deferred = client.post(url, json={"op": "defer", "question_id": "Q-012"})
-    assert by_id(deferred.json()["session"]["questions"], "Q-012")["state"] == "deferred"
-    removed = client.post(url, json={"op": "remove", "question_id": "Q-012"})
-    assert by_id(removed.json()["session"]["questions"], "Q-012")["state"] == "removed"
+    assert by_id(edited.json()["session"]["questions"], new_id)["text"] == "GF labels?"
+    deferred = client.post(url, json={"op": "defer", "question_id": new_id})
+    assert by_id(deferred.json()["session"]["questions"], new_id)["state"] == "deferred"
+    removed = client.post(url, json={"op": "remove", "question_id": new_id})
+    assert by_id(removed.json()["session"]["questions"], new_id)["state"] == "removed"
     assert client.post(url, json={"op": "remove"}).status_code == 422
     assert client.post(url, json={"op": "add"}).status_code == 422
 
 
 def test_brief_reflects_answers(client: TestClient, sid: str) -> None:
-    client.post(f"/api/sessions/{sid}/questions/Q-001/answer", json={"value": "2026-03-10"})
+    launch = by_key(client, sid, "launch_date")["id"]
+    client.post(f"/api/sessions/{sid}/questions/{launch}/answer", json={"value": "March 10"})
     md = client.get(f"/api/sessions/{sid}/brief").json()["markdown"]
-    assert "2026-03-10" in md
+    assert "Client answer" in md and "March 10" in md
