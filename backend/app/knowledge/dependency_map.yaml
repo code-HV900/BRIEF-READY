@@ -1,6 +1,65 @@
-# Plain adjacency list for E08 (no NetworkX). Entry shape:
-#   decision_key:
-#     condition: "..."
-#     affects: [other_key, ...]
-# TODO(phase 1): fill in.
-{}
+# Lightweight dependency map for E08: a plain adjacency list, no NetworkX (CLAUDE.md §6 E08).
+#
+# Shape of each entry:
+#   <node_key>:
+#     label: human-readable name
+#     condition: "<decision_key> == <value>"   # optional: the node applies only when this holds
+#     affects: [<decision_key>, ...]           # decisions that depend on this node
+#
+# Semantics (one level of traversal is enough for the MVP):
+#   dependents(d)            -> `affects` of every node whose key is d, or whose condition is on d
+#   irrelevant_after(d, v)   -> `affects` of nodes whose condition is on d but whose value != v
+#   impact_flags(changed d)  -> every dependent gets `impact_review`. Nothing is deleted.
+#
+# DRAFT v1: owner Tvisha Agrawal (knowledge/). Generic small-business website decisions.
+
+online_payment:
+  label: Online payment
+  condition: "payment_model == online"
+  affects: [gateway_selection, digital_refund_policy, payment_confirmation]
+
+in_person_payment:
+  label: Pay at pickup / in person
+  condition: "payment_model == in_person"
+  affects: [pickup_process, no_show_policy]
+
+online_ordering:
+  label: Online ordering
+  condition: "ordering == online"
+  affects: [payment_model, order_confirmation, stock_tracking, order_notifications]
+
+user_accounts:
+  label: Customer accounts
+  condition: "user_accounts == yes"
+  affects: [login_method, password_reset, privacy_policy, data_retention]
+
+multiple_languages:
+  label: Multiple languages
+  condition: "languages == multiple"
+  affects: [translation_responsibility, language_switcher]
+
+client_edits_content:
+  label: Client edits content themselves
+  condition: "content_updates == client"
+  affects: [cms_choice, client_training]
+
+booking:
+  label: Bookings / appointments
+  condition: "booking == yes"
+  affects: [availability_rules, booking_confirmation, cancellation_policy]
+
+content_provider:
+  label: Who provides content
+  affects: [copywriting_scope, timeline, photography]
+
+page_count:
+  label: Number of pages
+  affects: [design_scope, timeline, budget]
+
+hosting_owner:
+  label: Who hosts the site
+  affects: [domain_setup, maintenance_responsibility, budget]
+
+launch_date:
+  label: Launch date
+  affects: [phased_plan, revision_rounds]

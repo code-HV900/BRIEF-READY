@@ -1,15 +1,88 @@
-# Decision areas checked by E01. A relevant area with no record becomes a Missing item.
-# Keys come from CLAUDE.md §6 E01. Details (descriptions, relevance rules) are Phase 1 work.
-goal: {}
-deliverables: {}
-scope: {}
-users_and_stakeholders: {}
-functions_and_content: {}
-inputs_and_dependencies: {}
-constraints: {}
-quality_needs: {}
-timeline: {}
-budget_and_resources: {}
-responsibilities: {}
-process_revisions_and_approvals: {}
-definition_of_done: {}
+# Decision areas checked by E01 after the LLM step (CLAUDE.md §6 E01).
+# A relevant area with no record becomes a Missing item (no quote, never invented).
+#
+# relevance:
+#   always    -> every project brief must settle this area
+#   triggered -> relevant only if one of `triggers` appears in the request (case-insensitive, word match)
+# missing_text -> the plain-language text used for the Missing item.
+#
+# DRAFT v1: owner Tvisha Agrawal (knowledge/). Hand-authored and human-editable.
+
+goal:
+  label: Goal
+  description: Why the project exists and what success looks like for the client.
+  relevance: always
+  missing_text: The project's goal or purpose is not stated.
+
+deliverables:
+  label: Deliverables
+  description: The concrete things handed over (site, pages, files, accounts, documents).
+  relevance: always
+  missing_text: The exact deliverables are not listed.
+
+scope:
+  label: Scope
+  description: What is in and out of the project, including size (e.g. number of pages).
+  relevance: always
+  missing_text: The project's scope (what is in and out) is not defined.
+
+users_and_stakeholders:
+  label: Users & stakeholders
+  description: Who will use the result and who has a say in decisions.
+  relevance: always
+  missing_text: The intended users and decision-makers are not identified.
+
+functions_and_content:
+  label: Functions & content
+  description: What the product must do and what content it must contain.
+  relevance: always
+  missing_text: The required functions and content are not specified.
+
+inputs_and_dependencies:
+  label: Inputs & dependencies
+  description: Material the client must supply (text, images, logins, data) and outside dependencies.
+  relevance: always
+  missing_text: Who supplies content, assets and access is not stated.
+
+constraints:
+  label: Constraints
+  description: Fixed limits such as platform, technology, brand rules, legal or hosting.
+  relevance: triggered
+  triggers: [must, must not, only, platform, brand, hosting, domain, legal, gdpr, compliance, existing]
+  missing_text: Technical, brand or legal constraints are not stated.
+
+quality_needs:
+  label: Quality needs
+  description: Standards for performance, accessibility, devices, browsers, languages, security.
+  relevance: always
+  missing_text: Quality expectations (devices, accessibility, performance) are not stated.
+
+timeline:
+  label: Timeline
+  description: Deadlines, milestones and launch date.
+  relevance: always
+  missing_text: No deadline or milestones are given.
+
+budget_and_resources:
+  label: Budget & resources
+  description: Budget, paid services, and people available on the client side.
+  relevance: always
+  missing_text: The budget and resources are not stated.
+
+responsibilities:
+  label: Responsibilities
+  description: Who does what (client vs builder), including hosting, maintenance and updates.
+  relevance: always
+  missing_text: Responsibilities between the client and the builder are not defined.
+
+process_revisions_and_approvals:
+  label: Process (revisions & approvals)
+  description: How feedback, revision rounds and sign-off work.
+  relevance: always
+  missing_text: The review, revision and approval process is not defined.
+
+definition_of_done:
+  label: Definition of done
+  description: The conditions under which the client accepts the work as finished.
+  relevance: always
+  missing_text: There is no definition of done or acceptance criteria.
