@@ -1,0 +1,34 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// End-to-end: the real backend and frontend, with the backend limited to SAVED RESPONSES
+// (LLM_PROVIDER_ORDER=fixture) so the run is deterministic and uses no API quota.
+// Separate ports, so it never clashes with ./scripts/dev.sh.
+const API_PORT = 8010;
+const WEB_PORT = 5180;
+
+export default defineConfig({
+  testDir: "e2e",
+  timeout: 60_000,
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://localhost:${WEB_PORT}`,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    {
+      command: `../backend/.venv/bin/uvicorn app.main:app --port ${API_PORT}`,
+      cwd: "../backend",
+      url: `http://localhost:${API_PORT}/api/health`,
+      env: { LLM_PROVIDER_ORDER: "fixture" },
+      reuseExistingServer: false,
+    },
+    {
+      command: `npx vite --port ${WEB_PORT} --strictPort`,
+      url: `http://localhost:${WEB_PORT}`,
+      env: { BRIEFREADY_API: `http://localhost:${API_PORT}` },
+      reuseExistingServer: false,
+    },
+  ],
+});

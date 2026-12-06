@@ -6,6 +6,7 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 
 | Date | Tool | What it produced | Reviewed by |
 |---|---|---|---|
+| 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 5 frontend (React app, tests, Playwright e2e); eval runner, eval dataset labels (draft, need human review), fixture re-recording; Phase 4 review loop | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 3 core pipeline engines, prompts, tests | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 1 schemas + knowledge drafts; Phase 2 LLM adapter and tests | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 0 scaffold: folder structure, config, health route, stub modules, scripts, docs skeleton. Created inside the build window. | V Harshith |
@@ -16,11 +17,13 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 |---|---|---|
 | Google Gemini API (free tier) | Primary LLM | Integrated (Phase 2) via `google-genai` SDK. Live smoke test passing |
 | Groq API (free tier) | Fallback LLM | Integrated (Phase 2) via `groq` SDK. Not live-tested yet (no key) |
-| FixtureProvider (saved responses) | Offline demo / tests | Built. Holds real gemini-3.5-flash-lite responses for one synthetic request, recorded 2026-12-06. Sessions using it set `used_saved_responses` |
+| FixtureProvider (saved responses) | Offline demo / tests | Built. Holds real gemini-3.5-flash-lite responses for the synthetic bakery request (tests) and the six synthetic eval cases (`eval/fixtures/`), all recorded 2026-12-06. Sessions using it set `used_saved_responses` |
 
 ## Libraries
 
-FastAPI, Uvicorn, Pydantic v2, python-dotenv, Jinja2, PyYAML, google-genai, groq. Dev: pytest, httpx, ruff, black, mypy.
+Backend: FastAPI, Uvicorn, Pydantic v2, python-dotenv, Jinja2, PyYAML, google-genai, groq. Dev: pytest, httpx, ruff, black, mypy.
+
+Frontend: React 19, Vite 8, TypeScript 6, Tailwind CSS 4. Dev: Vitest, Testing Library, jsdom, Playwright (Chromium), ESLint + typescript-eslint, Prettier. Node.js LTS v26.14.0 was installed per-user in `~/.local/node` (official nodejs.org build, checksum verified).
 
 ## Templates / pre-existing code
 

@@ -3,10 +3,21 @@
 export const STATUSES = ["confirmed", "unclear", "missing"] as const;
 export type Status = (typeof STATUSES)[number];
 
-export const SOURCE_TYPES = ["client_quote", "client_answer", "user_edit", "ai_suggestion"] as const;
+export const SOURCE_TYPES = [
+  "client_quote",
+  "client_answer",
+  "user_edit",
+  "ai_suggestion",
+] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
-export const REVIEW_STATES = ["pending", "approved", "rejected", "deferred", "review_needed"] as const;
+export const REVIEW_STATES = [
+  "pending",
+  "approved",
+  "rejected",
+  "deferred",
+  "review_needed",
+] as const;
 export type ReviewState = (typeof REVIEW_STATES)[number];
 
 export const CATEGORIES = [

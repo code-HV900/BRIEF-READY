@@ -98,6 +98,39 @@ Format: date · decision · reason · approved by
   E07 edit exists.
 - **Approved by:** V Harshith (requested Phase 3)
 
+### 2026-12-06 · Fixtures re-recorded, evaluation, Phase 5 frontend
+- **Fixtures re-recorded:** `scripts/record_fixture.py` runs the real pipeline against ONE live provider (no fallback,
+  so saved responses can never be recorded as live) and saves the last response per task. The new bakery fixture has
+  real impact/risk/effort scores, so offline ranking now spreads out (payment model 80, launch date 25, deliverables 12…).
+  Tests now find items by decision key or quote instead of hard-coded IDs, so re-recording no longer breaks them.
+- **Bug found by the eval and fixed:** decisions with a single value in `dependency_map.yaml` (`booking == yes`,
+  `ordering == online`) were forced into one-option multiple-choice questions, which crashed `build_questions`. They are
+  now asked as yes/no; "no" hides their dependents and "yes" means the value (`e08.resolve_value`). `build_questions` also
+  drops any question that still fails validation instead of crashing (rule 9).
+- **Eval (`eval/run_eval.py`):** CLAUDE.md §10 metrics on 6 synthetic cases (bakery, booking, prompt injection, typos,
+  conflicting dates, almost-empty request), compared with a plain single-prompt baseline (`baseline_v1.md`).
+  Saved responses live in `eval/fixtures/`, so `--provider fixture` reproduces the live numbers. First live run
+  (gemini-3.5-flash-lite, `eval/reports/eval_gemini_20261206-161606.md`, git-ignored):
+  - Unsupported Confirmed: pipeline 0/30, baseline 6/35. The baseline confirmed vague and conflicting wording.
+  - Unclear recall 83% vs 17%. Confirmed precision 96% vs 73%. Coverage 97% vs 100%.
+  - Critical gaps in the top-5 questions 59%, vs 12% for a generic checklist.
+  - Missing precision is 40% because the labels list only the clearest gaps.
+  - **The labels are Claude-drafted and need human review (owner Tvisha Agrawal).**
+- **Finding for `vague_terms.yaml` (owner Tvisha):** "Budget is around $3,000" comes out Confirmed, because "around"
+  is not a vague term. The decision is the team's.
+- **Frontend stack:** React 19, Vite 8, TypeScript 6 (strict, `noUncheckedIndexedAccess`), Tailwind CSS 4.
+  Tailwind 4 needs no `tailwind.config.js`: it is configured through the Vite plugin, so that file in CLAUDE.md §5 is
+  intentionally absent. Session state uses React context (no Zustand dependency).
+- **Tests:** Vitest + Testing Library (20 tests), plus Playwright end-to-end (2 tests) that start the real backend
+  limited to saved responses, so the run is deterministic and uses no quota. Both run in `check.sh`.
+- **Node.js:** installed per-user in `~/.local/node` (official v26.14.0 LTS, checksum verified, no sudo), and found
+  automatically by `dev.sh` and `check.sh`. The team still needs to standardise on Node and Python versions (§16).
+- **Not built (no placeholder UI that would overclaim):** `InterpretationCards.tsx` and `ScenarioCard.tsx`
+  (Phase 7 improvements).
+- **Accessibility:** status is always text plus an icon, with keyboard tabs (arrow keys), labelled forms, a live status
+  region for every action (with Undo), a skip link and visible focus. A full audit is still Phase 8.
+- **Approved by:** V Harshith (requested fixtures, eval and frontend; approved the per-user Node install)
+
 ### 2026-12-06 · Phase 4: review loop (E07 decisions + API routes)
 - **Built:** `e07_decisions.py`, `routes_review.py` and `routes_questions.py`, `SessionStore.update` (an atomic
   read-change-save) and `after_human_change` in the orchestrator.

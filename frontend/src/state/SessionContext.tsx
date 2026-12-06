@@ -1,0 +1,153 @@
+// Session state for the workspace. The server owns the truth: every change goes through the API,
+// and the returned session replaces the local copy. Nothing is decided in the browser.
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+
+import { api, ApiError } from "../api/client";
+import type { ProjectSession, Question, ReviewResult } from "../types";
+
+const STORAGE_KEY = "briefready.session_id";
+
+export interface Notice {
+  id: number;
+  kind: "success" | "error";
+  text: string;
+  decisionId?: string; // offered as "Undo"
+}
+
+interface SessionState {
+  session: ProjectSession | null;
+  blockers: string[];
+  queue: Question[];
+  busy: boolean;
+  notice: Notice | null;
+  /** Bumped after every change so views like the brief can refetch. */
+  version: number;
+}
+
+interface SessionApi extends SessionState {
+  analyze: (text: string) => Promise<boolean>;
+  run: (label: string, call: (id: string) => Promise<ReviewResult>) => Promise<boolean>;
+  undo: (decisionId: string) => Promise<boolean>;
+  dismissNotice: () => void;
+  reset: () => void;
+}
+
+const Ctx = createContext<SessionApi | null>(null);
+
+let noticeSeq = 0;
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<SessionState>({
+    session: null,
+    blockers: [],
+    queue: [],
+    busy: false,
+    notice: null,
+    version: 0,
+  });
+
+  const say = useCallback((kind: Notice["kind"], text: string, decisionId?: string) => {
+    noticeSeq += 1;
+    setState((s) => ({ ...s, notice: { id: noticeSeq, kind, text, decisionId } }));
+  }, []);
+
+  const load = useCallback(async (session: ProjectSession) => {
+    const q = await api.questions(session.session_id);
+    sessionStorage.setItem(STORAGE_KEY, session.session_id);
+    setState((s) => ({
+      ...s,
+      session,
+      blockers: q.blockers,
+      queue: q.queue,
+      version: s.version + 1,
+    }));
+  }, []);
+
+  // Restore the session after a page reload (in-memory on the server; it may have expired).
+  useEffect(() => {
+    const id = sessionStorage.getItem(STORAGE_KEY);
+    if (!id) return;
+    api
+      .session(id)
+      .then(load)
+      .catch(() => sessionStorage.removeItem(STORAGE_KEY));
+  }, [load]);
+
+  const analyze = useCallback(
+    async (text: string) => {
+      setState((s) => ({ ...s, busy: true, notice: null }));
+      try {
+        await load(await api.analyze(text));
+        return true;
+      } catch (err) {
+        say("error", err instanceof ApiError ? err.message : String(err));
+        return false;
+      } finally {
+        setState((s) => ({ ...s, busy: false }));
+      }
+    },
+    [load, say],
+  );
+
+  const apply = useCallback(
+    async (label: string, call: (id: string) => Promise<ReviewResult>, undoable: boolean) => {
+      const id = state.session?.session_id;
+      if (!id) return false;
+      setState((s) => ({ ...s, busy: true }));
+      try {
+        const result = await call(id);
+        setState((s) => ({
+          ...s,
+          session: result.session,
+          blockers: result.blockers,
+          queue: result.queue,
+          version: s.version + 1,
+        }));
+        say(
+          "success",
+          undoable ? `${label} (${result.decision_id}).` : `${label}.`,
+          undoable ? result.decision_id : undefined,
+        );
+        return true;
+      } catch (err) {
+        say("error", err instanceof ApiError ? err.message : String(err));
+        return false;
+      } finally {
+        setState((s) => ({ ...s, busy: false }));
+      }
+    },
+    [state.session?.session_id, say],
+  );
+
+  const run = useCallback(
+    (label: string, call: (id: string) => Promise<ReviewResult>) => apply(label, call, true),
+    [apply],
+  );
+
+  const undo = useCallback(
+    (decisionId: string) => apply(`Undid ${decisionId}`, (id) => api.revert(id, decisionId), false),
+    [apply],
+  );
+
+  const reset = useCallback(() => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    setState((s) => ({ ...s, session: null, blockers: [], queue: [], notice: null }));
+  }, []);
+
+  const dismissNotice = useCallback(() => setState((s) => ({ ...s, notice: null })), []);
+
+  const value = useMemo(
+    () => ({ ...state, analyze, run, undo, reset, dismissNotice }),
+    [state, analyze, run, undo, reset, dismissNotice],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useSession(): SessionApi {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useSession must be used inside <SessionProvider>");
+  return ctx;
+}

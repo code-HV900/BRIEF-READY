@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: E01, E02, E03, E04, E07, E08, E09, E10 and E11 are built (Phase 4). E05 and E06 are planned. Keep this file in sync with the code.
+> Status: E01, E02, E03, E04, E07, E08, E09, E10 and E11 are built, and the frontend (Phase 5) uses them. E05 and E06 are planned. Keep this file in sync with the code.
 
 ## Flow (E11 orchestrator state machine)
 
@@ -48,3 +48,15 @@ nothing is stored.
 | E11 | Orchestrator | `backend/app/orchestrator/state_machine.py` | Python state machine |
 
 LLM access goes only through `backend/app/llm/base.py` (Gemini → Groq → Fixture fallback chain).
+
+## Frontend (Phase 5)
+
+React + TypeScript + Vite + Tailwind in `frontend/`. The browser only talks to `/api` (the Vite dev server
+proxies it to :8000), so keys never reach it. `state/SessionContext.tsx` holds the server's session; every action
+calls the API and replaces the local copy with the returned one. Nothing is decided in the browser.
+`lib/review.ts` mirrors a few server rules (approve needs evidence, undo order) only to explain them in advance.
+
+Screens: input page (privacy warning, 5,000-character limit, example request) → workspace: original request with
+highlighted exact quotes · ranked question queue (top 5) · Confirmed/Unclear/Missing table with approve/reject/
+defer/edit · Semantic Lock · editable brief with copy and JSON download · decision history with undo. Lock blockers,
+conflicts and impact flags are shown at the top. Saved responses are labelled (rule 10).

@@ -70,3 +70,11 @@ export interface Brief {
   markdown: string;
   data: Record<string, unknown>;
 }
+
+export interface Health {
+  status: string;
+  llm_provider_order: string[];
+  configured_providers: string[];
+  active_provider: string | null;
+  fixture_mode: boolean;
+}
