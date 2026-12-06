@@ -9,7 +9,7 @@ from app.models.requirement import utc_now
 
 DEC_ID_PATTERN = r"^DEC-\d{3,}$"
 CNF_ID_PATTERN = r"^CNF-\d{3,}$"
-TARGET_ID_PATTERN = r"^(REQ|Q)-\d{3,}$"
+TARGET_ID_PATTERN = r"^(REQ|Q|SCN|CNF)-\d{3,}$"  # SCN: scenario choice, CNF: dismissal
 
 
 class Decision(BaseModel):

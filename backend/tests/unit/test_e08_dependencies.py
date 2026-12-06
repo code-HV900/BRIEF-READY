@@ -80,3 +80,20 @@ def test_answering_no_to_yes_no_decision_drops_its_dependents() -> None:
         "cancellation_policy",
     }
     assert irrelevant_after("booking", True) == set()
+
+
+def test_signals_and_negation() -> None:
+    from app.engines.e08_dependencies import answer_conflicts, hits_conflict, signal_hits
+
+    [no_online] = signal_hits("There will be no online payment.")
+    assert no_online.decision == "payment_model" and no_online.negated
+    stripe = signal_hits("A Stripe checkout")[0]
+    assert hits_conflict(no_online, stripe)
+    [pickup] = signal_hits("Customers pay at pickup")
+    assert hits_conflict(pickup, stripe) and not hits_conflict(stripe, stripe)
+    assert answer_conflicts("payment_model", "In person", stripe)
+    assert not answer_conflicts("payment_model", "Online", stripe)
+    assert not answer_conflicts("payment_model", "Bank transfer", stripe)  # unknown: no guess
+    [accounts] = signal_hits("Members need a client login")
+    assert answer_conflicts("user_accounts", False, accounts)
+    assert signal_hits("We modernized checkouts") == []  # whole words only

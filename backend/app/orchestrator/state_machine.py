@@ -199,7 +199,8 @@ def _clarify(session: ProjectSession, ctx: RunContext) -> ProjectSession:
 
 
 def _lock(session: ProjectSession, ctx: RunContext) -> ProjectSession:
-    return session.model_copy(update={"lock": e09.build_lock(session.requirements)})
+    lock = e09.build_lock(session.requirements, session.scenarios)
+    return session.model_copy(update={"lock": lock})
 
 
 STEPS: dict[OrchestratorState, Callable[[ProjectSession, RunContext], ProjectSession]] = {

@@ -38,3 +38,9 @@ export function canUndo(d: Decision, all: Decision[]): boolean {
   const later = all.slice(all.indexOf(d) + 1);
   return !later.some((x) => x.target_id === d.target_id && !x.reverts && !reverted.has(x.id));
 }
+
+/** Mirrors e05.can_interpret: readings need the client's own words to read. */
+export function canInterpret(r: RequirementRecord): boolean {
+  if (r.review_state === "rejected" || r.quote === null) return false;
+  return !(r.status === "confirmed" && r.review_state === "approved");
+}

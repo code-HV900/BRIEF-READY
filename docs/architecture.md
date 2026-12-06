@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: E01, E02, E03, E04, E07, E08, E09, E10 and E11 are built, and the frontend (Phase 5) uses them. E05 and E06 are planned. Keep this file in sync with the code.
+> Status: all 11 components are built (E05/E06 and contradiction handling in Phase 7), and the frontend uses them. Keep this file in sync with the code.
 
 ## Flow (E11 orchestrator state machine)
 
@@ -18,6 +18,16 @@ revert) goes through E07. E07 records a Decision, then `refresh` re-derives hidd
 answer-confirmed items, conflicts, ranking (E04) and the lock (E09), and re-validates the session (the
 E02 invariants). `after_human_change` then returns to HUMAN_REVIEW, or moves to LOCK → EXPORT when nothing
 blocks. No LLM call happens in the review loop.
+
+**Improvements (Phase 7):** `api/routes_improvements.py`.
+- **E05 readings** and **E06 scenario cards** are each one LLM call made on request. The call runs outside the
+  store lock, and the result is merged in afterwards. Everything generated is an `ai_suggestion`.
+- **Choosing** a reading or a scenario response goes through E07 like every other action (a reversible Decision,
+  then `refresh`). A chosen scenario rule is Must implement in E09 and appears in the brief.
+- **Contradictions** come from E08 `signals`:
+  - Request quote vs quote: E01 flags it at extraction.
+  - Answer vs quote: E07 `sync_conflicts` flags it on every refresh.
+- A person settles a conflict by answering, rejecting one side, or "Both can stand" (a reversible dismissal).
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -58,5 +68,5 @@ calls the API and replaces the local copy with the returned one. Nothing is deci
 
 Screens: input page (privacy warning, 5,000-character limit, example request) → workspace: original request with
 highlighted exact quotes · ranked question queue (top 5) · Confirmed/Unclear/Missing table with approve/reject/
-defer/edit · Semantic Lock · editable brief with copy and JSON download · decision history with undo. Lock blockers,
+defer/edit and "Meanings" (Parallel Reality) · Scenarios tab · Semantic Lock · editable brief with copy and JSON download · decision history with undo. Lock blockers,
 conflicts and impact flags are shown at the top. Saved responses are labelled (rule 10).

@@ -105,11 +105,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           queue: result.queue,
           version: s.version + 1,
         }));
-        say(
-          "success",
-          undoable ? `${label} (${result.decision_id}).` : `${label}.`,
-          undoable ? result.decision_id : undefined,
-        );
+        const decided = undoable ? result.decision_id : null; // null: nothing was decided
+        say("success", decided ? `${label} (${decided}).` : `${label}.`, decided ?? undefined);
         return true;
       } catch (err) {
         say("error", err instanceof ApiError ? err.message : String(err));

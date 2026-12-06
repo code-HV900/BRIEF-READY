@@ -21,6 +21,7 @@ from typing import Any
 
 import yaml
 
+from app.engines import e08_dependencies as e08
 from app.engines.e02_evidence import RejectedCandidate, ValidatedCandidate, next_id
 from app.llm.base import LLMChain, LLMResult, load_prompt, render, wrap_untrusted
 from app.models.decision import Conflict
@@ -297,6 +298,7 @@ def build_records(
         )
 
     reg.conflicts = _mark_date_conflicts(reg.requirements)
+    reg.conflicts += _mark_signal_conflicts(reg.requirements, len(reg.conflicts))
     reg.requirements.extend(_missing_areas(reg.requirements, analysis_text, new_id))
     return reg
 
@@ -373,6 +375,46 @@ def _mark_date_conflicts(records: list[RequirementRecord]) -> list[Conflict]:
             description="The request gives different dates for the deadline.",
         )
     ]
+
+
+def _mark_signal_conflicts(records: list[RequirementRecord], existing: int) -> list[Conflict]:
+    """Two quotes that point at different values of one decision (e.g. "no online payment" and
+    "Stripe checkout") -> both Unclear + conflict flag. Only the client's own words (quotes) are
+    checked, never the AI's paraphrase. Ask, don't guess."""
+    hits = [(i, e08.signal_hits(r.quote)) for i, r in enumerate(records) if r.quote]
+    conflicts: list[Conflict] = []
+    seen: set[tuple[int, int]] = set()
+    for a, (i, hits_i) in enumerate(hits):
+        for j, hits_j in hits[a + 1 :]:
+            clash = next(((x, y) for x in hits_i for y in hits_j if e08.hits_conflict(x, y)), None)
+            if clash is None or (i, j) in seen:
+                continue
+            seen.add((i, j))
+            for k in (i, j):
+                r = records[k]
+                flags = (
+                    r.flags if Flag.CONFLICT.value in r.flags else [*r.flags, Flag.CONFLICT.value]
+                )
+                topic = clash[0].decision.replace("_", " ")
+                note = f"Contradicts another part of the request about {topic}."
+                records[k] = r.model_copy(
+                    update={
+                        "status": Status.UNCLEAR,
+                        "flags": flags,
+                        "open_detail": join_sentences(r.open_detail, note),
+                    }
+                )
+            conflicts.append(
+                Conflict(
+                    id=f"CNF-{existing + len(conflicts) + 1:03d}",
+                    item_ids=[records[i].id, records[j].id],
+                    description=(
+                        f'The request says "{clash[0].phrase}" and "{clash[1].phrase}", which '
+                        f"cannot both hold for {clash[0].decision.replace('_', ' ')}."
+                    ),
+                )
+            )
+    return conflicts
 
 
 # --- missing areas ------------------------------------------------------------

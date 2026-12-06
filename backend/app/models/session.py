@@ -68,8 +68,8 @@ class ProjectSession(BaseModel):
         req_ids = _unique([r.id for r in self.requirements], "requirement")
         q_ids = _unique([q.id for q in self.questions], "question")
         _unique([d.id for d in self.decisions], "decision")
-        _unique([s.id for s in self.scenarios], "scenario")
-        _unique([c.id for c in self.conflicts], "conflict")
+        scn_ids = _unique([s.id for s in self.scenarios], "scenario")
+        cnf_ids = _unique([c.id for c in self.conflicts], "conflict")
 
         for q in self.questions:
             _known(q.linked_requirements, req_ids, f"{q.id} links")
@@ -90,9 +90,11 @@ class ProjectSession(BaseModel):
                         f"{r.id}: Confirmed by answer, but no linked question is answered"
                     )
         for d in self.decisions:
-            _known([d.target_id], req_ids | q_ids, f"{d.id} target")
-        for i in self.interpretations:
-            _known([i.requirement_id], req_ids, "interpretation")
+            _known([d.target_id], req_ids | q_ids | scn_ids | cnf_ids, f"{d.id} target")
+        interpreted = [i.requirement_id for i in self.interpretations]
+        if len(set(interpreted)) != len(interpreted):
+            raise ValueError("at most one interpretation set per requirement")
+        _known(interpreted, req_ids, "interpretation")
         for s in self.scenarios:
             _known(s.linked_requirements, req_ids, f"{s.id} links")
         for c in self.conflicts:

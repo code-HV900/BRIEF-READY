@@ -209,3 +209,44 @@ Format: date · decision · reason · approved by
 - **Decision:** Added `httpx` to the dev extras.
 - **Reason:** FastAPI's `TestClient` needs it for API tests. Test-only, not used at runtime.
 - **Approved by:** V Harshith (as part of the approved Phase 0 plan)
+
+### 2026-12-06 · Phase 7: the three improvements
+- **Decision (E05 Parallel Reality):** readings are generated on demand for one item (1 LLM call, cached in the
+  session) when the item has a quote and isn't rejected or already confirmed and approved. Fewer than 2 distinct readings → HTTP 503,
+  nothing stored. Choosing a reading is a reversible `edit` decision. The item keeps its client quote, becomes
+  Confirmed + approved with `source_type=user_edit`, and its text records "Chosen reading: …". If the reading has a
+  follow-up question, it joins the queue. An item in an open conflict can't take a reading until the conflict is settled.
+- **Decision (E06 Scenarios):** cards come from `scenario_bank.yaml` by trigger words (max 3). One LLM call may only
+  reword each card's situation and propose **one** extra card (2–4 responses, else dropped). Bank responses and rules
+  are never rewritten by the AI. If the AI step fails, the bank wording is used with a notice. A chosen response is a
+  reversible `answer` decision (`client_answer`): the rule goes into Must implement (Semantic Lock) and the brief
+  ("Business rules chosen by the client"), plus exactly one follow-up question.
+- **Decision (change handling + contradictions):** `dependency_map.yaml` entries gained `signals` (phrases that
+  mean a condition holds, with simple negation: "no/not/without … within 3 words"). Two request quotes with
+  opposite signals → both Unclear + conflict (E01). A recorded answer that contradicts another item's quote
+  (e.g. pay "In person" vs "Stripe checkout") → a new conflict `CNF-xxx` naming the question and the item.
+  The system asks; it doesn't pick a side. A person can mark a conflict "Both can stand" (reversible decision).
+  Conflicts are never deleted: they are marked resolved and reopen if the cause returns.
+- **Decision (API):** new routes in `api/routes_improvements.py`: `POST …/interpretations/{req_id}` (+ `/choose`),
+  `POST …/scenarios` (+ `/{scn_id}/choose`), `POST …/conflicts/{cnf_id}/dismiss`. Generation runs the LLM
+  **outside** the store lock and merges the result atomically. It is rate-limited like `/api/analyze`.
+  `ReviewResult.decision_id` is now nullable (`null` = nothing decided).
+- **Decision (data model, additive):** `InterpretationOption.follow_up` (optional), Decision targets may be
+  `SCN-`/`CNF-` ids, `LLMRequest.fixture_key` (saved readings are stored per item).
+- **Decision (tooling):** `scripts/record_fixture.py --improvements` records only readings/scenarios live and
+  rebuilds the session from the saved extract/questions fixtures, so REQ ids still match.
+  Playwright starts Vite with `--bypass-lock` (separate port), so e2e can run while `dev.sh` is running.
+- **Done-when status:**
+  - E06 "last cake" ✅: the rule is stored and one follow-up is produced (unit, API and e2e tests).
+  - E08 "switch online → in person" ✅: linked items are flagged and the queue re-ranked; nothing is deleted.
+  - Contradiction "no online payment + Stripe checkout" ✅.
+  - E05 ⚠️ partly: the flow works, and the choice updates the registry and queue. But the recorded live readings
+    for "place orders online" were *pay when ordering* vs *order without payment*, not the plan's *instant
+    confirmation* vs *approval-based request*. In the current fixture that item is Confirmed, not Unclear.
+    We kept the real model output rather than steering the prompt toward the expected answer.
+- **Known limitations:**
+  - Scenario linking by trigger words is broad: "Content arrives late" links items via "website/page/launch"
+    and misses the photo item. The triggers need tuning (Tvisha, `scenario_bank.yaml`).
+  - Readings are offered for Confirmed-but-pending items too, and some are unhelpful (e.g. for "small family bakery").
+  - Signal phrases are keyword lists, so paraphrases are missed.
+- **Approved by:** V Harshith (requested "phase 7 with all three improvements"). Commit pending.

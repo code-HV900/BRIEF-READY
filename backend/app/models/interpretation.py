@@ -16,6 +16,7 @@ class InterpretationOption(BaseModel):
     label: str = Field(min_length=1)
     description: str = Field(min_length=1)
     consequences: list[str] = Field(default_factory=list)
+    follow_up: str | None = None  # the one question this reading raises, asked if it is chosen
 
 
 class Interpretation(BaseModel):

@@ -12,3 +12,5 @@ Prompts live in `backend/app/llm/prompts/*.md`. Bump the version (`_v2`) for eve
 | 2026-12-06 | `quote_retry_v1.md` | First version: re-quote exactly or drop unverified items | E02 retry (rule: retry once) |
 | 2026-12-06 | `baseline_v1.md` | Plain single-prompt baseline (text, quote, status), used only by `eval/run_eval.py` | CLAUDE.md §10 needs a baseline to compare with |
 | 2026-12-06 | `questions_v1.md` | First version: plain-language questions, decision keys with prerequisites, I/R/E scoring | E03 |
+| 2026-12-06 | `interpretations_v1.md` | First version: 2–3 clearly different readings of one quoted item, with consequences and one follow-up; no new facts | E05 |
+| 2026-12-06 | `scenarios_v1.md` | First version: reword only the bank cards' situation; propose at most one extra scenario | E06 |

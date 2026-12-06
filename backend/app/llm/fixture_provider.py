@@ -9,6 +9,7 @@ Fixture file format (JSON, one per task + request):
       "task": "extract",
       "input_sha256": "<sha256 of the exact original request text>",
       "label": "Saved demo response: <what it is>",
+      "key": "<optional fixture_key, e.g. REQ-004 for one item's interpretations>",
       "response": { ...data matching the task's schema... }
     }
 """
@@ -29,14 +30,19 @@ def input_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def make_fixture(task: str, untrusted_input: str, response: Any, label: str) -> dict[str, Any]:
+def make_fixture(
+    task: str, untrusted_input: str, response: Any, label: str, key: str = ""
+) -> dict[str, Any]:
     """Build a fixture record (use it to save a reviewed live response as a fixture)."""
-    return {
+    record: dict[str, Any] = {
         "task": task,
         "input_sha256": input_hash(untrusted_input),
         "label": label,
         "response": response,
     }
+    if key:
+        record["key"] = key
+    return record
 
 
 class FixtureProvider(LLMProvider):
@@ -57,7 +63,11 @@ class FixtureProvider(LLMProvider):
                 record = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
-            if record.get("task") == request.task and record.get("input_sha256") == wanted:
+            if (
+                record.get("task") == request.task
+                and record.get("input_sha256") == wanted
+                and record.get("key", "") == request.fixture_key
+            ):
                 return json.dumps(record["response"])
         raise ProviderUnavailable(f"no saved response for task '{request.task}' and this request")
 
@@ -70,14 +80,14 @@ class RecordingProvider(LLMProvider):
         self.inner = inner
         self.name = inner.name
         self.model = inner.model
-        self.records: list[tuple[str, str, str]] = []  # (task, untrusted_input, raw response)
+        self.records: list[tuple[str, str, str, str]] = []  # (task, key, untrusted input, raw)
 
     def is_configured(self) -> bool:
         return self.inner.is_configured()
 
     def generate(self, request: LLMRequest) -> str:
         raw = self.inner.generate(request)
-        self.records.append((request.task, request.untrusted_input, raw))
+        self.records.append((request.task, request.fixture_key, request.untrusted_input, raw))
         return raw
 
 
@@ -86,18 +96,19 @@ def save_recording(
 ) -> list[Path]:
     """Write the last response per task (the schema retry, if one happened, comes last) as
     fixture files named <name>_<task>.json. Responses that are not valid JSON are skipped."""
-    latest: dict[str, tuple[str, str]] = {}
-    for task, untrusted, raw in recorder.records:
-        latest[task] = (untrusted, raw)
+    latest: dict[tuple[str, str], tuple[str, str]] = {}
+    for task, key, untrusted, raw in recorder.records:
+        latest[(task, key)] = (untrusted, raw)
     directory.mkdir(parents=True, exist_ok=True)
     written = []
-    for task, (untrusted, raw) in latest.items():
+    for (task, key), (untrusted, raw) in latest.items():
         try:
             response = json.loads(raw)
         except json.JSONDecodeError:
             continue
-        path = directory / f"{name}_{task}.json"
-        record = make_fixture(task, untrusted, response, f"{label} ({task})")
+        suffix = f"{task}_{key}" if key else task
+        path = directory / f"{name}_{suffix}.json"
+        record = make_fixture(task, untrusted, response, f"{label} ({suffix})", key)
         path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         written.append(path)
     return written

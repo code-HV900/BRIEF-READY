@@ -98,6 +98,7 @@ export interface InterpretationOption {
   label: string;
   description: string;
   consequences: string[];
+  follow_up: string | null; // asked if this reading is chosen
 }
 
 export interface Interpretation {

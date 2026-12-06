@@ -129,3 +129,23 @@ def test_join_sentences() -> None:
         "Needs definition. Vague wording."
     )
     assert join_sentences(None, "") == ""
+
+
+def test_contradicting_quotes_become_a_conflict() -> None:
+    text = "There will be no online payment. Add a Stripe checkout to the menu page."
+    reg = register(
+        cand(quote="no online payment", category="constraint", decision_area="constraints"),
+        cand(quote="Stripe checkout", category="feature", decision_area="functions_and_content"),
+        text=text,
+    )
+    a, b = by_quote(reg, "no online payment"), by_quote(reg, "Stripe checkout")
+    assert a.status is b.status is Status.UNCLEAR
+    assert "conflict" in a.flags and "conflict" in b.flags
+    [conflict] = reg.conflicts
+    assert conflict.item_ids == [a.id, b.id] and "payment model" in conflict.description
+
+
+def test_consistent_quotes_are_not_a_conflict() -> None:
+    text = "Customers pay online. Use a Stripe checkout."
+    reg = register(cand(quote="pay online"), cand(quote="Stripe checkout"), text=text)
+    assert reg.conflicts == []

@@ -111,7 +111,7 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
         and r.review_state is ReviewState.APPROVED
     ]
     done_items = [r.text for r in confirmed if r.decision_area == "definition_of_done"]
-    lock = session.lock or build_lock(reqs)
+    lock = session.lock or build_lock(reqs, session.scenarios)
 
     return {
         "session_id": session.session_id,
@@ -142,6 +142,18 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
                 "answer": answer_label(q.answer),
             }
             for q in answered
+        ],
+        "rules": [
+            {"title": s.title, "rule": r.rule, "id": s.id}
+            for s in session.scenarios
+            for r in s.responses
+            if r.id == s.chosen_response_id
+        ],
+        "readings": [
+            {"id": i.requirement_id, "label": o.label, "description": o.description}
+            for i in session.interpretations
+            for o in i.options
+            if o.id == i.chosen_option_id
         ],
         "checklist": checklist,
         "acceptance_criteria": done_items,

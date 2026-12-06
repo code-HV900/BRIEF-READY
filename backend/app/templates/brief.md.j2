@@ -49,6 +49,22 @@
 {% else %}
 - None yet
 {% endfor %}
+{% if rules %}
+
+### Business rules chosen by the client
+
+{% for r in rules %}
+- **{{ r.title }}** ({{ r.id }}): {{ r.rule }}
+{% endfor %}
+{% endif %}
+{% if readings %}
+
+### Meanings confirmed for unclear wording
+
+{% for r in readings %}
+- {{ r.id }}: **{{ r.label }}**. {{ r.description }}
+{% endfor %}
+{% endif %}
 
 ## Phased plan
 

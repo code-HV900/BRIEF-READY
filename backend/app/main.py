@@ -10,7 +10,13 @@ from typing import Annotated
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import routes_analyze, routes_export, routes_questions, routes_review
+from app.api import (
+    routes_analyze,
+    routes_export,
+    routes_improvements,
+    routes_questions,
+    routes_review,
+)
 from app.config import settings
 from app.llm.base import LLMChain, default_chain
 
@@ -27,6 +33,7 @@ app.include_router(routes_analyze.router)
 app.include_router(routes_review.router)
 app.include_router(routes_questions.router)
 app.include_router(routes_export.router)
+app.include_router(routes_improvements.router)
 
 
 @app.get("/api/health")

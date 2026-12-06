@@ -11,8 +11,10 @@ BriefReady turns one vague project request into an evidence-backed, editable bri
 browser and through the API, with a live Gemini key or offline on saved responses (clearly labelled).
 Evaluation: `eval/run_eval.py` compares the pipeline with a plain single-prompt baseline on 6 synthetic,
 hand-labelled requests (labels are drafts that still need team review).
-**Not built yet:** the three improvements (Parallel Reality, Scenarios, contradiction detection beyond the
-dependency map: Phase 7) and deployment. See `docs/decisions.md` for details and known limitations.
+**Phase 7 improvements built:** Parallel Reality (possible meanings of an item), scenario cards (the client
+picks what should happen; the answer becomes a business rule), and contradiction flags between answers and the request.
+Each is reversible and covered by tests. E05 only partly meets its example; see `docs/decisions.md`.
+**Not built yet:** deployment. See `docs/decisions.md` for details and known limitations.
 
 ## Setup
 

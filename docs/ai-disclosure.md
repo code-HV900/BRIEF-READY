@@ -17,7 +17,7 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 |---|---|---|
 | Google Gemini API (free tier) | Primary LLM | Integrated (Phase 2) via `google-genai` SDK. Live smoke test passing |
 | Groq API (free tier) | Fallback LLM | Integrated (Phase 2) via `groq` SDK. Not live-tested yet (no key) |
-| FixtureProvider (saved responses) | Offline demo / tests | Built. Holds real gemini-3.5-flash-lite responses for the synthetic bakery request (tests) and the six synthetic eval cases (`eval/fixtures/`), all recorded 2026-12-06. Sessions using it set `used_saved_responses` |
+| FixtureProvider (saved responses) | Offline demo / tests | Built. Holds real gemini-3.5-flash-lite responses for the synthetic bakery request (tests; includes Phase 7 readings and scenario wording) and the six synthetic eval cases (`eval/fixtures/`), all recorded 2026-12-06. Sessions using it set `used_saved_responses` |
 
 ## Libraries
 

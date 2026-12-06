@@ -38,7 +38,7 @@ class ReviewResult(BaseModel):
     """What every change returns: the new session, the decision made, and what's next."""
 
     session: ProjectSession
-    decision_id: str
+    decision_id: str | None  # None when nothing was decided (e.g. AI readings were generated)
     blockers: list[str]  # empty -> the brief can be locked
     queue: list[Question]  # the short ranked question queue (top 5)
 

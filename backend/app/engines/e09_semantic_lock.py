@@ -4,12 +4,14 @@
 - Must not implement: rejected items.
 - Must not decide without approval: everything else (Unclear, Missing, deferred, pending,
   review_needed). Nothing is guessed into the other lists.
+- Business rules the client chose in a scenario (E06) are client decisions: Must implement.
 """
 
 from collections.abc import Iterable
 
 from app.models.enums import LockCategory, ReviewState, SourceType, Status
 from app.models.requirement import RequirementRecord
+from app.models.scenario import Scenario
 from app.models.session import LockEntry, SemanticLock
 
 BRIEF_SOURCES = frozenset({SourceType.CLIENT_QUOTE, SourceType.CLIENT_ANSWER, SourceType.USER_EDIT})
@@ -27,8 +29,21 @@ def _pending_reason(r: RequirementRecord) -> str:
     return "Confirmed by the request, awaiting approval."
 
 
-def build_lock(requirements: Iterable[RequirementRecord]) -> SemanticLock:
+def build_lock(
+    requirements: Iterable[RequirementRecord], scenarios: Iterable[Scenario] = ()
+) -> SemanticLock:
     lock = SemanticLock()
+    for s in scenarios:
+        chosen = next((r for r in s.responses if r.id == s.chosen_response_id), None)
+        if chosen is not None:
+            lock.must_implement.append(
+                LockEntry(
+                    item_id=s.id,
+                    text=chosen.rule,
+                    category=LockCategory.MUST_IMPLEMENT,
+                    reason=f'Business rule the client chose for "{s.title}".',
+                )
+            )
     for r in requirements:
         if r.review_state is ReviewState.REJECTED:
             lock.must_not_implement.append(

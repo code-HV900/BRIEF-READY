@@ -76,4 +76,18 @@ export const api = {
   questionOp: (id: string, op: QuestionOp) =>
     post<ReviewResult>(`/api/sessions/${enc(id)}/questions`, op),
   brief: (id: string) => request<Brief>(`/api/sessions/${enc(id)}/brief`),
+  // Phase 7 improvements. Generating is an AI suggestion; choosing is a reversible decision.
+  interpret: (id: string, reqId: string) =>
+    post<ReviewResult>(`/api/sessions/${enc(id)}/interpretations/${enc(reqId)}`),
+  chooseReading: (id: string, reqId: string, optionId: string) =>
+    post<ReviewResult>(`/api/sessions/${enc(id)}/interpretations/${enc(reqId)}/choose`, {
+      option_id: optionId,
+    }),
+  offerScenarios: (id: string) => post<ReviewResult>(`/api/sessions/${enc(id)}/scenarios`),
+  chooseResponse: (id: string, scenarioId: string, responseId: string) =>
+    post<ReviewResult>(`/api/sessions/${enc(id)}/scenarios/${enc(scenarioId)}/choose`, {
+      response_id: responseId,
+    }),
+  dismissConflict: (id: string, conflictId: string, note?: string) =>
+    post<ReviewResult>(`/api/sessions/${enc(id)}/conflicts/${enc(conflictId)}/dismiss`, { note }),
 };

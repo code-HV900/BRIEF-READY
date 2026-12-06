@@ -23,6 +23,7 @@ class DepNode:
     condition: tuple[str, str] | None  # (decision_key, value)
     affects: tuple[str, ...]
     question: str | None = None  # plain question that settles the condition's decision
+    signals: tuple[str, ...] = ()  # wording that says the condition holds (contradictions)
 
 
 def normalise_value(value: object) -> str:
@@ -48,6 +49,7 @@ def parse_map(raw: dict[str, Any]) -> tuple[DepNode, ...]:
                 condition,
                 tuple(body["affects"]),
                 body.get("question"),
+                tuple(str(x).lower() for x in body.get("signals", [])),
             )
         )
     return tuple(nodes)
@@ -159,3 +161,54 @@ def irrelevant_after(
 def impact_flags(changed_decision: str, nodes: tuple[DepNode, ...] | None = None) -> list[str]:
     """Decisions to flag for review after `changed_decision` changes. Flags only, never deletes."""
     return dependents(changed_decision, nodes)
+
+
+# --- contradictions (Improvement 3) -----------------------------------------------------------
+
+NEGATIONS = frozenset({"no", "not", "without", "don't", "dont", "never", "won't", "wont", "nor"})
+NEGATION_WINDOW = 3  # words before the phrase
+
+
+@dataclass(frozen=True)
+class SignalHit:
+    """`text` says (or, if negated, denies) that `decision == value`."""
+
+    decision: str
+    value: str
+    phrase: str
+    negated: bool
+
+
+def signal_hits(text: str, nodes: tuple[DepNode, ...] | None = None) -> list[SignalHit]:
+    lowered = text.lower()
+    hits: list[SignalHit] = []
+    for n in _nodes(nodes):
+        if not n.condition:
+            continue
+        for phrase in n.signals:
+            for m in re.finditer(rf"(?<![\w-]){re.escape(phrase)}(?![\w-])", lowered):
+                before = re.findall(r"[\w']+", lowered[: m.start()])[-NEGATION_WINDOW:]
+                negated = any(w in NEGATIONS for w in before)
+                hits.append(SignalHit(n.condition[0], n.condition[1], phrase, negated))
+    return hits
+
+
+def hits_conflict(a: SignalHit, b: SignalHit) -> bool:
+    """Two statements about one decision that cannot both hold."""
+    if a.decision != b.decision:
+        return False
+    if a.value == b.value:
+        return a.negated != b.negated
+    return not a.negated and not b.negated
+
+
+def answer_conflicts(decision: str, answer: object, hit: SignalHit) -> bool:
+    """Does a recorded answer to `decision` contradict an item's wording?"""
+    if hit.decision != decision:
+        return False
+    chosen = resolve_value(decision, answer)
+    if chosen is None:
+        return False  # unknown or custom answer: we can't tell, so we don't guess
+    if chosen == NO_VALUE:
+        return not hit.negated
+    return (hit.value == chosen) == hit.negated

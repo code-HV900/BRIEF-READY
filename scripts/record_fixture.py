@@ -20,8 +20,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.config import settings  # noqa: E402
+from app.engines import e05_parallel_reality as e05  # noqa: E402
+from app.engines import e06_scenarios as e06  # noqa: E402
 from app.llm.base import LLMChain, build_chain  # noqa: E402
-from app.llm.fixture_provider import RecordingProvider, save_recording  # noqa: E402
+from app.llm.fixture_provider import (  # noqa: E402
+    FixtureProvider,
+    RecordingProvider,
+    save_recording,
+)
 from app.orchestrator.state_machine import analyze  # noqa: E402
 
 
@@ -40,11 +46,29 @@ def main() -> int:
     parser.add_argument("out_dir", type=Path)
     parser.add_argument("name")
     parser.add_argument("--provider", choices=["gemini", "groq"], default="gemini")
+    parser.add_argument(
+        "--improvements",
+        action="store_true",
+        help="record only scenario cards and readings (extract/questions come from OUT_DIR)",
+    )
     args = parser.parse_args()
 
     text = args.request.read_text(encoding="utf-8")
     chain, recorder = recording_chain(args.provider)
-    session = analyze(text, chain, "record", settings.max_input_chars)
+    if args.improvements:
+        # Rebuild the session from the saved extract/questions fixtures so REQ ids match them;
+        # only the improvement tasks are recorded live.
+        saved = LLMChain([FixtureProvider(args.out_dir)], backoff_seconds=0)
+        session = analyze(text, saved, "record", settings.max_input_chars)
+        session = e06.offer(chain, session)
+        for r in session.requirements:
+            if e05.can_interpret(r) is None:
+                try:
+                    session = e05.interpret(chain, session, r.id)
+                except e05.ReadingsUnavailable as exc:
+                    print(f"no readings for {r.id}: {exc}")
+    else:
+        session = analyze(text, chain, "record", settings.max_input_chars)
     label = (
         f"Saved demo response: live {recorder.name}/{recorder.model} output for "
         f"{args.request.name}, recorded {date.today().isoformat()}"
@@ -56,6 +80,9 @@ def main() -> int:
         for s in ("confirmed", "unclear", "missing")
     }
     print(f"items: {counts}, questions: {len(session.questions)}, notices: {session.notices}")
+    if args.improvements:
+        print(f"scenarios: {[s.title for s in session.scenarios]}")
+        print(f"readings for: {[i.requirement_id for i in session.interpretations]}")
     return 0
 
 

@@ -6,23 +6,37 @@ import type { FormEvent } from "react";
 
 import { api } from "../api/client";
 import { flagLabel, humanize, REVIEW_LABEL, SOURCE_LABEL } from "../lib/labels";
-import { approveBlocker, evidenceText } from "../lib/review";
+import { approveBlocker, canInterpret, evidenceText } from "../lib/review";
 import { useSession } from "../state/SessionContext";
 import { CATEGORIES } from "../types";
-import type { Category, RequirementChanges, RequirementRecord, Status } from "../types";
+import type {
+  Category,
+  Interpretation,
+  RequirementChanges,
+  RequirementRecord,
+  Status,
+} from "../types";
+import { InterpretationCards } from "./InterpretationCards";
 import { Button, Chip, StatusBadge } from "./ui";
 
 type Filter = "all" | Status;
 
 interface Props {
   requirements: RequirementRecord[];
+  interpretations?: Interpretation[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
-export function RequirementTable({ requirements, selectedId, onSelect }: Props) {
+export function RequirementTable({
+  requirements,
+  interpretations = [],
+  selectedId,
+  onSelect,
+}: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
   const shown = requirements.filter((r) => filter === "all" || r.status === filter);
   const count = (s: Status) => requirements.filter((r) => r.status === s).length;
 
@@ -81,8 +95,11 @@ export function RequirementTable({ requirements, selectedId, onSelect }: Props) 
                 r={r}
                 selected={r.id === selectedId}
                 editing={editing === r.id}
+                reading={reading === r.id}
+                interpretation={interpretations.find((i) => i.requirement_id === r.id)}
                 onSelect={() => onSelect(r.id)}
                 onEdit={() => setEditing(editing === r.id ? null : r.id)}
+                onReading={() => setReading(reading === r.id ? null : r.id)}
                 onDoneEditing={() => setEditing(null)}
               />
             ))}
@@ -104,15 +121,21 @@ function Row({
   r,
   selected,
   editing,
+  reading,
+  interpretation,
   onSelect,
   onEdit,
+  onReading,
   onDoneEditing,
 }: {
   r: RequirementRecord;
   selected: boolean;
   editing: boolean;
+  reading: boolean;
+  interpretation: Interpretation | undefined;
   onSelect: () => void;
   onEdit: () => void;
+  onReading: () => void;
   onDoneEditing: () => void;
 }) {
   const { run, busy } = useSession();
@@ -190,6 +213,11 @@ function Row({
             <Button size="sm" disabled={busy} onClick={onEdit} aria-expanded={editing}>
               Edit
             </Button>
+            {(interpretation || canInterpret(r)) && (
+              <Button size="sm" onClick={onReading} aria-expanded={reading}>
+                Meanings{interpretation?.chosen_option_id ? " ✓" : ""}
+              </Button>
+            )}
           </div>
           {blocker && r.review_state !== "approved" && (
             <p id={`${r.id}-why`} className="mt-1 text-right text-xs text-stone-500">
@@ -202,6 +230,13 @@ function Row({
         <tr className="bg-stone-50">
           <td colSpan={6} className="px-3 py-3">
             <EditForm r={r} onDone={onDoneEditing} />
+          </td>
+        </tr>
+      )}
+      {reading && (
+        <tr className="bg-stone-50">
+          <td colSpan={6} className="px-3 py-3">
+            <InterpretationCards r={r} interpretation={interpretation} />
           </td>
         </tr>
       )}

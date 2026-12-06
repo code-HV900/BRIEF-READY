@@ -9,6 +9,7 @@ import { ImpactFlags } from "../components/ImpactFlags";
 import { OriginalRequestPanel } from "../components/OriginalRequestPanel";
 import { QuestionQueue } from "../components/QuestionQueue";
 import { RequirementTable } from "../components/RequirementTable";
+import { ScenarioList } from "../components/ScenarioCard";
 import { SemanticLockPanel } from "../components/SemanticLockPanel";
 import { Tabs } from "../components/Tabs";
 import { Button } from "../components/ui";
@@ -72,7 +73,12 @@ export function WorkspacePage() {
         )}
       </section>
 
-      <ImpactFlags requirements={reqs} conflicts={session.conflicts} onSelect={selectItem} />
+      <ImpactFlags
+        requirements={reqs}
+        conflicts={session.conflicts}
+        onSelect={selectItem}
+        onSelectQuestion={() => setTab("questions")}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="lg:sticky lg:top-4 lg:self-start">
@@ -101,10 +107,17 @@ export function WorkspacePage() {
               content: (
                 <RequirementTable
                   requirements={reqs}
+                  interpretations={session.interpretations}
                   selectedId={selected}
                   onSelect={setSelected}
                 />
               ),
+            },
+            {
+              id: "scenarios",
+              label: "Scenarios",
+              badge: session.scenarios.length ? String(session.scenarios.length) : undefined,
+              content: <ScenarioList onSelectItem={selectItem} />,
             },
             {
               id: "lock",

@@ -8,6 +8,12 @@
 #     question: "..."                          # optional: plain question that settles the
 #                                              # condition's decision (used by E03 to ask
 #                                              # prerequisites first)
+#     signals: [phrase, ...]                   # optional: wording that says the condition HOLDS.
+#                                              # Used to detect contradictions (Improvement 3):
+#                                              # two items, or an answer and an item, pointing at
+#                                              # different values of one decision become a conflict
+#                                              # to ask about. A phrase preceded by no/not/without/
+#                                              # don't counts as saying the condition does NOT hold.
 #
 # Semantics (one level of traversal is enough for the MVP):
 #   dependents(d)            -> `affects` of every node whose key is d, or whose condition is on d
@@ -21,41 +27,53 @@ online_payment:
   condition: "payment_model == online"
   affects: [gateway_selection, digital_refund_policy, payment_confirmation]
   question: How should customers pay for their orders?
+  signals: [pay online, online payment, online payments, card payment, card payments, pay by card,
+            checkout, stripe, paypal, apple pay, google pay]
 
 in_person_payment:
   label: Pay at pickup / in person
   condition: "payment_model == in_person"
   affects: [pickup_process, no_show_policy]
+  signals: [pay at pickup, pay on pickup, pay in person, pay in store, pay in the shop,
+            pay at the shop, pay on collection, pay at collection, cash on delivery, pay cash]
 
 online_ordering:
   label: Online ordering
   condition: "ordering == online"
   affects: [payment_model, order_confirmation, stock_tracking, order_notifications]
   question: Should customers be able to order online through the website?
+  signals: [order online, orders online, online orders, online ordering, online shop, online store,
+            shopping cart, add to cart]
 
 user_accounts:
   label: Customer accounts
   condition: "user_accounts == yes"
   affects: [login_method, password_reset, privacy_policy, data_retention]
   question: Should customers be able to create accounts on the site?
+  signals: [customer accounts, user accounts, client login, login area, log in, sign up,
+            create an account, member area, members area]
 
 multiple_languages:
   label: Multiple languages
   condition: "languages == multiple"
   affects: [translation_responsibility, language_switcher]
   question: Does the site need to be in more than one language?
+  signals: [multilingual, bilingual, two languages, several languages, translated, translations]
 
 client_edits_content:
   label: Client edits content themselves
   condition: "content_updates == client"
   affects: [cms_choice, client_training]
   question: Who will update the site's content after launch?
+  signals: [update it ourselves, update the site ourselves, edit it ourselves, edit the content ourselves]
 
 booking:
   label: Bookings / appointments
   condition: "booking == yes"
   affects: [availability_rules, booking_confirmation, cancellation_policy]
   question: Should customers be able to book appointments or reservations online?
+  signals: [book online, online booking, online bookings, book classes, book appointments,
+            book apointments, book a table, reservations online]
 
 content_provider:
   label: Who provides content

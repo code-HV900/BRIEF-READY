@@ -112,6 +112,9 @@ class LLMRequest:
     json_schema: dict[str, Any]
     untrusted_input: str  # the raw client request, for fixture lookup and caching
     temperature: float
+    # Tells saved responses apart when one task runs several times on one request
+    # (e.g. interpretations for REQ-004 vs REQ-007). Empty for one-per-request tasks.
+    fixture_key: str = ""
 
 
 class LLMProvider(ABC):
@@ -190,6 +193,7 @@ class LLMChain:
         untrusted_input: str,
         schema: type[T],
         temperature: float,
+        fixture_key: str = "",
     ) -> LLMResult[T]:
         request = LLMRequest(
             task=task,
@@ -198,6 +202,7 @@ class LLMChain:
             json_schema=schema.model_json_schema(),
             untrusted_input=untrusted_input,
             temperature=temperature,
+            fixture_key=fixture_key,
         )
         attempts: list[Attempt] = []
         providers = self.configured()

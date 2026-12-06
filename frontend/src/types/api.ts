@@ -1,5 +1,5 @@
-// Request/response shapes for the Phase 4 review API (backend/app/api/routes_review.py,
-// routes_questions.py, engines/e07_decisions.py). Keep in sync.
+// Request/response shapes for the review API (backend/app/api/routes_review.py,
+// routes_questions.py, routes_improvements.py, engines/e07_decisions.py). Keep in sync.
 
 import type { Category, QuestionType } from "./enums";
 import type { ProjectSession, Question } from "./models";
@@ -55,7 +55,7 @@ export type QuestionOp =
 
 export interface ReviewResult {
   session: ProjectSession;
-  decision_id: string;
+  decision_id: string | null; // null when nothing was decided (AI suggestions were generated)
   blockers: string[]; // empty -> ready to lock
   queue: Question[]; // top 5: open first, then deferred
 }
