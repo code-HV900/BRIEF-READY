@@ -5,3 +5,6 @@ Prompts live in `backend/app/llm/prompts/*.md`. Bump the version (`_v2`) for eve
 | Date | File | Change | Why |
 |---|---|---|---|
 | 2026-12-06 | `*_v1.md` | Placeholders created (no prompt content yet) | Phase 0 scaffold |
+| 2026-12-06 | `system_v1.md` | Shared system prompt: request is untrusted data between delimiters, no invention, exact quotes, JSON only | Rules 2 and 8 |
+| 2026-12-06 | `schema_retry_v1.md` | Retry note with the validation error | Rule 9 |
+| 2026-12-06 | `json_instruction_v1.md` | Puts the JSON schema in the system prompt for Groq JSON mode | Groq JSON mode doesn't enforce shape |

@@ -8,7 +8,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_FIXTURE_DIR = Path("tests") / "fixtures" / "llm_responses"
+
+load_dotenv(BACKEND_DIR / ".env")
 
 
 def _csv(value: str) -> list[str]:
@@ -34,6 +37,15 @@ class Settings:
     groq_api_key: str = field(default_factory=lambda: _env("GROQ_API_KEY"))
     groq_model: str = field(default_factory=lambda: _env("GROQ_MODEL"))
     llm_temperature: float = field(default_factory=lambda: float(_env("LLM_TEMPERATURE", "0.1")))
+    llm_timeout_seconds: float = field(
+        default_factory=lambda: float(_env("LLM_TIMEOUT_SECONDS", "60"))
+    )
+    llm_backoff_seconds: float = field(
+        default_factory=lambda: float(_env("LLM_BACKOFF_SECONDS", "1.0"))
+    )
+    fixture_dir: Path = field(
+        default_factory=lambda: Path(_env("FIXTURE_DIR") or str(BACKEND_DIR / DEFAULT_FIXTURE_DIR))
+    )
     max_input_chars: int = field(default_factory=lambda: int(_env("MAX_INPUT_CHARS", "5000")))
     session_ttl_minutes: int = field(
         default_factory=lambda: int(_env("SESSION_TTL_MINUTES", "120"))

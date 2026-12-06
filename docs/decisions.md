@@ -52,6 +52,27 @@ Format: date · decision · reason · approved by
 - **TS mirror:** `frontend/src/types/`. `tests/unit/test_ts_mirror.py` fails if it drifts from the Python models.
 - **Approved by:** V Harshith (requested Phase 1)
 
+### 2026-12-06 · Phase 2: LLM adapter
+- **Decision:** Added the official SDKs `google-genai` and `groq` as runtime dependencies. Their built-in retries
+  are switched off so `llm/base.py` owns back-off and fallback.
+- **Decision:** HTTP 500/502/503/504 and timeouts are treated like 429: back off (max 2 retries), then fall back.
+  **Reason:** live testing on 2026-12-06 returned 503 "high demand" and 504 from Gemini, not only 429.
+- **Decision:** `GEMINI_MODEL=gemini-3.5-flash-lite` in the local `.env` only. **Reason:** `gemini-2.5-flash`
+  returned 404 "no longer available to new users", and the error named 3.5-flash-lite as the replacement.
+  `.env.example` stays blank, because free-tier models change often. The final model is still an **open decision** (§16).
+- **Decision:** A schema failure retries once on the same provider, then returns `data=None` → `review_needed`.
+  It does **not** fall back to the next provider (rule 9 says retry once, then review).
+- **Decision:** FixtureProvider answers only the exact request it was saved for (matched by sha256). Every
+  result carries `from_fixture` so the UI can label saved responses (rule 10).
+- **Decision:** Added three shared prompt files: `system_v1.md` (untrusted-data guard), `schema_retry_v1.md`
+  and `json_instruction_v1.md` (Groq JSON mode).
+- **Decision:** New env vars `LLM_TIMEOUT_SECONDS`, `LLM_BACKOFF_SECONDS` and optional `FIXTURE_DIR`.
+- **Decision:** The live smoke test (`pytest -m live`) skips when no key is set, and also when the provider is only
+  busy (429/5xx after retries). A bad key or model still fails.
+- **Finding:** in a schema check, Gemini labelled "We need a modern website" as Confirmed. This shows why E01's
+  Python vague-term check must override the LLM's proposed status.
+- **Approved by:** V Harshith (chose official SDKs; supplied the Gemini key)
+
 ### 2026-12-06 · `httpx` added as a dev dependency
 - **Decision:** Added `httpx` to the dev extras.
 - **Reason:** FastAPI's `TestClient` needs it for API tests. Test-only, not used at runtime.

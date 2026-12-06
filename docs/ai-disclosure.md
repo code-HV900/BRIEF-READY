@@ -6,19 +6,20 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 
 | Date | Tool | What it produced | Reviewed by |
 |---|---|---|---|
+| 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 1 schemas + knowledge drafts; Phase 2 LLM adapter and tests | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 0 scaffold: folder structure, config, health route, stub modules, scripts, docs skeleton. Created inside the build window. | V Harshith |
 
-## AI APIs used by the product (planned, not integrated yet)
+## AI APIs used by the product
 
 | Provider | Role | Status |
 |---|---|---|
-| Google Gemini API (free tier) | Primary LLM | Planned (Phase 2) |
-| Groq API (free tier) | Fallback LLM | Planned (Phase 2) |
-| FixtureProvider (saved responses) | Offline demo / tests | Planned (Phase 2). Clearly labelled in the UI |
+| Google Gemini API (free tier) | Primary LLM | Integrated (Phase 2) via `google-genai` SDK. Live smoke test passing |
+| Groq API (free tier) | Fallback LLM | Integrated (Phase 2) via `groq` SDK. Not live-tested yet (no key) |
+| FixtureProvider (saved responses) | Offline demo / tests | Built (Phase 2). No saved responses yet. Results flagged `from_fixture` for UI labelling |
 
 ## Libraries
 
-FastAPI, Uvicorn, Pydantic v2, python-dotenv, Jinja2, PyYAML. Dev: pytest, httpx, ruff, black, mypy.
+FastAPI, Uvicorn, Pydantic v2, python-dotenv, Jinja2, PyYAML, google-genai, groq. Dev: pytest, httpx, ruff, black, mypy.
 
 ## Templates / pre-existing code
 
