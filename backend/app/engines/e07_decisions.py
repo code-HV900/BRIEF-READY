@@ -535,7 +535,9 @@ def _follow_ups(session: ProjectSession, q: Question) -> list[Question]:
     dependency map can phrase (e.g. ordering == online -> payment_model), ask them next."""
     if not q.decision_key or q.answer is None or q.answer.not_decided or q.answer.custom:
         return []
-    chosen = e08.normalise_value(q.answer.value)
+    chosen = e08.resolve_value(q.decision_key, q.answer.value)
+    if chosen is None:
+        return []
     asked = {x.decision_key for x in session.questions if x.state is not QS.REMOVED}
     ids = [x.id for x in session.questions]
     area = q.decision_area or FALLBACK_AREA

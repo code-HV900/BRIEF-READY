@@ -14,6 +14,8 @@ If the LLM step fails, deterministic fallback questions come from decision_areas
 import json
 from collections.abc import Iterable
 
+from pydantic import ValidationError
+
 from app.engines.e01_extraction import load_areas, normalise_area
 from app.engines.e02_evidence import next_id
 from app.engines.e08_dependencies import (
@@ -128,8 +130,10 @@ def build_questions(
 
         qtype, options = cand.type, [o.strip() for o in cand.options if o.strip()]
         values = decision_values(key) if key else []
-        if values:
+        if len(values) >= 2:
             qtype, options = QuestionType.MULTIPLE_CHOICE, [value_label(v) for v in values]
+        elif values:  # single-value decision (e.g. booking == yes): ask yes/no
+            qtype, options = QuestionType.YES_NO, []
         elif qtype is QuestionType.MULTIPLE_CHOICE and len(set(options)) < 2:
             qtype, options = QuestionType.TEXT, []
         elif qtype is not QuestionType.MULTIPLE_CHOICE:
@@ -137,10 +141,8 @@ def build_questions(
         options = list(dict.fromkeys(options))
 
         qid = next_id("Q", ids)
-        ids.append(qid)
-        seen_text.add(text.lower())
-        out.append(
-            Question(
+        try:
+            question = Question(
                 id=qid,
                 text=text,
                 type=qtype,
@@ -153,7 +155,11 @@ def build_questions(
                 risk=cand.risk,
                 effort=cand.effort,
             )
-        )
+        except ValidationError:
+            continue  # rule 9: never crash on a malformed suggestion; drop it
+        ids.append(qid)
+        seen_text.add(text.lower())
+        out.append(question)
     return _add_prerequisites(out, ids)
 
 

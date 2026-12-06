@@ -27,6 +27,8 @@ class DepNode:
 
 def normalise_value(value: object) -> str:
     """'Pay in person' -> 'pay_in_person'. Used to compare answers with condition values."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
     return re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
 
 
@@ -109,14 +111,43 @@ def prerequisites(decision: str, nodes: tuple[DepNode, ...] | None = None) -> li
     return out
 
 
+YES = frozenset({"yes", "true", "y"})
+NO = frozenset({"no", "false", "n", "none"})
+NO_VALUE = "__no__"  # a yes/no decision answered "no"
+
+
+def is_yes_no(decision: str, nodes: tuple[DepNode, ...] | None = None) -> bool:
+    """A decision with a single condition value (e.g. booking == yes, ordering == online) is
+    asked as yes/no: yes means that value, no means none of its dependents apply."""
+    return len(decision_values(decision, nodes)) == 1
+
+
+def resolve_value(
+    decision: str, value: object, nodes: tuple[DepNode, ...] | None = None
+) -> str | None:
+    """Map an answer onto the map's values: a known value, NO_VALUE for a yes/no decision answered
+    "no", or None when the answer is unknown/custom (unknown stays unknown)."""
+    chosen = normalise_value(value)
+    values = decision_values(decision, nodes)
+    if chosen in values:
+        return chosen
+    if len(values) == 1:
+        if chosen in YES:
+            return values[0]
+        if chosen in NO:
+            return NO_VALUE
+    return None
+
+
 def irrelevant_after(
     decision: str, value: object, nodes: tuple[DepNode, ...] | None = None
 ) -> set[str]:
     """Decisions that stop mattering once `decision` takes `value` (e.g. pay in person ->
-    gateway_selection). Anything also needed by the chosen value stays relevant."""
-    chosen = normalise_value(value)
+    gateway_selection; booking = no -> booking rules). Anything also needed by the chosen value
+    stays relevant."""
+    chosen = resolve_value(decision, value, nodes)
     conditioned = [n for n in _nodes(nodes) if n.condition and n.condition[0] == decision]
-    if not any(n.condition and n.condition[1] == chosen for n in conditioned):
+    if chosen is None:
         return set()  # unknown or custom value: unknown stays unknown, hide nothing
     dropped = {
         a for n in conditioned if n.condition and n.condition[1] != chosen for a in n.affects

@@ -62,3 +62,21 @@ def test_real_map_payment_example_from_claude_md() -> None:
     assert prerequisites("gateway_selection") == ["payment_model"]
     assert decision_question("payment_model")
     assert "payment_model" in known_decisions()
+
+
+def test_single_value_decision_is_yes_no() -> None:
+    from app.engines.e08_dependencies import is_yes_no, resolve_value
+
+    assert is_yes_no("booking") and not is_yes_no("payment_model")
+    assert resolve_value("booking", True) == "yes"
+    assert resolve_value("ordering", "yes") == "online"
+    assert resolve_value("booking", "maybe later") is None
+
+
+def test_answering_no_to_yes_no_decision_drops_its_dependents() -> None:
+    assert irrelevant_after("booking", False) == {
+        "availability_rules",
+        "booking_confirmation",
+        "cancellation_policy",
+    }
+    assert irrelevant_after("booking", True) == set()

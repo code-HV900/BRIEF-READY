@@ -124,3 +124,15 @@ def test_prompt_lists_only_open_items() -> None:
     prompt = build_questions_prompt(TEXT, RECORDS)
     assert "REQ-001" in prompt and "REQ-002" in prompt and "REQ-003" not in prompt
     assert "depends on: payment_model" in prompt
+
+
+def test_single_value_decision_key_becomes_yes_no_question() -> None:
+    cand = QuestionCandidate(
+        text="Do you want online booking?",
+        type=QuestionType.MULTIPLE_CHOICE,
+        options=["Yes"],
+        decision_area="functions_and_content",
+        decision_key="booking",
+    )
+    [q] = build_questions([cand], [])
+    assert q.type is QuestionType.YES_NO and q.options == []

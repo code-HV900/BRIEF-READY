@@ -10,4 +10,5 @@ Prompts live in `backend/app/llm/prompts/*.md`. Bump the version (`_v2`) for eve
 | 2026-12-06 | `json_instruction_v1.md` | Puts the JSON schema in the system prompt for Groq JSON mode | Groq JSON mode doesn't enforce shape |
 | 2026-12-06 | `extract_v1.md` | First version: atomic requirements, exact quotes, status rules, decision areas | E01 |
 | 2026-12-06 | `quote_retry_v1.md` | First version: re-quote exactly or drop unverified items | E02 retry (rule: retry once) |
+| 2026-12-06 | `baseline_v1.md` | Plain single-prompt baseline (text, quote, status), used only by `eval/run_eval.py` | CLAUDE.md §10 needs a baseline to compare with |
 | 2026-12-06 | `questions_v1.md` | First version: plain-language questions, decision keys with prerequisites, I/R/E scoring | E03 |
