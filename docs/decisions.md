@@ -98,6 +98,15 @@ Format: date · decision · reason · approved by
   E07 edit exists.
 - **Approved by:** V Harshith (requested Phase 3)
 
+### 2026-12-06 · Phase 6: MVP gate passed, tagged `v0.1-mvp`
+- **Check:** paste → review → answer questions → edit/approve → copy brief works end to end in the browser with the
+  live Gemini API (`./scripts/dev.sh`). V Harshith tried it by hand, and the Playwright e2e test covers the same flow
+  on saved responses.
+- **State at the tag:** the core MVP (E01–E04, E07–E11 + frontend). The three improvements (Phase 7) are not built.
+  Still open: rotate the Gemini key, have the team review the eval labels, decide on "around" in
+  `vague_terms.yaml`, and the open decisions in CLAUDE.md §16.
+- **Approved by:** V Harshith
+
 ### 2026-12-06 · Fixtures re-recorded, evaluation, Phase 5 frontend
 - **Fixtures re-recorded:** `scripts/record_fixture.py` runs the real pipeline against ONE live provider (no fallback,
   so saved responses can never be recorded as live) and saves the last response per task. The new bakery fixture has
