@@ -5,6 +5,9 @@
 #     label: human-readable name
 #     condition: "<decision_key> == <value>"   # optional: the node applies only when this holds
 #     affects: [<decision_key>, ...]           # decisions that depend on this node
+#     question: "..."                          # optional: plain question that settles the
+#                                              # condition's decision (used by E03 to ask
+#                                              # prerequisites first)
 #
 # Semantics (one level of traversal is enough for the MVP):
 #   dependents(d)            -> `affects` of every node whose key is d, or whose condition is on d
@@ -17,6 +20,7 @@ online_payment:
   label: Online payment
   condition: "payment_model == online"
   affects: [gateway_selection, digital_refund_policy, payment_confirmation]
+  question: How should customers pay for their orders?
 
 in_person_payment:
   label: Pay at pickup / in person
@@ -27,26 +31,31 @@ online_ordering:
   label: Online ordering
   condition: "ordering == online"
   affects: [payment_model, order_confirmation, stock_tracking, order_notifications]
+  question: Should customers be able to order online through the website?
 
 user_accounts:
   label: Customer accounts
   condition: "user_accounts == yes"
   affects: [login_method, password_reset, privacy_policy, data_retention]
+  question: Should customers be able to create accounts on the site?
 
 multiple_languages:
   label: Multiple languages
   condition: "languages == multiple"
   affects: [translation_responsibility, language_switcher]
+  question: Does the site need to be in more than one language?
 
 client_edits_content:
   label: Client edits content themselves
   condition: "content_updates == client"
   affects: [cms_choice, client_training]
+  question: Who will update the site's content after launch?
 
 booking:
   label: Bookings / appointments
   condition: "booking == yes"
   affects: [availability_rules, booking_confirmation, cancellation_policy]
+  question: Should customers be able to book appointments or reservations online?
 
 content_provider:
   label: Who provides content

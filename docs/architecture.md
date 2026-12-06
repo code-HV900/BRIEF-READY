@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **planned**. Only `GET /api/health` exists today. Keep this file in sync with the code.
+> Status: E01, E02, E03, E04, E08, E09, E10 and E11 are built (Phase 3). E05, E06 and E07 are planned. Keep this file in sync with the code.
 
 ## Flow (E11 orchestrator state machine)
 

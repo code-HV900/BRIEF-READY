@@ -1,0 +1,147 @@
+{
+  "task": "questions",
+  "input_sha256": "9c3c59e08be1c2e8a73a51222a99563ad74892d14c876f3ca6329c8c6062df76",
+  "label": "Saved demo response: live gemini-3.5-flash-lite output for sample_bakery.txt (questions), recorded 2026-12-06",
+  "response": {
+    "questions": [
+      {
+        "impact": 5,
+        "risk": 5,
+        "effort": 2,
+        "text": "What is the final target launch date for the website?",
+        "type": "date",
+        "options": [],
+        "linked_requirements": [
+          "REQ-008",
+          "REQ-011"
+        ],
+        "decision_area": "timeline",
+        "decision_key": "launch_date"
+      },
+      {
+        "impact": 4,
+        "risk": 4,
+        "effort": 2,
+        "text": "Which payment gateway or processor would you like to use for online payments?",
+        "type": "multiple_choice",
+        "options": [
+          "Stripe",
+          "PayPal",
+          "Square"
+        ],
+        "linked_requirements": [
+          "REQ-012"
+        ],
+        "decision_area": "constraints",
+        "decision_key": "gateway_selection"
+      },
+      {
+        "impact": 4,
+        "risk": 3,
+        "effort": 2,
+        "text": "Would you like to include the blog in the initial launch or postpone it for a later update?",
+        "type": "multiple_choice",
+        "options": [
+          "Include in initial launch",
+          "Postpone to a later update"
+        ],
+        "linked_requirements": [
+          "REQ-007"
+        ],
+        "decision_area": "scope",
+        "decision_key": null
+      },
+      {
+        "impact": 3,
+        "risk": 3,
+        "effort": 3,
+        "text": "Do you have specific design style preferences, brand guidelines, or example websites you like for the modern look?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-002"
+        ],
+        "decision_area": "quality_needs",
+        "decision_key": null
+      },
+      {
+        "impact": 4,
+        "risk": 4,
+        "effort": 3,
+        "text": "What is your overall budget range for this project?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-015"
+        ],
+        "decision_area": "budget_and_resources",
+        "decision_key": "budget"
+      },
+      {
+        "impact": 3,
+        "risk": 3,
+        "effort": 2,
+        "text": "What are the main goals or business objectives you want to achieve with the new website?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-013"
+        ],
+        "decision_area": "goal",
+        "decision_key": null
+      },
+      {
+        "impact": 4,
+        "risk": 3,
+        "effort": 3,
+        "text": "What specific deliverables are expected upon project completion?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-014"
+        ],
+        "decision_area": "deliverables",
+        "decision_key": null
+      },
+      {
+        "impact": 3,
+        "risk": 3,
+        "effort": 2,
+        "text": "How will responsibilities and tasks be divided between your team and the developer?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-016"
+        ],
+        "decision_area": "responsibilities",
+        "decision_key": null
+      },
+      {
+        "impact": 3,
+        "risk": 3,
+        "effort": 2,
+        "text": "What is your preferred process for reviewing, requesting revisions, and giving final approvals?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-017"
+        ],
+        "decision_area": "process_revisions_and_approvals",
+        "decision_key": "revision_rounds"
+      },
+      {
+        "impact": 3,
+        "risk": 3,
+        "effort": 2,
+        "text": "What are the specific acceptance criteria or definition of done for the project to be considered complete?",
+        "type": "text",
+        "options": [],
+        "linked_requirements": [
+          "REQ-018"
+        ],
+        "decision_area": "definition_of_done",
+        "decision_key": null
+      }
+    ]
+  }
+}

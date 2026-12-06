@@ -1,2 +1,114 @@
-{# Brief template (E10). Renders only validated registry data; unresolved fields show "To be confirmed". #}
-{# TODO(phase 3): implement sections from CLAUDE.md §6 E10. #}
+{# Brief template (E10). Renders only validated registry data. Unresolved fields show "To be confirmed". #}
+# Project brief (draft)
+
+{% if used_saved_responses %}
+> **Note:** this analysis used saved demo responses, not a live AI call.
+
+{% endif %}
+{% for notice in notices %}
+> **Note:** {{ notice }}
+
+{% endfor %}
+## Summary
+
+| Field | Value |
+|---|---|
+{% for label, value in fields.items() %}
+| {{ label | cell }} | {{ value | cell }} |
+{% endfor %}
+
+## Original request
+
+{{ original | blockquote }}
+
+## Confirmed requirements
+
+{% for r in confirmed %}
+- **{{ r.id }}** {{ r.text }} (evidence: {{ r.evidence }}){% if r.review != "approved" %} *awaiting approval*{% endif %}
+
+{% else %}
+- {{ tbc }}
+{% endfor %}
+
+## Unclear and missing points
+
+{% for p in open_points %}
+- **{{ p.id }}** ({{ p.status }}) {{ p.text }}
+{% if p.detail %}
+  - Open: {{ p.detail }}
+{% endif %}
+
+{% else %}
+- None
+{% endfor %}
+
+## Approved decisions
+
+{% for d in decisions %}
+- {{ d.question }} → **{{ d.answer }}**
+{% else %}
+- None yet
+{% endfor %}
+
+## Phased plan
+
+1. **Clarify:** settle {{ remaining_questions | length }} open question(s) and the unclear and missing points above.
+2. **Build:** implement the approved items in the checklist below.
+3. **Review and accept:** check the work against the acceptance criteria.
+
+Timeline: {{ fields["Timeline"] }}
+
+## Deliverables checklist
+
+{% for item in checklist %}
+- [ ] {{ item }}
+{% else %}
+- [ ] {{ tbc }} (no deliverable is confirmed and approved yet)
+{% endfor %}
+
+## Acceptance criteria
+
+{% for item in acceptance_criteria %}
+- [ ] {{ item }}
+{% else %}
+- [ ] {{ tbc }} (the request gives no definition of done)
+{% endfor %}
+
+## Remaining questions for the client
+
+{% for q in remaining_questions %}
+{{ loop.index }}. {{ q.text }}
+{% else %}
+- None
+{% endfor %}
+
+## Semantic Lock
+
+**Must implement**
+{% for e in lock.must_implement %}
+- {{ e.item_id }}: {{ e.text }}
+{% else %}
+- Nothing yet (items enter here once confirmed and approved)
+{% endfor %}
+
+**Must not implement**
+{% for e in lock.must_not_implement %}
+- {{ e.item_id }}: {{ e.text }}
+{% else %}
+- Nothing yet
+{% endfor %}
+
+**Must not decide without approval**
+{% for e in lock.must_not_decide_without_approval %}
+- {{ e.item_id }}: {{ e.text }} ({{ e.reason }})
+{% else %}
+- Nothing
+{% endfor %}
+
+## Evidence table
+
+| ID | Status | Requirement | Evidence | Review |
+|---|---|---|---|---|
+{% for r in evidence_table %}
+| {{ r.id }} | {{ r.status }} | {{ r.text | cell }} | {{ r.evidence | cell }} | {{ r.review }} |
+{% endfor %}

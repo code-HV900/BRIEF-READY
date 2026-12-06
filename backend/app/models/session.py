@@ -8,7 +8,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.decision import Conflict, Decision
-from app.models.enums import LockCategory, OrchestratorState
+from app.models.enums import LockCategory, OrchestratorState, QuestionState, Status
 from app.models.interpretation import Interpretation
 from app.models.question import Question
 from app.models.requirement import RequirementRecord, utc_now
@@ -51,6 +51,8 @@ class ProjectSession(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
     prompt_versions: dict[str, str] = Field(default_factory=dict)
     model_used: str | None = None
+    used_saved_responses: bool = False  # True when any LLM step used FixtureProvider (rule 10)
+    notices: list[str] = Field(default_factory=list)  # plain-language notes for the UI
 
     @model_validator(mode="after")
     def _integrity(self) -> "ProjectSession":
@@ -73,8 +75,20 @@ class ProjectSession(BaseModel):
             _known(q.linked_requirements, req_ids, f"{q.id} links")
             if q.parent_question_id is not None:
                 _known([q.parent_question_id], q_ids, f"{q.id} parent")
+        answered = {
+            q.id
+            for q in self.questions
+            if q.answer is not None
+            and not q.answer.not_decided
+            and q.state is QuestionState.ANSWERED
+        }
         for r in self.requirements:
             _known(r.linked_questions, q_ids, f"{r.id} links")
+            if r.status is Status.CONFIRMED and r.quote is None:
+                if not answered.intersection(r.linked_questions):
+                    raise ValueError(
+                        f"{r.id}: Confirmed by answer, but no linked question is answered"
+                    )
         for d in self.decisions:
             _known([d.target_id], req_ids | q_ids, f"{d.id} target")
         for i in self.interpretations:

@@ -1,0 +1,129 @@
+{
+  "task": "extract",
+  "input_sha256": "9c3c59e08be1c2e8a73a51222a99563ad74892d14c876f3ca6329c8c6062df76",
+  "label": "Saved demo response: live gemini-3.5-flash-lite output for sample_bakery.txt (extract), recorded 2026-12-06",
+  "response": {
+    "requirements": [
+      {
+        "text": "The client is a small family bakery.",
+        "quote": "We're a small family bakery",
+        "start": 10,
+        "end": 35,
+        "category": "other",
+        "proposed_status": "confirmed",
+        "decision_area": "users_and_stakeholders",
+        "open_detail": null
+      },
+      {
+        "text": "The website should have a modern look.",
+        "quote": "modern website",
+        "start": 47,
+        "end": 61,
+        "category": "feature",
+        "proposed_status": "unclear",
+        "decision_area": "quality_needs",
+        "open_detail": "Define specific design style or brand guidelines for the modern look."
+      },
+      {
+        "text": "Customers should be able to see cakes.",
+        "quote": "see our cakes",
+        "start": 69,
+        "end": 82,
+        "category": "feature",
+        "proposed_status": "confirmed",
+        "decision_area": "functions_and_content",
+        "open_detail": null
+      },
+      {
+        "text": "Customers should be able to place orders online.",
+        "quote": "place orders online",
+        "start": 87,
+        "end": 106,
+        "category": "feature",
+        "proposed_status": "confirmed",
+        "decision_area": "functions_and_content",
+        "open_detail": null
+      },
+      {
+        "text": "The website should have a menu page.",
+        "quote": "menu page",
+        "start": 127,
+        "end": 136,
+        "category": "deliverable",
+        "proposed_status": "confirmed",
+        "decision_area": "scope",
+        "open_detail": null
+      },
+      {
+        "text": "The website should have an about page with their story.",
+        "quote": "an about page with our story",
+        "start": 141,
+        "end": 169,
+        "category": "deliverable",
+        "proposed_status": "confirmed",
+        "decision_area": "scope",
+        "open_detail": null
+      },
+      {
+        "text": "There may be a blog added later.",
+        "quote": "maybe a blog later",
+        "start": 178,
+        "end": 196,
+        "category": "feature",
+        "proposed_status": "unclear",
+        "decision_area": "scope",
+        "open_detail": "Confirm whether the blog is included in the initial scope or postponed."
+      },
+      {
+        "text": "The work ideally should be done by March 3.",
+        "quote": "ideally by March 3",
+        "start": 224,
+        "end": 242,
+        "category": "deadline",
+        "proposed_status": "unclear",
+        "decision_area": "timeline",
+        "open_detail": "Clarify if March 3 is a firm deadline or a soft target."
+      },
+      {
+        "text": "The nephew will send the photos.",
+        "quote": "Our nephew will send the photos.",
+        "start": 272,
+        "end": 303,
+        "category": "responsibility",
+        "proposed_status": "confirmed",
+        "decision_area": "inputs_and_dependencies",
+        "open_detail": null
+      },
+      {
+        "text": "Customers should be able to pay when they order.",
+        "quote": "Customers should be able to pay when they order.",
+        "start": 304,
+        "end": 353,
+        "category": "feature",
+        "proposed_status": "confirmed",
+        "decision_area": "functions_and_content",
+        "open_detail": null
+      },
+      {
+        "text": "The launch should be on March 10 at the latest.",
+        "quote": "launch should be on March 10 at the latest",
+        "start": 371,
+        "end": 412,
+        "category": "deadline",
+        "proposed_status": "confirmed",
+        "decision_area": "timeline",
+        "open_detail": null
+      },
+      {
+        "text": "Payment gateway and processing method must be decided.",
+        "quote": null,
+        "start": null,
+        "end": null,
+        "category": "constraint",
+        "proposed_status": "missing",
+        "decision_area": "constraints",
+        "open_detail": "Specify which payment provider or gateway will be used for online payments."
+      }
+    ]
+  }
+}

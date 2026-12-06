@@ -50,7 +50,7 @@ def test_valid_confirmed_requirement() -> None:
 
 
 def test_confirmed_without_quote_is_rejected() -> None:
-    with pytest.raises(ValidationError, match="validated quote"):
+    with pytest.raises(ValidationError, match="validated quote or a linked client answer"):
         req(quote=None, span=None)
 
 
@@ -269,3 +269,61 @@ def test_questions_output_clamps_scores() -> None:
     )
     assert out.questions[0].impact == 5
     assert out.questions[0].effort == 3
+
+
+# --- Rule 1 as amended: a client answer can confirm an item -------------------
+
+
+def answered_question(**overrides: Any) -> Question:
+    data: dict[str, Any] = {
+        "id": "Q-001",
+        "text": "How will customers pay?",
+        "type": "multiple_choice",
+        "options": ["Online", "In person"],
+        "linked_requirements": ["REQ-002"],
+        "state": "answered",
+        "answer": Answer(value="In person"),
+    }
+    data.update(overrides)
+    return Question(**data)
+
+
+def answer_confirmed(**overrides: Any) -> RequirementRecord:
+    data: dict[str, Any] = {
+        "id": "REQ-002",
+        "text": "Customers pay in person at pickup",
+        "category": "feature",
+        "status": "confirmed",
+        "source_type": "client_answer",
+        "decision_area": "functions_and_content",
+        "linked_questions": ["Q-001"],
+    }
+    data.update(overrides)
+    return RequirementRecord(**data)
+
+
+def test_client_answer_can_confirm_without_quote() -> None:
+    s = session(requirements=[req(), answer_confirmed()], questions=[answered_question()])
+    assert s.requirements[1].status is Status.CONFIRMED
+
+
+def test_answer_confirmation_needs_a_linked_question() -> None:
+    with pytest.raises(ValidationError, match="linked client answer"):
+        answer_confirmed(linked_questions=[])
+
+
+def test_user_edit_cannot_confirm_without_quote() -> None:
+    with pytest.raises(ValidationError, match="linked client answer"):
+        answer_confirmed(source_type="user_edit")
+
+
+def test_answer_confirmation_needs_the_question_actually_answered() -> None:
+    open_q = answered_question(state="open", answer=None)
+    with pytest.raises(ValidationError, match="no linked question is answered"):
+        session(requirements=[req(), answer_confirmed()], questions=[open_q])
+
+
+def test_not_decided_answer_cannot_confirm() -> None:
+    undecided = answered_question(answer=Answer(not_decided=True))
+    with pytest.raises(ValidationError, match="no linked question is answered"):
+        session(requirements=[req(), answer_confirmed()], questions=[undecided])

@@ -73,6 +73,7 @@ class Question(_ScoredQuestion):
     options: list[str] = Field(default_factory=list)
     linked_requirements: list[str] = Field(default_factory=list)
     decision_area: str | None = None
+    decision_key: str | None = None  # key in knowledge/dependency_map.yaml, if any
     source_type: SourceType = SourceType.AI_SUGGESTION
     parent_question_id: str | None = Field(default=None, pattern=Q_ID_PATTERN)
     dependents_count: int = Field(default=0, ge=0)  # D in P(q), filled by E08
@@ -132,15 +133,35 @@ def _check_answer_type(qtype: QuestionType, options: list[str], answer: Answer) 
 
 
 class QuestionCandidate(_ScoredQuestion):
-    """One question as proposed by the LLM in E03. Untrusted until checked."""
+    """One question as proposed by the LLM in E03. Untrusted until checked.
 
-    model_config = ConfigDict(extra="ignore")
+    The JSON schema shown to the LLM marks every field required so it fills in the scores;
+    Python validation stays lenient (missing scores still default to 3).
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+        json_schema_extra={
+            "required": [
+                "text",
+                "type",
+                "options",
+                "linked_requirements",
+                "decision_area",
+                "decision_key",
+                "impact",
+                "risk",
+                "effort",
+            ]
+        },
+    )
 
     text: str = Field(min_length=1)
     type: QuestionType
     options: list[str] = Field(default_factory=list)
     linked_requirements: list[str] = Field(default_factory=list)
     decision_area: str | None = None
+    decision_key: str | None = None  # key in knowledge/dependency_map.yaml, if any
 
 
 class QuestionsOutput(BaseModel):

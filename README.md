@@ -7,9 +7,10 @@ BriefReady turns one vague project request into an evidence-backed, editable bri
 
 ## Status
 
-**Phase 0: scaffold only.** The folder structure, config and a health endpoint exist.
-None of the engines (extraction, evidence validation, questions, brief export) are built yet.
-The frontend is not set up yet either (see `frontend/README.md`).
+**Phase 3: backend core pipeline.** `POST /api/analyze` runs extraction, evidence validation,
+dependency-aware question ranking, the Semantic Lock and the Markdown brief (`GET /api/sessions/{id}/brief`).
+**Not built yet:** the review loop (approve, reject, edit, answer: Phase 4), the frontend (Phase 5) and the three
+improvements (Phase 7). See `docs/decisions.md` for details and known limitations.
 
 ## Setup (backend)
 

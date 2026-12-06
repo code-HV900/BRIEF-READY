@@ -61,8 +61,15 @@ class RequirementRecord(BaseModel):
         if self.status is Status.MISSING and self.quote is not None:
             raise ValueError("Missing items have no quote (evidence contract rule 2)")
         if self.status is Status.CONFIRMED:
-            if self.quote is None:
-                raise ValueError("Confirmed requires a validated quote (evidence contract rule 1)")
+            # Rule 1, as amended 2026-12-06 (docs/decisions.md): Confirmed needs evidence, either a
+            # validated quote from the request or a recorded client answer to a linked question.
+            if self.quote is None and not (
+                self.source_type is SourceType.CLIENT_ANSWER and self.linked_questions
+            ):
+                raise ValueError(
+                    "Confirmed requires a validated quote or a linked client answer "
+                    "(evidence contract rule 1)"
+                )
             if self.source_type is SourceType.AI_SUGGESTION:
                 raise ValueError(
                     "an ai_suggestion can never be Confirmed (evidence contract rule 4)"
@@ -73,7 +80,19 @@ class RequirementRecord(BaseModel):
 class CandidateRequirement(BaseModel):
     """One requirement as proposed by the LLM in E01. Untrusted until E02 validates it."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(
+        extra="ignore",
+        json_schema_extra={
+            "required": [
+                "text",
+                "quote",
+                "category",
+                "proposed_status",
+                "decision_area",
+                "open_detail",
+            ]
+        },
+    )
 
     text: str = Field(min_length=1)
     quote: str | None = None

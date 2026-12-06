@@ -58,6 +58,7 @@ export interface Question {
   options: string[];
   linked_requirements: string[];
   decision_area: string | null;
+  decision_key: string | null; // key in knowledge/dependency_map.yaml
   source_type: SourceType;
   parent_question_id: string | null;
   impact: number; // 1-5
@@ -154,4 +155,6 @@ export interface ProjectSession {
   created_at: string;
   prompt_versions: Record<string, string>;
   model_used: string | null;
+  used_saved_responses: boolean; // show the "saved responses" label when true
+  notices: string[];
 }

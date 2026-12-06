@@ -5,6 +5,7 @@
 #   always    -> every project brief must settle this area
 #   triggered -> relevant only if one of `triggers` appears in the request (case-insensitive, word match)
 # missing_text -> the plain-language text used for the Missing item.
+# question     -> fallback clarifying question (used only if the LLM question step fails).
 #
 # DRAFT v1: owner Tvisha Agrawal (knowledge/). Hand-authored and human-editable.
 
@@ -13,36 +14,42 @@ goal:
   description: Why the project exists and what success looks like for the client.
   relevance: always
   missing_text: The project's goal or purpose is not stated.
+  question: What is the main goal of this project, and how will you know it worked?
 
 deliverables:
   label: Deliverables
   description: The concrete things handed over (site, pages, files, accounts, documents).
   relevance: always
   missing_text: The exact deliverables are not listed.
+  question: What exactly should be delivered at the end (for example pages, files, accounts)?
 
 scope:
   label: Scope
   description: What is in and out of the project, including size (e.g. number of pages).
   relevance: always
   missing_text: The project's scope (what is in and out) is not defined.
+  question: What is included in this project, and what is not (for example how many pages)?
 
 users_and_stakeholders:
   label: Users & stakeholders
   description: Who will use the result and who has a say in decisions.
   relevance: always
   missing_text: The intended users and decision-makers are not identified.
+  question: Who will use the result, and who will approve decisions on your side?
 
 functions_and_content:
   label: Functions & content
   description: What the product must do and what content it must contain.
   relevance: always
   missing_text: The required functions and content are not specified.
+  question: What must it be able to do, and what content must it include?
 
 inputs_and_dependencies:
   label: Inputs & dependencies
   description: Material the client must supply (text, images, logins, data) and outside dependencies.
   relevance: always
   missing_text: Who supplies content, assets and access is not stated.
+  question: Who will provide the text, images, logins and other material, and when?
 
 constraints:
   label: Constraints
@@ -50,39 +57,46 @@ constraints:
   relevance: triggered
   triggers: [must, must not, only, platform, brand, hosting, domain, legal, gdpr, compliance, existing]
   missing_text: Technical, brand or legal constraints are not stated.
+  question: Are there any fixed requirements, such as a platform, brand rules or legal needs?
 
 quality_needs:
   label: Quality needs
   description: Standards for performance, accessibility, devices, browsers, languages, security.
   relevance: always
   missing_text: Quality expectations (devices, accessibility, performance) are not stated.
+  question: Which devices, browsers, languages or accessibility needs must it support?
 
 timeline:
   label: Timeline
   description: Deadlines, milestones and launch date.
   relevance: always
   missing_text: No deadline or milestones are given.
+  question: What date does this need to be finished by, and are there earlier milestones?
 
 budget_and_resources:
   label: Budget & resources
   description: Budget, paid services, and people available on the client side.
   relevance: always
   missing_text: The budget and resources are not stated.
+  question: What budget is available, including any paid services or tools?
 
 responsibilities:
   label: Responsibilities
   description: Who does what (client vs builder), including hosting, maintenance and updates.
   relevance: always
   missing_text: Responsibilities between the client and the builder are not defined.
+  question: Who is responsible for hosting, updates and maintenance after launch?
 
 process_revisions_and_approvals:
   label: Process (revisions & approvals)
   description: How feedback, revision rounds and sign-off work.
   relevance: always
   missing_text: The review, revision and approval process is not defined.
+  question: How many rounds of changes are included, and who signs off?
 
 definition_of_done:
   label: Definition of done
   description: The conditions under which the client accepts the work as finished.
   relevance: always
   missing_text: There is no definition of done or acceptance criteria.
+  question: What has to be true for you to accept the work as finished?

@@ -52,6 +52,52 @@ Format: date · decision · reason · approved by
 - **TS mirror:** `frontend/src/types/`. `tests/unit/test_ts_mirror.py` fails if it drifts from the Python models.
 - **Approved by:** V Harshith (requested Phase 1)
 
+### 2026-12-06 · Evidence contract rule 1 amended: a client answer can confirm an item
+- **Decision:** An item can be **Confirmed** by (a) a validated quote from the request (`client_quote`), or
+  (b) a recorded **client answer** (`source_type = client_answer`) to a linked question that is actually answered
+  (not "Not decided yet"). A `user_edit` alone still cannot confirm an item, and an `ai_suggestion` never can.
+- **Enforced in:** `RequirementRecord` (needs a quote, or `client_answer` with a linked question) and
+  `ProjectSession` (the linked question must be answered). The brief shows the evidence as "Client answer to Q-00X".
+- **Conflict with CLAUDE.md §2 rule 1** ("never Confirmed without a validated quote"). The team decided this
+  explicitly, so it is recorded here. CLAUDE.md itself has not been edited: the team should update rule 1's wording.
+- **Approved by:** V Harshith
+
+### 2026-12-06 · Phase 3: core pipeline (E01 → E02 → E08 → E04 → E03 → E09 → E10 via E11)
+- **E01:** The LLM's proposed status can only be lowered, never raised. Vague or hedge words in the quote → Unclear + `vague`.
+  Two different deadline dates → both Unclear + `conflict` + a `Conflict` record. Uncovered relevant areas → Missing.
+  **Known limitation:** separate legitimate milestones (e.g. soft launch vs. launch) are also flagged as a
+  conflict. That's on purpose: ask, don't guess.
+- **E02:** exact match first, then case- and whitespace-tolerant matching only to locate the span. Outer quotation
+  marks are ignored while locating. A missing quote → one retry call (`quote_retry_v1.md`), then `review_needed` (Unclear,
+  no quote, `unverified_quote` flag). Items the LLM drops on retry are reported in `session.notices`.
+- **E03:** Python enforces links, types and options. Decision keys with known values (e.g. `payment_model`) become
+  multiple-choice questions with the map's values. **Prerequisite questions are added by Python**. Reason: in live
+  testing Gemini twice asked "Stripe/PayPal/Square?" before asking whether payment is online at all, even when the
+  prompt told it not to. If the LLM step fails, plain template questions are used and a notice says so.
+- **E04:** formula unchanged. `hide_irrelevant` hides with a reason and never deletes.
+- **E10:** deterministic Jinja2 only. The optional LLM "rephrase into checklist wording" step is **not built**.
+  The checklist only lists Confirmed **and approved** deliverables or features, so it is empty until a human approves.
+- **E11:** Confirmed items still awaiting approval also block LOCK ("people decide"). If no LLM can extract,
+  `/api/analyze` returns 503 and generates nothing. It never invents a fallback analysis.
+- **API (brought forward from Phase 4):** `POST /api/analyze`, `GET /api/sessions/{id}`, `GET /api/sessions/{id}/brief`,
+  with a 5,000-character limit and a 10/min per-IP limit on `/api/analyze`.
+- **Data model additions (please review):**
+  - `Question.decision_key` and `QuestionCandidate.decision_key`.
+  - `ProjectSession.used_saved_responses` (drives the rule 10 label) and `ProjectSession.notices`.
+  - Optional `question` field on `dependency_map.yaml` nodes.
+  - A fallback `question` on each decision area.
+- **LLM schema:** the JSON schema sent to the LLM marks the candidate fields as required, so Gemini fills in the
+  impact/risk/effort scores. Without that, every score came back as the default 3. Python validation stays lenient.
+- **Fixture:** `tests/fixtures/requests/sample_bakery.txt` is synthetic. The two saved responses are real
+  gemini-3.5-flash-lite output recorded on 2026-12-06 and labelled as saved.
+- **Results on the sample:** live and fixture runs both give 17–18 items with 0 unsupported Confirmed. Every
+  quote is an exact slice. "modern", "maybe" and "ideally" are Unclear, and the March 3/March 10 conflict is
+  flagged. The payment-method question ranks first.
+- **Observed LLM variance:** across live runs Gemini put "We're a small family bakery" under `goal` once and under
+  `users_and_stakeholders` once. The evidence is still valid, but the area isn't stable. The reviewer can fix it once
+  E07 edit exists.
+- **Approved by:** V Harshith (requested Phase 3)
+
 ### 2026-12-06 · Phase 2: LLM adapter
 - **Decision:** Added the official SDKs `google-genai` and `groq` as runtime dependencies. Their built-in retries
   are switched off so `llm/base.py` owns back-off and fallback.

@@ -21,6 +21,7 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar
 
@@ -328,3 +329,9 @@ def build_chain(settings: Settings | None = None, cache: dict[str, str] | None =
         backoff_seconds=s.llm_backoff_seconds,
         cache=cache,
     )
+
+
+@lru_cache(maxsize=1)
+def default_chain() -> LLMChain:
+    """The app-wide chain (FastAPI dependency). Tests override it with dependency_overrides."""
+    return build_chain()
