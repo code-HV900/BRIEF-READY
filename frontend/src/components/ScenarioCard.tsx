@@ -121,9 +121,10 @@ export function ScenarioList({ onSelectItem }: { onSelectItem: (id: string) => v
         <Button
           variant="primary"
           disabled={busy}
+          aria-busy={busy}
           onClick={() => run("Scenario cards added", (id) => api.offerScenarios(id))}
         >
-          Suggest scenarios
+          {busy ? "Asking the AI…" : "Suggest scenarios"}
         </Button>
       </div>
     );

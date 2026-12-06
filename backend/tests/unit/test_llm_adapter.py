@@ -296,6 +296,41 @@ def test_groq_maps_status_codes(code: int, transient: bool) -> None:
         provider.generate(_req())
 
 
+class _CapturingGroqClient:
+    def __init__(self) -> None:
+        self.kwargs: dict[str, object] = {}
+        outer = self
+
+        class _Message:
+            content = '{"ok": true}'
+
+        class _Choice:
+            message = _Message()
+
+        class _Response:
+            choices = [_Choice()]
+
+        class _Completions:
+            def create(self, **kwargs: object) -> _Response:
+                outer.kwargs = kwargs
+                return _Response()
+
+        class _Chat:
+            completions = _Completions()
+
+        self.chat = _Chat()
+
+
+@pytest.mark.parametrize("effort", ["", "low"])
+def test_groq_sends_reasoning_effort_only_when_set(effort: str) -> None:
+    provider = GroqProvider("key", "model", reasoning_effort=effort)
+    client = _CapturingGroqClient()
+    provider._client = client
+    assert provider.generate(_req()) == '{"ok": true}'
+    assert client.kwargs.get("reasoning_effort") == (effort or None)
+    assert ("reasoning_effort" in client.kwargs) == bool(effort)
+
+
 def test_recording_provider_saves_last_response_per_task(tmp_path: Path) -> None:
     from app.llm.fixture_provider import RecordingProvider, save_recording
     from tests.helpers import ScriptedProvider

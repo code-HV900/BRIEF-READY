@@ -193,7 +193,10 @@ def _clarify(session: ProjectSession, ctx: RunContext) -> ProjectSession:
             "requirements": records,
             "lock": e09.build_lock(records),
             "notices": notices,
-            "prompt_versions": {**session.prompt_versions, "questions": "questions_v1"},
+            "prompt_versions": {
+                **session.prompt_versions,
+                "questions": "_".join(e03.QUESTIONS_PROMPT),
+            },
         }
     )
 

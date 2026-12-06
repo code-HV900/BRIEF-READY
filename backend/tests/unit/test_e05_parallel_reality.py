@@ -45,7 +45,7 @@ def test_saved_readings_for_place_orders_online(base: ProjectSession) -> None:
     [i] = s.interpretations
     assert i.requirement_id == rid and 2 <= len(i.options) <= 3
     assert i.chosen_option_id is None and i.source_type is SourceType.AI_SUGGESTION
-    assert s.used_saved_responses and s.prompt_versions["interpretations"] == "interpretations_v1"
+    assert s.used_saved_responses and s.prompt_versions["interpretations"] == "interpretations_v2"
     assert quoted(s, "place orders online") == quoted(base, "place orders online")  # untouched
 
 

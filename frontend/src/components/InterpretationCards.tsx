@@ -27,11 +27,12 @@ export function InterpretationCards({ r, interpretation }: Props) {
           size="sm"
           variant="primary"
           disabled={busy}
+          aria-busy={busy}
           onClick={() =>
             run(`Possible meanings for ${r.id} added`, (id) => api.interpret(id, r.id))
           }
         >
-          Show possible meanings
+          {busy ? "Asking the AI…" : "Show possible meanings"}
         </Button>
       </div>
     );

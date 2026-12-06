@@ -31,7 +31,7 @@ from app.models.question import Question
 from app.models.requirement import RequirementRecord
 from app.models.session import ProjectSession
 
-PROMPT = ("interpretations", "v1")
+PROMPT = ("interpretations", "v2")
 MAX_READINGS = 3
 OPTION_IDS = ("A", "B", "C")
 
@@ -72,10 +72,19 @@ def can_interpret(r: RequirementRecord) -> str | None:
 def build_prompt(original: str, r: RequirementRecord) -> str:
     return render(
         load_prompt(*PROMPT).text,
-        id=r.id,
-        text=r.text,
-        quote=r.quote or "",
-        open_detail=r.open_detail or "not stated",
+        # Item fields come from the untrusted request, so they go inside the data delimiters too.
+        item=wrap_untrusted(
+            json.dumps(
+                {
+                    "id": r.id,
+                    "text": r.text,
+                    "quote": r.quote or "",
+                    "unclear": r.open_detail or "not stated",
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        ),
         request=wrap_untrusted(original),
     )
 
@@ -133,7 +142,7 @@ def interpret(chain: LLMChain, session: ProjectSession, req_id: str) -> ProjectS
     interpretation = Interpretation(requirement_id=req_id, options=options)
     update: dict[str, object] = {
         "interpretations": [*session.interpretations, interpretation],
-        "prompt_versions": {**session.prompt_versions, "interpretations": "interpretations_v1"},
+        "prompt_versions": {**session.prompt_versions, "interpretations": "_".join(PROMPT)},
     }
     if result.from_fixture:
         update["used_saved_responses"] = True

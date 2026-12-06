@@ -36,6 +36,8 @@ class Settings:
     gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL"))
     groq_api_key: str = field(default_factory=lambda: _env("GROQ_API_KEY"))
     groq_model: str = field(default_factory=lambda: _env("GROQ_MODEL"))
+    # Only for reasoning models (e.g. gpt-oss): "low" keeps JSON mode from returning nothing.
+    groq_reasoning_effort: str = field(default_factory=lambda: _env("GROQ_REASONING_EFFORT"))
     llm_temperature: float = field(default_factory=lambda: float(_env("LLM_TEMPERATURE", "0.1")))
     llm_timeout_seconds: float = field(
         default_factory=lambda: float(_env("LLM_TIMEOUT_SECONDS", "60"))
@@ -49,6 +51,10 @@ class Settings:
     max_input_chars: int = field(default_factory=lambda: int(_env("MAX_INPUT_CHARS", "5000")))
     session_ttl_minutes: int = field(
         default_factory=lambda: int(_env("SESSION_TTL_MINUTES", "120"))
+    )
+    # Built frontend to serve from the API (production container). Unset in development.
+    frontend_dist: Path | None = field(
+        default_factory=lambda: Path(_env("FRONTEND_DIST")) if _env("FRONTEND_DIST") else None
     )
     cors_origins: list[str] = field(
         default_factory=lambda: _csv(_env("CORS_ORIGINS", "http://localhost:5173"))

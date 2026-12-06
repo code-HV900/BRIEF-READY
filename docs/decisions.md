@@ -250,3 +250,68 @@ Format: date · decision · reason · approved by
   - Readings are offered for Confirmed-but-pending items too, and some are unhelpful (e.g. for "small family bakery").
   - Signal phrases are keyword lists, so paraphrases are missed.
 - **Approved by:** V Harshith (requested "phase 7 with all three improvements"). Commit pending.
+
+### 2026-12-06 · Phase 8: evaluation, hardening, accessibility, deployment
+- **Finding → fix (rule 8):**
+  - **Problem:** the E05 and E03 prompts put item text and quotes taken from the request *outside* the
+    untrusted-data delimiters.
+  - **Fix:** new prompts `interpretations_v2` and `questions_v2` wrap that data inside the delimiters.
+    A regression test (`tests/unit/test_prompt_isolation.py`) checks that no request-derived text appears outside them.
+  - **Fixtures:** still valid, because saved responses are keyed by the request text.
+- **Live eval (gemini-3.5-flash-lite, v2 prompts, 6 synthetic cases):**
+  - Unsupported Confirmed: 0/31 for the pipeline vs 6/35 (17%) for the baseline.
+  - Exact quotes: 100%. Coverage: 100%.
+  - Unclear recall: 92% for the pipeline vs 17% for the baseline.
+  - Critical gaps covered by the top-5 questions: 59%, vs 12% for a generic list.
+  - Change-impact: 14/14.
+  - Missing precision is 40%, because the labels list only some missing areas. That is a labelling limit, not a measured error.
+  - The labels are still Claude drafts that need Tvisha's review.
+- **Hardening:**
+  - Requests over 64 KB are refused with 413 before parsing.
+  - Security headers: CSP (scripts and data from this origin only; framing allowed for Hugging Face), nosniff,
+    no-referrer, Permissions-Policy.
+  - The per-IP AI rate limit (10/min) now also has an overall cap (30/min), so a spoofed `X-Forwarded-For` can't drain the
+    free quota. It applies to analyze, readings and scenarios.
+  - Evidence-contract tests run on every eval request (hostile, typos, conflicting dates, minimal).
+  - A test checks the frontend never uses `dangerouslySetInnerHTML`.
+- **Decision (Markdown brief):** user text stays unescaped in the Markdown, so quotes stay exact. The app shows it
+  only in a `<textarea>`, and React escapes everything else. **Limitation:** a copied brief pasted into a Markdown viewer
+  that renders raw HTML would render any HTML that was in the request.
+- **Accessibility:**
+  - Added the dev dependency `@axe-core/playwright` (approved by V Harshith). Every screen passes an automated WCAG 2.1 AA
+    scan, including meanings, edit, scenarios and brief.
+  - Manual pass: skip link, live region for notices and keyboard tabs were already in place. Added a visible
+    "Asking the AI…" state with `aria-busy` on AI buttons. Scrolling respects `prefers-reduced-motion`.
+  - Not done: a test with a real screen reader.
+- **Deployment (approved by V Harshith: "do whatever needs to be done and deploy it"):**
+  - **Choice:** Hugging Face Spaces, Docker SDK, free CPU. It's free with no card, runs one long-lived
+    container (so in-memory sessions work), and has a secrets store.
+  - **Rejected:**
+    - Vercel functions: serverless instances lose in-memory sessions.
+    - Fly.io: needs a card.
+    - Render: needs a GitHub repo, and there is no remote.
+  - **One container:** FastAPI serves the built frontend (`FRONTEND_DIST`) on the same origin.
+  - **Provider order:** `gemini,groq,fixture`. Saved responses keep the example request working if the quota runs out,
+    and the UI labels them.
+  - **Deploy script:** `scripts/deploy_hf.py` (new deploy-only extra `huggingface_hub`).
+    - Keys go to Space secrets only.
+    - It uploads only files git would commit, never `.env`, and aborts if any file contains a key value.
+  - The Docker image could not be built locally (no Docker). Production mode was tested by serving the built
+    frontend from uvicorn: no CSP errors, full flow works.
+- **Open:** the free Space sleeps after inactivity; sessions are lost on restart (in-memory by design).
+
+### 2026-12-06 — Key rotation, Groq as working live provider
+
+- **Gemini:** the exposed key was deleted. The replacement is a new-format "AQ." AI Studio key, and Google rejects it
+  with 401 `ACCESS_TOKEN_TYPE_UNSUPPORTED` on every auth method and endpoint, including listing models. Other
+  developers report the same issue. No code change can fix it: the key is passed to the official SDK unchanged
+  (google-genai 3.7.0, latest). Gemini stays first in `LLM_PROVIDER_ORDER`. A 401 falls through to Groq at once,
+  without back-off.
+- **Groq:** the model is `openai/gpt-oss-120b`, chosen from the live model list. The older Llama models are gone.
+  gpt-oss is a reasoning model, and in JSON mode it returned an empty answer (400 `json_validate_failed`).
+  - **Fix:** a new optional `GROQ_REASONING_EFFORT` setting (`low`), sent only when set. Models without reasoning
+    reject the parameter. Unit-tested.
+  - One live Crumb & Co. analysis on Groq: 6.3 s, 14 items, 10 questions, 0 unsupported Confirmed.
+- **Security:** a test call printed a Groq error message that echoed the request, and the key had been pasted on the
+  model line. That key was replaced. Key tests now print only status codes, never error text.
+- **Approved by:** V Harshith (key rotation and Groq key).

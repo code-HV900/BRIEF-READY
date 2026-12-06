@@ -1,0 +1,14 @@
+# Never send secrets or local builds into an image.
+**/.env
+**/*.env
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+eval/reports
+.git

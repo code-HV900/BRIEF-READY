@@ -323,7 +323,9 @@ def build_chain(settings: Settings | None = None, cache: dict[str, str] | None =
     s = settings or default_settings
     factories: dict[str, Callable[[], LLMProvider]] = {
         "gemini": lambda: GeminiProvider(s.gemini_api_key, s.gemini_model, s.llm_timeout_seconds),
-        "groq": lambda: GroqProvider(s.groq_api_key, s.groq_model, s.llm_timeout_seconds),
+        "groq": lambda: GroqProvider(
+            s.groq_api_key, s.groq_model, s.llm_timeout_seconds, s.groq_reasoning_effort
+        ),
         "fixture": lambda: FixtureProvider(s.fixture_dir),
     }
     unknown = [n for n in s.llm_provider_order if n not in factories]

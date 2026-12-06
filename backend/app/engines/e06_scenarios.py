@@ -206,7 +206,7 @@ def offer(chain: LLMChain, session: ProjectSession) -> ProjectSession:
     update: dict[str, object] = {
         "scenarios": scenarios,
         "notices": notices,
-        "prompt_versions": {**session.prompt_versions, "scenarios": "scenarios_v1"},
+        "prompt_versions": {**session.prompt_versions, "scenarios": "_".join(PROMPT)},
     }
     if result.from_fixture:
         update["used_saved_responses"] = True

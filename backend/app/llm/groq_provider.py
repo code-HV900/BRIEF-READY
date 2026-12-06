@@ -22,10 +22,20 @@ from app.llm.base import (
 class GroqProvider(LLMProvider):
     name = "groq"
 
-    def __init__(self, api_key: str, model: str, timeout_seconds: float = 60.0) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        timeout_seconds: float = 60.0,
+        reasoning_effort: str = "",
+    ) -> None:
         self._api_key = api_key
         self.model = model
         self._timeout = timeout_seconds
+        # Sent only when set: models without reasoning reject the parameter.
+        self._extra: dict[str, Any] = (
+            {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
+        )
         self._client: Any = None
 
     def is_configured(self) -> bool:
@@ -56,6 +66,7 @@ class GroqProvider(LLMProvider):
                     {"role": "system", "content": f"{request.system}\n\n{schema_note}"},
                     {"role": "user", "content": request.prompt},
                 ],
+                **self._extra,
             )
         except (groq.APITimeoutError, groq.APIConnectionError) as exc:
             raise TransientError(f"groq network/timeout: {exc}") from exc

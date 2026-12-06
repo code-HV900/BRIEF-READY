@@ -59,6 +59,15 @@ nothing is stored.
 
 LLM access goes only through `backend/app/llm/base.py` (Gemini → Groq → Fixture fallback chain).
 
+## Production (Phase 8)
+
+One container (`Dockerfile`, Hugging Face Space, port 7860).
+- **Build:** a Node stage builds `frontend/dist`. The Python stage installs the backend, and uvicorn serves
+  `/api/*` and the built frontend on the same origin.
+- **Keys:** they come from the host's secrets as environment variables. No `.env` file is in the image.
+- **Middleware in `main.py`:** a 64 KB body limit and security headers (CSP).
+- **Rate limits:** per IP plus an overall cap, on every route that calls the LLM.
+
 ## Frontend (Phase 5)
 
 React + TypeScript + Vite + Tailwind in `frontend/`. The browser only talks to `/api` (the Vite dev server

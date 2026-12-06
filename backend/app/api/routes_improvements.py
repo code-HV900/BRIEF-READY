@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.routes_analyze import RateLimiter, get_limiter, get_store
+from app.api.routes_analyze import RateLimiter, check_rate, get_limiter, get_store
 from app.api.routes_review import NOT_FOUND, ReviewResult, apply_change, http_error
 from app.engines import e04_ranking as e04
 from app.engines import e05_parallel_reality as e05
@@ -40,12 +40,6 @@ class ChooseResponseBody(BaseModel):
 class DismissBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     note: str | None = Field(default=None, max_length=500)
-
-
-def _check_rate(request: Request, rate: RateLimiter) -> None:
-    client = request.client.host if request.client else "unknown"
-    if not rate.allow(client):
-        raise HTTPException(429, "Too many AI requests from this address. Try again in a minute.")
 
 
 def _carry(target: ProjectSession, produced: ProjectSession) -> dict[str, object]:
@@ -96,7 +90,7 @@ def post_interpretations(
     rate: Annotated[RateLimiter, Depends(get_limiter)],
 ) -> ReviewResult:
     """Parallel Reality: 2-3 possible readings of one unclear item (AI suggestions)."""
-    _check_rate(request, rate)
+    check_rate(request, rate)
 
     def merge(s: ProjectSession, produced: ProjectSession) -> ProjectSession:
         if any(i.requirement_id == req_id for i in s.interpretations):
@@ -128,7 +122,7 @@ def post_scenarios(
     rate: Annotated[RateLimiter, Depends(get_limiter)],
 ) -> ReviewResult:
     """Scenario cards from the curated bank (the AI only rewords them, plus at most one extra)."""
-    _check_rate(request, rate)
+    check_rate(request, rate)
 
     def merge(s: ProjectSession, produced: ProjectSession) -> ProjectSession:
         if e06.offered(s):

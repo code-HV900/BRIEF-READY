@@ -1,14 +1,18 @@
-"""FastAPI entry point.
+"""FastAPI entry point: API routes, CORS, request limits and security headers.
 
-Phase 4: analyze, session, review (decisions), questions and brief routes.
+In production (one container) it also serves the built frontend from FRONTEND_DIST, so the browser
+talks to the same origin and no CORS is needed. In development Vite serves the frontend instead.
 """
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api import (
     routes_analyze,
@@ -29,6 +33,35 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 
+# Largest legitimate body: an analysis request (5,000 chars, up to 4 bytes each) plus JSON.
+MAX_BODY_BYTES = 64 * 1024
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    # Scripts and data only from this origin. Hugging Face shows Spaces inside an iframe.
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+        "frame-ancestors 'self' https://huggingface.co https://*.hf.space"
+    ),
+}
+
+
+@app.middleware("http")
+async def limits_and_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    length = request.headers.get("content-length")
+    if length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
+        return JSONResponse({"detail": "Request body too large."}, status_code=413)
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
+
+
 app.include_router(routes_analyze.router)
 app.include_router(routes_review.router)
 app.include_router(routes_questions.router)
@@ -47,3 +80,8 @@ def health(chain: Annotated[LLMChain, Depends(default_chain)]) -> dict[str, obje
         "active_provider": active,
         "fixture_mode": active == "fixture",
     }
+
+
+# Production: serve the built frontend (after every /api route, so the API always wins).
+if settings.frontend_dist is not None and (settings.frontend_dist / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=settings.frontend_dist, html=True), name="frontend")

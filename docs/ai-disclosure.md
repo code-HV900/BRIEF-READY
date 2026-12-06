@@ -28,3 +28,8 @@ Frontend: React 19, Vite 8, TypeScript 6, Tailwind CSS 4. Dev: Vitest, Testing L
 ## Templates / pre-existing code
 
 None. No templates or earlier code were reused.
+
+## Hosting and tools added in Phase 8
+
+- Hugging Face Spaces (free Docker hosting) for the demo deployment. LLM keys are stored as Space secrets.
+- `huggingface_hub` (deploy script only) and `@axe-core/playwright` (automated accessibility checks in tests).

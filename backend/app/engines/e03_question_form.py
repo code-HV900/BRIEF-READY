@@ -29,7 +29,7 @@ from app.models.enums import QuestionType, ReviewState, SourceType, Status
 from app.models.question import Question, QuestionCandidate, QuestionsOutput
 from app.models.requirement import RequirementRecord
 
-QUESTIONS_PROMPT = ("questions", "v1")
+QUESTIONS_PROMPT = ("questions", "v2")
 MAX_QUESTIONS = 12
 
 
@@ -83,7 +83,7 @@ def _decision_keys_for_prompt() -> str:
 def build_questions_prompt(original: str, records: Iterable[RequirementRecord]) -> str:
     return render(
         load_prompt(*QUESTIONS_PROMPT).text,
-        items=_items_for_prompt(records),
+        items=wrap_untrusted(_items_for_prompt(records)),  # derived from untrusted text
         decision_keys=_decision_keys_for_prompt(),
         decision_areas="\n".join(f"- {a.key}: {a.label}" for a in load_areas()),
         request=wrap_untrusted(original),

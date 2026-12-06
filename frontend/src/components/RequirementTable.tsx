@@ -21,6 +21,8 @@ import { Button, Chip, StatusBadge } from "./ui";
 
 type Filter = "all" | Status;
 
+const prefersMotion = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 interface Props {
   requirements: RequirementRecord[];
   interpretations?: Interpretation[];
@@ -144,7 +146,11 @@ function Row({
   const rejected = r.review_state === "rejected";
 
   useEffect(() => {
-    if (selected) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (selected)
+      ref.current?.scrollIntoView({
+        block: "nearest",
+        behavior: prefersMotion() ? "smooth" : "auto",
+      });
   }, [selected]);
 
   const act = (action: "approve" | "reject" | "defer") =>

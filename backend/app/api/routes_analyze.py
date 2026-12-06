@@ -16,8 +16,10 @@ from app.store.session_store import SessionStore, store
 
 router = APIRouter(prefix="/api")
 
-# Per client IP, on /api/analyze only (the call that uses LLM quota).
+# On the routes that call the LLM (analyze, readings, scenarios): per client IP, plus an overall cap
+# that protects the free-tier quota even if client IPs are spoofed behind a proxy.
 RATE_LIMIT_PER_MINUTE = 10
+GLOBAL_LIMIT_PER_MINUTE = 30
 
 
 class AnalyzeBody(BaseModel):
@@ -27,8 +29,11 @@ class AnalyzeBody(BaseModel):
 class RateLimiter:
     """Simple per-IP sliding window. In-memory, single process (MVP)."""
 
-    def __init__(self, limit: int, window_seconds: float = 60.0) -> None:
+    def __init__(
+        self, limit: int, window_seconds: float = 60.0, global_limit: int | None = None
+    ) -> None:
         self.limit = limit
+        self.global_limit = global_limit
         self.window = window_seconds
         self._hits: defaultdict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
@@ -36,16 +41,27 @@ class RateLimiter:
     def allow(self, key: str) -> bool:
         now = time.monotonic()
         with self._lock:
-            hits = self._hits[key]
-            while hits and now - hits[0] > self.window:
-                hits.popleft()
+            hits, everyone = self._hits[key], self._hits["\0all"]
+            for q in (hits, everyone):
+                while q and now - q[0] > self.window:
+                    q.popleft()
             if len(hits) >= self.limit:
                 return False
+            if self.global_limit is not None and len(everyone) >= self.global_limit:
+                return False
             hits.append(now)
+            everyone.append(now)
             return True
 
 
-limiter = RateLimiter(RATE_LIMIT_PER_MINUTE)
+limiter = RateLimiter(RATE_LIMIT_PER_MINUTE, global_limit=GLOBAL_LIMIT_PER_MINUTE)
+
+
+def check_rate(request: Request, rate: RateLimiter) -> None:
+    """Refuse an LLM-using request over the per-IP or overall limit (HTTP 429)."""
+    client = request.client.host if request.client else "unknown"
+    if not rate.allow(client):
+        raise HTTPException(429, "Too many AI requests right now. Try again in a minute.")
 
 
 def get_store() -> SessionStore:
@@ -64,9 +80,7 @@ def analyze_request(
     sessions: Annotated[SessionStore, Depends(get_store)],
     rate: Annotated[RateLimiter, Depends(get_limiter)],
 ) -> ProjectSession:
-    client = request.client.host if request.client else "unknown"
-    if not rate.allow(client):
-        raise HTTPException(429, "Too many analyses from this address. Try again in a minute.")
+    check_rate(request, rate)
     try:
         session = analyze(body.text, chain, sessions.new_id(), settings.max_input_chars)
     except InputRejected as exc:

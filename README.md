@@ -14,7 +14,9 @@ hand-labelled requests (labels are drafts that still need team review).
 **Phase 7 improvements built:** Parallel Reality (possible meanings of an item), scenario cards (the client
 picks what should happen; the answer becomes a business rule), and contradiction flags between answers and the request.
 Each is reversible and covered by tests. E05 only partly meets its example; see `docs/decisions.md`.
-**Not built yet:** deployment. See `docs/decisions.md` for details and known limitations.
+**Phase 8:** live evaluation, hardening (prompt-injection isolation, limits, security headers) and an
+automated accessibility scan are done. Deployment is packaged for a free Hugging Face Space (see below).
+See `docs/decisions.md` for details and known limitations.
 
 ## Setup
 
@@ -38,3 +40,12 @@ save the live responses as fixtures).
 
 **Privacy:** the planned LLM providers are on free tiers, and free tiers may use inputs to improve their products.
 Use synthetic or anonymised requests only.
+
+## Deploy (Hugging Face Space, free)
+
+1. Create a write token at huggingface.co/settings/tokens and add `HF_TOKEN=...` to `backend/.env`.
+2. `backend/.venv/bin/pip install -e "backend[deploy]"`
+3. `backend/.venv/bin/python scripts/deploy_hf.py` (private) or add `--public`.
+
+The script stores the LLM keys as Space secrets and uploads only files git would commit, never `.env`.
+The Space builds the `Dockerfile`: one container serving the API and the app.
