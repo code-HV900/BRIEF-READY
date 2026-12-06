@@ -5,11 +5,13 @@ import time
 import uuid
 from collections import OrderedDict
 from collections.abc import Callable
+from typing import TypeVar
 
 from app.config import settings
 from app.models.session import ProjectSession
 
 DEFAULT_MAX_SESSIONS = 200
+T = TypeVar("T")
 
 
 class SessionStore:
@@ -46,6 +48,23 @@ class SessionStore:
             self._items[session_id] = (self._clock(), item[1])  # touching extends the TTL
             self._items.move_to_end(session_id)
             return item[1]
+
+    def update(
+        self, session_id: str, change: Callable[[ProjectSession], tuple[ProjectSession, T]]
+    ) -> tuple[ProjectSession, T] | None:
+        """Read, change and save one session atomically (one change at a time per store).
+
+        Returns None if the session is unknown. If `change` raises, nothing is saved.
+        """
+        with self._lock:
+            self._purge()
+            item = self._items.get(session_id)
+            if item is None:
+                return None
+            new, extra = change(item[1])
+            self._items[session_id] = (self._clock(), new)
+            self._items.move_to_end(session_id)
+            return new, extra
 
     def __len__(self) -> int:
         with self._lock:

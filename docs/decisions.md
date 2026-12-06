@@ -98,6 +98,50 @@ Format: date · decision · reason · approved by
   E07 edit exists.
 - **Approved by:** V Harshith (requested Phase 3)
 
+### 2026-12-06 · Phase 4: review loop (E07 decisions + API routes)
+- **Built:** `e07_decisions.py`, `routes_review.py` and `routes_questions.py`, `SessionStore.update` (an atomic
+  read-change-save) and `after_human_change` in the orchestrator.
+- **Decision:** after every action, E07 `refresh` re-derives everything from the recorded decisions:
+  hidden questions (E08), items confirmed by an answer, conflicts, ranking (E04) and the lock (E09). It then
+  re-validates the whole session. If the result breaks the evidence contract, the change is refused and nothing is
+  stored. `refresh` is the VALIDATE step for human changes, and no LLM is called.
+- **Decision:** rule 1 as amended. An item becomes Confirmed by answer only when **every** live linked question
+  (not hidden or removed) has a real client answer. "Not decided yet" does not count. These items are
+  `source_type=client_answer` and are auto-approved, because rule 4 lets a client answer fill the brief without
+  a separate approval. If the answer is withdrawn, reverted or made irrelevant, the item goes back to its
+  pre-answer state, which is kept in its history.
+- **Decision:** the text of an item confirmed by answer becomes "<original wording>. Client answer: <question>
+  <answer>" (or "Client answer: ..." for Missing items). The quote stays attached as context.
+- **Decision:** approving an Unclear item that has a quote makes it Confirmed. This is the "unless a human approves
+  otherwise" in CLAUDE.md §6 E01. Approval is refused for items with no evidence (Missing items or unverified AI
+  items) and for items in an unresolved conflict.
+- **Decision:** an edit re-runs E02 on a new quote. A quote not found in the original request is refused. A vague
+  quote makes the item Unclear, and removing the quote takes away Confirmed. Changing the text sets `source_type`
+  to `user_edit` and the review state back to pending.
+- **Decision:** answering any item in a conflict links the question to every item in that conflict, so one answer
+  settles all of them. A conflict is also settled when fewer than two of its items are still live (the others
+  rejected). If that changes, it reopens.
+- **Decision:** "Not decided yet" records the answer and moves the question to `deferred`. It stays in the queue,
+  after the open questions.
+- **Decision:** changing an earlier real answer (or reverting it) flags items linked to the answered dependent
+  questions with `impact_review` and sets them to `review_needed`, which blocks the lock until a person approves
+  them again. Questions made irrelevant are hidden with the reason, including answered ones, and their answers are
+  kept. They come back if the answer changes. Nothing is deleted.
+- **Decision:** follow-up questions come only from recorded answers, and in Phase 4 only from the dependency
+  map (for example `ordering == online` asks `payment_model` next). Follow-ups written by the LLM are not built.
+- **Decision:** reverting a decision restores the item's snapshot from that decision, and the revert is recorded as
+  a new decision. You must revert later decisions on the same item first, and a revert can't itself be reverted
+  (make a new decision instead). Reverting an answer also removes its follow-ups; they are kept in history.
+- **Mapping (no enum change):** adding a question is recorded as `edit` with no "before" snapshot, and removing a
+  question as `reject`.
+- **Known limitations (open):**
+  - Contradictions with a client **quote** are not detected yet. For example, REQ-010 "pay when they order" stays
+    Confirmed after the answer "pay in person", because confirmed items have no decision key to compare against.
+    This was planned for Phase 7 change handling (E07 "LLM reasoning" or keyword lists in `dependency_map.yaml`).
+  - An item linked only to questions that were hidden stays Missing/Unclear. The reviewer can reject it.
+  - The answer value's type is checked, but the meaning isn't (a date can be in the past).
+- **Approved by:** V Harshith (requested Phase 4)
+
 ### 2026-12-06 · Phase 2: LLM adapter
 - **Decision:** Added the official SDKs `google-genai` and `groq` as runtime dependencies. Their built-in retries
   are switched off so `llm/base.py` owns back-off and fallback.

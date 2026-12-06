@@ -1,3 +1,1009 @@
-"""E07: decision & approval engine (reversible, history kept)."""
+"""E07: decision & approval engine. Python state only, no LLM.
 
-# TODO(phase 4): implement. See CLAUDE.md §6.
+Requirement actions: approve, reject, edit, defer.
+Question actions: answer (or "Not decided yet"), defer, add, edit, remove.
+
+Every action:
+1. records a Decision (who, what, when, source_type) with a JSON snapshot of the item before
+   and after, and adds a ChangeEvent to the item's own history;
+2. calls `refresh`, which re-derives everything that depends on the answers:
+   - hides questions that a recorded answer made irrelevant, with a reason (E08). If that answer
+     changes, they come back. Nothing is deleted;
+   - applies client answers to linked items. An item is Confirmed by answer only when every one
+     of its live linked questions has a real client answer (rule 1 as amended, docs/decisions.md);
+   - settles or reopens conflicts;
+   - re-ranks the questions (E04) and rebuilds the Semantic Lock (E09);
+   - re-validates the whole session (E02 invariants in ProjectSession). A change that would break
+     the evidence contract is refused and never stored.
+
+When an answer changes, items that depend on it are flagged `impact_review`, which blocks the lock
+until a person approves them again (E08 impact flags). Any decision can be reverted, and
+history is kept.
+"""
+
+import json
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from typing import Any, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from app.engines import e04_ranking as e04
+from app.engines import e08_dependencies as e08
+from app.engines import e09_semantic_lock as e09
+from app.engines.e01_extraction import (
+    FALLBACK_AREA,
+    FLAG_UNVERIFIED,
+    find_vague_terms,
+    normalise_area,
+)
+from app.engines.e02_evidence import locate_quote, next_id
+from app.engines.e03_question_form import value_label
+from app.models.decision import Conflict, Decision
+from app.models.enums import (
+    Actor,
+    Category,
+    DecisionAction,
+    Flag,
+    QuestionState,
+    QuestionType,
+    ReviewState,
+    SourceType,
+    Status,
+)
+from app.models.question import Answer, Question
+from app.models.requirement import ChangeEvent, RequirementRecord
+from app.models.session import ProjectSession
+
+A = DecisionAction
+QS = QuestionState
+REQ_FIELDS = (
+    "text",
+    "category",
+    "status",
+    "source_type",
+    "quote",
+    "span",
+    "decision_area",
+    "open_detail",
+    "review_state",
+    "flags",
+)
+Q_FIELDS = (
+    "text",
+    "type",
+    "options",
+    "linked_requirements",
+    "decision_area",
+    "decision_key",
+    "state",
+    "hidden_reason",
+    "answer",
+    "impact",
+    "risk",
+    "effort",
+)
+PRE_ANSWER_FIELDS = ("text", "status", "source_type", "open_detail", "review_state", "flags")
+EV_CONFIRMED_BY_ANSWER = "confirmed_by_answer"
+MAX_TEXT = 2000
+AnswerValue = str | int | float | bool | None
+M = TypeVar("M", bound=BaseModel)
+Item = TypeVar("Item", RequirementRecord, Question)
+
+
+# --- errors (the API maps them to 404 / 409 / 422) ------------------------------
+
+
+class DecisionError(ValueError):
+    """Base class: the action was refused and nothing was stored."""
+
+
+class UnknownTarget(DecisionError):
+    """No such requirement, question or decision in this session."""
+
+
+class NotAllowed(DecisionError):
+    """The action does not fit the item's current state."""
+
+
+class InvalidChange(DecisionError):
+    """The input is malformed or would break the evidence contract."""
+
+
+# --- inputs ----------------------------------------------------------------------
+
+
+class RequirementChanges(BaseModel):
+    """Fields a person may edit. Status is never set directly: it follows from the evidence."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str | None = Field(default=None, max_length=MAX_TEXT)
+    quote: str | None = Field(default=None, max_length=MAX_TEXT)  # "" or null removes it
+    category: Category | None = None
+    decision_area: str | None = None
+    open_detail: str | None = Field(default=None, max_length=MAX_TEXT)
+
+
+class QuestionDraft(BaseModel):
+    """A question added by a person."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=MAX_TEXT)
+    type: QuestionType = QuestionType.TEXT
+    options: list[str] = Field(default_factory=list, max_length=10)
+    linked_requirements: list[str] = Field(default_factory=list)
+    decision_area: str | None = None
+    decision_key: str | None = None
+    impact: int = 3
+    risk: int = 3
+    effort: int = 3
+
+
+class QuestionChanges(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str | None = Field(default=None, min_length=1, max_length=MAX_TEXT)
+    type: QuestionType | None = None
+    options: list[str] | None = Field(default=None, max_length=10)
+    linked_requirements: list[str] | None = None
+    decision_area: str | None = None
+    impact: int | None = None
+    risk: int | None = None
+    effort: int | None = None
+
+
+@dataclass(frozen=True)
+class Outcome:
+    session: ProjectSession
+    decision_id: str
+
+
+# --- small helpers ---------------------------------------------------------------
+
+
+def answer_label(answer: Answer | None) -> str:
+    if answer is None:
+        return ""
+    if answer.not_decided:
+        return "Not decided yet"
+    if isinstance(answer.value, bool):
+        return "Yes" if answer.value else "No"
+    return str(answer.value)
+
+
+def _snap(model: BaseModel, fields: Sequence[str]) -> str:
+    return json.dumps(model.model_dump(mode="json", include=set(fields)), sort_keys=True)
+
+
+def _rebuild(model: M, **update: Any) -> M:
+    """Copy with changes *and* full validation (model_copy alone does not validate)."""
+    try:
+        return type(model).model_validate({**model.model_dump(), **update})
+    except ValidationError as exc:
+        raise InvalidChange(_first_error(exc)) from exc
+
+
+def _first_error(exc: ValidationError) -> str:
+    err = exc.errors()[0]
+    return str(err.get("msg", "invalid change")).removeprefix("Value error, ")
+
+
+def _event(
+    action: str,
+    source: SourceType,
+    *,
+    field: str | None = None,
+    before: object = None,
+    after: object = None,
+    note: str | None = None,
+    actor: Actor = Actor.USER,
+) -> ChangeEvent:
+    return ChangeEvent(
+        actor=actor,
+        action=action,
+        source_type=source,
+        field=field,
+        before=None if before is None else str(before),
+        after=None if after is None else str(after),
+        note=note,
+    )
+
+
+def _log(item: Item, event: ChangeEvent) -> Item:
+    return item.model_copy(update={"history": [*item.history, event]})
+
+
+def _find_req(session: ProjectSession, rid: str) -> RequirementRecord:
+    for r in session.requirements:
+        if r.id == rid:
+            return r
+    raise UnknownTarget(f"No requirement {rid} in this session.")
+
+
+def _find_q(session: ProjectSession, qid: str) -> Question:
+    for q in session.questions:
+        if q.id == qid:
+            return q
+    raise UnknownTarget(f"No question {qid} in this session.")
+
+
+def _swap_req(session: ProjectSession, new: RequirementRecord) -> ProjectSession:
+    reqs = [new if r.id == new.id else r for r in session.requirements]
+    return session.model_copy(update={"requirements": reqs})
+
+
+def _swap_q(session: ProjectSession, new: Question) -> ProjectSession:
+    qs = [new if q.id == new.id else q for q in session.questions]
+    return session.model_copy(update={"questions": qs})
+
+
+def _record(
+    session: ProjectSession,
+    action: DecisionAction,
+    target_id: str,
+    source: SourceType,
+    *,
+    before: str | None,
+    after: str | None,
+    note: str | None = None,
+    reverts: str | None = None,
+) -> tuple[ProjectSession, str]:
+    did = next_id("DEC", [d.id for d in session.decisions])
+    decision = Decision(
+        id=did,
+        action=action,
+        target_id=target_id,
+        actor=Actor.USER,
+        source_type=source,
+        before=before,
+        after=after,
+        note=note,
+        reverts=reverts,
+    )
+    return session.model_copy(update={"decisions": [*session.decisions, decision]}), did
+
+
+def open_conflicts_of(session: ProjectSession, item_id: str) -> list[Conflict]:
+    return [c for c in session.conflicts if not c.resolved and item_id in c.item_ids]
+
+
+def _real_answer(q: Question) -> bool:
+    return (
+        q.state is QS.ANSWERED
+        and q.answer is not None
+        and not q.answer.not_decided
+        and q.answer.source_type is SourceType.CLIENT_ANSWER
+    )
+
+
+# --- requirement actions --------------------------------------------------------
+
+
+def decide(
+    session: ProjectSession,
+    target_id: str,
+    action: DecisionAction,
+    *,
+    changes: RequirementChanges | None = None,
+    note: str | None = None,
+) -> Outcome:
+    r = _find_req(session, target_id)
+    if action is A.APPROVE:
+        new = _approve(session, r)
+    elif action is A.REJECT:
+        if r.review_state is ReviewState.REJECTED:
+            raise NotAllowed(f"{r.id} is already rejected.")
+        new = _rebuild(r, review_state=ReviewState.REJECTED)
+    elif action is A.DEFER:
+        if r.review_state is ReviewState.DEFERRED:
+            raise NotAllowed(f"{r.id} is already deferred.")
+        new = _rebuild(r, review_state=ReviewState.DEFERRED)
+    elif action is A.EDIT:
+        new = _edit(session, r, changes or RequirementChanges())
+    else:
+        raise InvalidChange("Answers are recorded on questions, not on requirements.")
+
+    new = _log(
+        new,
+        _event(
+            action.value,
+            SourceType.USER_EDIT,
+            field="review_state",
+            before=r.review_state.value,
+            after=new.review_state.value,
+            note=note,
+        ),
+    )
+    session = _swap_req(session, new)
+    session, did = _record(
+        session,
+        action,
+        r.id,
+        SourceType.USER_EDIT,
+        before=_snap(r, REQ_FIELDS),
+        after=_snap(new, REQ_FIELDS),
+        note=note,
+    )
+    return Outcome(refresh(session, did), did)
+
+
+def _approve(session: ProjectSession, r: RequirementRecord) -> RequirementRecord:
+    if r.review_state is ReviewState.APPROVED:
+        raise NotAllowed(f"{r.id} is already approved.")
+    by_answer = r.status is Status.CONFIRMED and r.source_type is SourceType.CLIENT_ANSWER
+    if r.quote is None and not by_answer:
+        raise NotAllowed(
+            f"{r.id} has no evidence yet. Answer its question, or add a quote from the request "
+            "by editing it, before approving."
+        )
+    if r.source_type is SourceType.AI_SUGGESTION:
+        raise NotAllowed(f"{r.id} is an AI suggestion. Edit it to confirm its evidence first.")
+    conflicts = open_conflicts_of(session, r.id)
+    if conflicts:
+        raise NotAllowed(
+            f"{r.id} is part of an unresolved conflict ({conflicts[0].id}). Answer its question "
+            "or reject the other item first."
+        )
+    update: dict[str, Any] = {
+        "review_state": ReviewState.APPROVED,
+        "flags": [f for f in r.flags if f != Flag.IMPACT_REVIEW],
+    }
+    if r.status is Status.UNCLEAR:
+        # A person approves the client's wording as it stands (CLAUDE.md §6 E01).
+        update["status"] = Status.CONFIRMED
+    return _rebuild(r, **update)
+
+
+def _edit(
+    session: ProjectSession, r: RequirementRecord, changes: RequirementChanges
+) -> RequirementRecord:
+    fields = changes.model_fields_set
+    if not fields:
+        raise InvalidChange("Nothing to change.")
+    upd: dict[str, Any] = {}
+    status, source, flags = r.status, r.source_type, list(r.flags)
+
+    if "text" in fields:
+        text = (changes.text or "").strip()
+        if not text:
+            raise InvalidChange("The requirement text cannot be empty.")
+        if text != r.text:
+            upd["text"] = text
+            if source in (SourceType.CLIENT_QUOTE, SourceType.AI_SUGGESTION):
+                source = SourceType.USER_EDIT
+    if "category" in fields and changes.category is not None:
+        upd["category"] = changes.category
+    if "decision_area" in fields:
+        area = normalise_area(changes.decision_area or "")
+        if area is None:
+            raise InvalidChange(f"Unknown decision area: {changes.decision_area!r}.")
+        upd["decision_area"] = area
+        flags = [f for f in flags if f != "area_guessed"]
+    if "open_detail" in fields:
+        upd["open_detail"] = (changes.open_detail or "").strip() or None
+
+    if "quote" in fields:
+        wanted = (changes.quote or "").strip()
+        if wanted:
+            match = locate_quote(session.original_text, wanted, r.span[0] if r.span else None)
+            if match is None:
+                raise InvalidChange(
+                    "That quote is not in the original request. Copy it exactly from the request."
+                )
+            upd["quote"], upd["span"] = match.quote, (match.start, match.end)
+            flags = [f for f in flags if f not in (FLAG_UNVERIFIED, Flag.VAGUE)]
+            if source is SourceType.AI_SUGGESTION:
+                source = SourceType.USER_EDIT
+            if status is Status.MISSING:
+                status = Status.UNCLEAR
+            if find_vague_terms(match.quote):
+                status = Status.UNCLEAR
+                flags.append(Flag.VAGUE)
+        else:
+            upd["quote"] = upd["span"] = None
+            flags = [f for f in flags if f != Flag.VAGUE]
+            if status is Status.CONFIRMED and source is not SourceType.CLIENT_ANSWER:
+                status = Status.UNCLEAR  # no evidence left
+
+    upd.update(status=status, source_type=source, flags=flags, review_state=ReviewState.PENDING)
+    new = _rebuild(r, **upd)
+    if _snap(new, REQ_FIELDS) == _snap(r, REQ_FIELDS):
+        raise InvalidChange("Nothing changed.")
+    return new
+
+
+# --- question actions -----------------------------------------------------------
+
+
+def _coerce(q: Question, value: object, custom: bool) -> AnswerValue:
+    if custom:
+        return _plain(value)
+    if q.type is QuestionType.MULTIPLE_CHOICE and isinstance(value, str):
+        for option in q.options:
+            if option.strip().lower() == value.strip().lower():
+                return option
+        raise InvalidChange(f"Pick one of: {', '.join(q.options)}, or send it as a custom answer.")
+    if q.type is QuestionType.YES_NO and isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in ("yes", "true"):
+            return True
+        if lowered in ("no", "false"):
+            return False
+    if q.type is QuestionType.NUMBER and isinstance(value, str):
+        try:
+            return float(value) if "." in value else int(value)
+        except ValueError as exc:
+            raise InvalidChange("This question needs a number.") from exc
+    return _plain(value)
+
+
+def _plain(value: object) -> AnswerValue:
+    if isinstance(value, str):
+        return value.strip()
+    if value is None or isinstance(value, bool | int | float):
+        return value
+    raise InvalidChange("An answer must be text, a number, or yes/no.")
+
+
+def answer(
+    session: ProjectSession,
+    qid: str,
+    value: object = None,
+    *,
+    not_decided: bool = False,
+    custom: bool = False,
+) -> Outcome:
+    q = _find_q(session, qid)
+    if q.state is QS.REMOVED:
+        raise NotAllowed(f"{qid} was removed. Revert the removal to answer it.")
+    if q.state is QS.HIDDEN:
+        raise NotAllowed(f"{qid} is hidden: {q.hidden_reason}")
+    if not not_decided and (value is None or (isinstance(value, str) and not value.strip())):
+        raise InvalidChange('Give an answer, or choose "Not decided yet".')
+
+    try:
+        new_answer = Answer(
+            value=None if not_decided else _coerce(q, value, custom),
+            not_decided=not_decided,
+            custom=custom and not not_decided,
+        )
+    except ValidationError as exc:
+        raise InvalidChange(_first_error(exc)) from exc
+
+    prev = q.answer
+    state = QS.DEFERRED if not_decided else QS.ANSWERED
+    if (
+        prev is not None
+        and q.state is state
+        and (prev.value, prev.not_decided, prev.custom)
+        == (new_answer.value, new_answer.not_decided, new_answer.custom)
+    ):
+        raise NotAllowed("That answer is already recorded.")
+
+    links = _with_conflict_partners(session, q.linked_requirements)
+    new_q = _rebuild(q, answer=new_answer, state=state, linked_requirements=links)
+    new_q = _log(
+        new_q,
+        _event(
+            "answer",
+            SourceType.CLIENT_ANSWER,
+            field="answer",
+            before=answer_label(prev) or None,
+            after=answer_label(new_answer),
+        ),
+    )
+    session = _swap_q(session, new_q)
+
+    follow_ups = _follow_ups(session, new_q)
+    session = session.model_copy(update={"questions": [*session.questions, *follow_ups]})
+    if _answer_changed(prev, new_answer) and q.decision_key:
+        session = _flag_impact(session, q.decision_key, qid)
+
+    after = json.loads(_snap(new_q, Q_FIELDS))
+    after["follow_ups"] = [f.id for f in follow_ups]
+    session, did = _record(
+        session,
+        A.ANSWER,
+        qid,
+        SourceType.CLIENT_ANSWER,
+        before=_snap(q, Q_FIELDS),
+        after=json.dumps(after, sort_keys=True),
+    )
+    return Outcome(refresh(session, did), did)
+
+
+def _answer_changed(prev: Answer | None, new: Answer | None) -> bool:
+    """A real earlier answer that is now different (or withdrawn). First answers are not changes."""
+    if prev is None or prev.not_decided:
+        return False
+    return new is None or new.not_decided or new.value != prev.value
+
+
+def _with_conflict_partners(session: ProjectSession, links: list[str]) -> list[str]:
+    """Items in one conflict are about the same decision: an answer settles all of them."""
+    out = list(links)
+    for c in session.conflicts:
+        if not c.resolved and set(c.item_ids) & set(links):
+            out += [i for i in c.item_ids if i.startswith("REQ-") and i not in out]
+    return out
+
+
+def _follow_ups(session: ProjectSession, q: Question) -> list[Question]:
+    """Follow-ups come only from recorded answers: if the chosen value opens decisions that the
+    dependency map can phrase (e.g. ordering == online -> payment_model), ask them next."""
+    if not q.decision_key or q.answer is None or q.answer.not_decided or q.answer.custom:
+        return []
+    chosen = e08.normalise_value(q.answer.value)
+    asked = {x.decision_key for x in session.questions if x.state is not QS.REMOVED}
+    ids = [x.id for x in session.questions]
+    area = q.decision_area or FALLBACK_AREA
+    out: list[Question] = []
+    for node in e08.load_map():
+        if node.condition != (q.decision_key, chosen):
+            continue
+        for key in node.affects:
+            text, values = e08.decision_question(key), e08.decision_values(key)
+            if key in asked or not text or len(values) < 2:
+                continue
+            qid = next_id("Q", ids)
+            ids.append(qid)
+            asked.add(key)
+            out.append(
+                Question(
+                    id=qid,
+                    text=text,
+                    type=QuestionType.MULTIPLE_CHOICE,
+                    options=[value_label(v) for v in values],
+                    decision_area=area,
+                    decision_key=key,
+                    source_type=SourceType.AI_SUGGESTION,
+                    parent_question_id=q.id,
+                    impact=q.impact,
+                    risk=q.risk,
+                    effort=1,
+                    history=[
+                        _event(
+                            "follow_up",
+                            SourceType.AI_SUGGESTION,
+                            actor=Actor.SYSTEM,
+                            note=f"Asked because {q.id} was answered {answer_label(q.answer)!r}.",
+                        )
+                    ],
+                )
+            )
+    return out
+
+
+def _flag_impact(session: ProjectSession, changed_key: str, qid: str) -> ProjectSession:
+    """E08 impact flags: items resting on answers to dependent decisions are flagged for review.
+    Flags only: nothing is removed or rewritten."""
+    affected = set(e08.impact_flags(changed_key))
+    dependent_qs = {
+        q.id
+        for q in session.questions
+        if q.decision_key in affected and q.answer is not None and not q.answer.not_decided
+    }
+    reqs = []
+    for r in session.requirements:
+        if r.review_state is not ReviewState.REJECTED and dependent_qs & set(r.linked_questions):
+            flags = r.flags if Flag.IMPACT_REVIEW in r.flags else [*r.flags, Flag.IMPACT_REVIEW]
+            r = _rebuild(r, flags=flags, review_state=ReviewState.REVIEW_NEEDED)
+            r = _log(
+                r,
+                _event(
+                    "impact_review",
+                    SourceType.CLIENT_ANSWER,
+                    actor=Actor.SYSTEM,
+                    note=f"The answer to {qid} ({changed_key}) changed. Re-check this item.",
+                ),
+            )
+        reqs.append(r)
+    return session.model_copy(update={"requirements": reqs})
+
+
+def defer_question(session: ProjectSession, qid: str) -> Outcome:
+    q = _find_q(session, qid)
+    if q.state is not QS.OPEN:
+        raise NotAllowed(f"Only open questions can be deferred; {qid} is {q.state.value}.")
+    new = _log(_rebuild(q, state=QS.DEFERRED), _event("defer", SourceType.USER_EDIT))
+    return _question_decision(session, q, new, A.DEFER, "Question deferred.")
+
+
+def remove_question(session: ProjectSession, qid: str) -> Outcome:
+    q = _find_q(session, qid)
+    if q.state is QS.REMOVED:
+        raise NotAllowed(f"{qid} is already removed.")
+    new = _log(
+        _rebuild(q, state=QS.REMOVED, hidden_reason=None), _event("remove", SourceType.USER_EDIT)
+    )
+    return _question_decision(session, q, new, A.REJECT, "Question removed (kept in history).")
+
+
+def edit_question(session: ProjectSession, qid: str, changes: QuestionChanges) -> Outcome:
+    q = _find_q(session, qid)
+    if q.state is QS.REMOVED:
+        raise NotAllowed(f"{qid} was removed. Revert the removal to edit it.")
+    fields = changes.model_fields_set
+    if not fields:
+        raise InvalidChange("Nothing to change.")
+    if q.answer is not None and fields & {"type", "options"}:
+        raise NotAllowed(f"{qid} already has an answer. Its type and options cannot change.")
+    upd: dict[str, Any] = {
+        k: getattr(changes, k) for k in fields if getattr(changes, k) is not None
+    }
+    if "options" in upd:
+        upd["options"] = list(dict.fromkeys(o.strip() for o in upd["options"] if o.strip()))
+    if "type" in upd and upd["type"] is not QuestionType.MULTIPLE_CHOICE:
+        upd["options"] = []
+    if "linked_requirements" in upd:
+        _check_links(session, upd["linked_requirements"])
+    if "decision_area" in upd:
+        upd["decision_area"] = _area(upd["decision_area"])
+    new = _rebuild(q, **upd)
+    if _snap(new, Q_FIELDS) == _snap(q, Q_FIELDS):
+        raise InvalidChange("Nothing changed.")
+    new = _log(new, _event("edit", SourceType.USER_EDIT, note=", ".join(sorted(upd))))
+    return _question_decision(session, q, new, A.EDIT, "Question edited.")
+
+
+def add_question(session: ProjectSession, draft: QuestionDraft) -> Outcome:
+    _check_links(session, draft.linked_requirements)
+    key = draft.decision_key
+    if key is not None and key not in e08.known_decisions():
+        raise InvalidChange(f"Unknown decision key: {key!r}.")
+    options = list(dict.fromkeys(o.strip() for o in draft.options if o.strip()))
+    if draft.type is not QuestionType.MULTIPLE_CHOICE:
+        options = []
+    qid = next_id("Q", [q.id for q in session.questions])
+    try:
+        q = Question(
+            id=qid,
+            text=draft.text.strip(),
+            type=draft.type,
+            options=options,
+            linked_requirements=list(dict.fromkeys(draft.linked_requirements)),
+            decision_area=_area(draft.decision_area) if draft.decision_area else None,
+            decision_key=key,
+            source_type=SourceType.USER_EDIT,
+            impact=draft.impact,
+            risk=draft.risk,
+            effort=draft.effort,
+            history=[_event("add", SourceType.USER_EDIT)],
+        )
+    except ValidationError as exc:
+        raise InvalidChange(_first_error(exc)) from exc
+    session = session.model_copy(update={"questions": [*session.questions, q]})
+    session, did = _record(
+        session,
+        A.EDIT,
+        qid,
+        SourceType.USER_EDIT,
+        before=None,
+        after=_snap(q, Q_FIELDS),
+        note="Question added.",
+    )
+    return Outcome(refresh(session, did), did)
+
+
+def _question_decision(
+    session: ProjectSession, old: Question, new: Question, action: DecisionAction, note: str
+) -> Outcome:
+    session = _swap_q(session, new)
+    session, did = _record(
+        session,
+        action,
+        old.id,
+        SourceType.USER_EDIT,
+        before=_snap(old, Q_FIELDS),
+        after=_snap(new, Q_FIELDS),
+        note=note,
+    )
+    return Outcome(refresh(session, did), did)
+
+
+def _check_links(session: ProjectSession, links: Iterable[str]) -> None:
+    known = {r.id for r in session.requirements}
+    unknown = [i for i in links if i not in known]
+    if unknown:
+        raise InvalidChange(f"Unknown requirement ids: {', '.join(unknown)}.")
+
+
+def _area(value: str) -> str:
+    area = normalise_area(value)
+    if area is None:
+        raise InvalidChange(f"Unknown decision area: {value!r}.")
+    return area
+
+
+# --- revert ---------------------------------------------------------------------
+
+
+def revert(session: ProjectSession, decision_id: str) -> Outcome:
+    """Undo one decision by restoring the item's earlier state. History is kept: the revert is a
+    new Decision, and the item's history gains an event instead of losing one."""
+    decisions = session.decisions
+    index = next((i for i, d in enumerate(decisions) if d.id == decision_id), None)
+    if index is None:
+        raise UnknownTarget(f"No decision {decision_id} in this session.")
+    d = decisions[index]
+    if d.reverts is not None:
+        raise NotAllowed(f"{d.id} is itself a revert. Make a new decision instead.")
+    reverted = {x.reverts for x in decisions if x.reverts}
+    if d.id in reverted:
+        raise NotAllowed(f"{d.id} was already reverted.")
+    later = [
+        x
+        for x in decisions[index + 1 :]
+        if x.target_id == d.target_id and x.reverts is None and x.id not in reverted
+    ]
+    if later:
+        raise NotAllowed(f"{later[-1].id} changed {d.target_id} later. Revert it first.")
+
+    event = _event("revert", SourceType.USER_EDIT, note=f"Reverted {d.id} ({d.action.value}).")
+    if d.target_id.startswith("REQ-"):
+        r = _find_req(session, d.target_id)
+        restored = _log(_rebuild(r, **_load(d.before)), event)
+        session = _swap_req(session, restored)
+        current = _snap(r, REQ_FIELDS)
+    else:
+        q = _find_q(session, d.target_id)
+        current = _snap(q, Q_FIELDS)
+        if d.before is None:  # the question was added: reverting removes it (kept in history)
+            restored_q = _rebuild(q, state=QS.REMOVED, hidden_reason=None)
+        else:
+            restored_q = _rebuild(q, **_load(d.before))
+        session = _swap_q(session, _log(restored_q, event))
+        if d.action is A.ANSWER:
+            session = _remove_follow_ups(session, d)
+            if _answer_changed(q.answer, restored_q.answer) and q.decision_key:
+                session = _flag_impact(session, q.decision_key, q.id)
+
+    session, did = _record(
+        session,
+        d.action,
+        d.target_id,
+        SourceType.USER_EDIT,
+        before=current,
+        after=d.before,
+        note=f"Reverted {d.id}.",
+        reverts=d.id,
+    )
+    return Outcome(refresh(session, did), did)
+
+
+def _load(snapshot: str | None) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(snapshot) if snapshot else {}
+    return data
+
+
+def _remove_follow_ups(session: ProjectSession, d: Decision) -> ProjectSession:
+    ids = set(_load(d.after).get("follow_ups", []))
+    qs = []
+    for q in session.questions:
+        if q.id in ids and q.state is not QS.REMOVED:
+            q = _log(
+                _rebuild(q, state=QS.REMOVED, hidden_reason=None),
+                _event("remove", SourceType.USER_EDIT, note=f"Its answer ({d.id}) was reverted."),
+            )
+        qs.append(q)
+    return session.model_copy(update={"questions": qs})
+
+
+# --- refresh: everything derived from the decisions -----------------------------
+
+
+def refresh(session: ProjectSession, decision_id: str | None = None) -> ProjectSession:
+    """Re-derive hidden questions, answer-confirmed items, conflicts, ranking and the lock,
+    then re-validate the whole session. Raises InvalidChange instead of storing a broken state."""
+    questions = sync_hidden(session.questions)
+    requirements = sync_links(session.requirements, questions)
+    session = session.model_copy(update={"questions": questions, "requirements": requirements})
+    session = apply_answers(session)
+    session = sync_conflicts(session, decision_id)
+    questions = e04.rank(e04.with_dependents(session.questions, e08.dependents))
+    session = session.model_copy(
+        update={"questions": questions, "lock": e09.build_lock(session.requirements)}
+    )
+    try:
+        return ProjectSession.model_validate(session.model_dump())
+    except ValidationError as exc:
+        raise InvalidChange(f"Refused: {_first_error(exc)}") from exc
+
+
+def sync_hidden(questions: Sequence[Question]) -> list[Question]:
+    """Hide questions an answer made irrelevant (with the reason); un-hide them when it changes."""
+    current = list(questions)
+    for _ in range(5):  # settles in one or two passes; the bound guards against cycles
+        decided: dict[str, Question] = {}
+        for q in current:
+            if _real_answer(q) and q.decision_key and q.answer and not q.answer.custom:
+                for key in e08.irrelevant_after(q.decision_key, q.answer.value):
+                    decided.setdefault(key, q)
+        updated = [_hide_or_show(q, decided) for q in current]
+        if [_snap(q, Q_FIELDS) for q in updated] == [_snap(q, Q_FIELDS) for q in current]:
+            return updated
+        current = updated
+    return current
+
+
+def _hide_or_show(q: Question, decided: dict[str, Question]) -> Question:
+    source = decided.get(q.decision_key or "")
+    if source is not None and q.state in (QS.OPEN, QS.DEFERRED, QS.ANSWERED):
+        reason = (
+            f'Not needed: {source.id} "{source.text}" was answered '
+            f'"{answer_label(source.answer)}".'
+        )
+        return _log(
+            _rebuild(q, state=QS.HIDDEN, hidden_reason=reason),
+            _event("hidden", SourceType.CLIENT_ANSWER, actor=Actor.SYSTEM, note=reason),
+        )
+    if source is None and q.state is QS.HIDDEN:
+        if q.answer is None:
+            state = QS.OPEN
+        else:
+            state = QS.DEFERRED if q.answer.not_decided else QS.ANSWERED
+        return _log(
+            _rebuild(q, state=state, hidden_reason=None),
+            _event(
+                "shown",
+                SourceType.CLIENT_ANSWER,
+                actor=Actor.SYSTEM,
+                note="The answer that hid it changed.",
+            ),
+        )
+    return q
+
+
+def sync_links(
+    requirements: Sequence[RequirementRecord], questions: Sequence[Question]
+) -> list[RequirementRecord]:
+    """Make each item's linked_questions match the questions that link to it."""
+    out = []
+    for r in requirements:
+        wanted = [q.id for q in questions if r.id in q.linked_requirements]
+        kept = [i for i in r.linked_questions if i in wanted]
+        links = kept + [i for i in wanted if i not in kept]
+        out.append(
+            r if links == r.linked_questions else r.model_copy(update={"linked_questions": links})
+        )
+    return out
+
+
+def _pre_answer(r: RequirementRecord) -> dict[str, Any] | None:
+    for event in reversed(r.history):
+        if event.action == EV_CONFIRMED_BY_ANSWER and event.note:
+            return _load(event.note)
+    return None
+
+
+def answer_text(base: str | None, answered: Sequence[Question]) -> str:
+    lines = "; ".join(f"{q.text.strip()} {answer_label(q.answer)}" for q in answered)
+    if base:
+        return f"{base.strip().rstrip('.')}. Client answer: {lines}"
+    return f"Client answer: {lines}"
+
+
+def apply_answers(session: ProjectSession) -> ProjectSession:
+    by_id = {q.id: q for q in session.questions}
+    out = []
+    for r in session.requirements:
+        if r.review_state is not ReviewState.REJECTED:
+            r = _apply_to(r, by_id)
+        out.append(r)
+    return session.model_copy(update={"requirements": out})
+
+
+def _apply_to(r: RequirementRecord, by_id: dict[str, Question]) -> RequirementRecord:
+    live = [
+        by_id[i]
+        for i in r.linked_questions
+        if i in by_id and by_id[i].state not in (QS.HIDDEN, QS.REMOVED)
+    ]
+    answered = [q for q in live if _real_answer(q)]
+    by_answer = r.status is Status.CONFIRMED and r.source_type is SourceType.CLIENT_ANSWER
+    pre = _pre_answer(r) if by_answer else None
+
+    if live and len(answered) == len(live):
+        if by_answer:
+            base = pre["text"] if pre and r.quote else None
+            text = answer_text(base, answered)
+            if text == r.text:
+                return r
+            return _log(
+                _rebuild(r, text=text),
+                _event(
+                    "answer_updated",
+                    SourceType.CLIENT_ANSWER,
+                    actor=Actor.SYSTEM,
+                    field="text",
+                    before=r.text,
+                    after=text,
+                ),
+            )
+        snapshot = _snap(r, PRE_ANSWER_FIELDS)
+        flags = [f for f in r.flags if f not in (Flag.VAGUE, Flag.CONFLICT)]
+        review = ReviewState.REVIEW_NEEDED if Flag.IMPACT_REVIEW in flags else ReviewState.APPROVED
+        text = answer_text(r.text if r.quote else None, answered)
+        return _log(
+            _rebuild(
+                r,
+                status=Status.CONFIRMED,
+                source_type=SourceType.CLIENT_ANSWER,
+                text=text,
+                open_detail=None,
+                review_state=review,
+                flags=flags,
+            ),
+            _event(
+                EV_CONFIRMED_BY_ANSWER,
+                SourceType.CLIENT_ANSWER,
+                actor=Actor.SYSTEM,
+                field="status",
+                before=r.status.value,
+                after=Status.CONFIRMED.value,
+                note=snapshot,
+            ),
+        )
+
+    if by_answer:  # its answer was withdrawn, reverted or made irrelevant: back to open
+        restore = pre or {
+            "text": r.text,
+            "status": Status.UNCLEAR if r.quote else Status.MISSING,
+            "source_type": SourceType.CLIENT_QUOTE if r.quote else SourceType.AI_SUGGESTION,
+            "open_detail": None,
+            "review_state": ReviewState.PENDING,
+            "flags": [],
+        }
+        restore = dict(restore)
+        if Flag.IMPACT_REVIEW in r.flags and Flag.IMPACT_REVIEW not in restore["flags"]:
+            restore["flags"] = [*restore["flags"], Flag.IMPACT_REVIEW]
+        return _log(
+            _rebuild(r, **restore),
+            _event(
+                "unconfirmed",
+                SourceType.CLIENT_ANSWER,
+                actor=Actor.SYSTEM,
+                field="status",
+                before=r.status.value,
+                after=str(restore["status"]),
+                note="Its question no longer has a client answer.",
+            ),
+        )
+    return r
+
+
+def sync_conflicts(session: ProjectSession, decision_id: str | None) -> ProjectSession:
+    """A conflict is settled when fewer than two of its items are still live (others rejected),
+    or when every live item has been Confirmed by a client answer. It reopens if that changes."""
+    reqs = {r.id: r for r in session.requirements}
+    conflicts = []
+    for c in session.conflicts:
+        live = [
+            reqs[i]
+            for i in c.item_ids
+            if i in reqs and reqs[i].review_state is not ReviewState.REJECTED
+        ]
+        settled = len(live) < 2 or all(
+            r.status is Status.CONFIRMED and r.source_type is SourceType.CLIENT_ANSWER for r in live
+        )
+        if settled != c.resolved:
+            c = c.model_copy(
+                update={
+                    "resolved": settled,
+                    "resolution_decision_id": decision_id if settled else None,
+                }
+            )
+        conflicts.append(c)
+
+    in_open = {i for c in conflicts if not c.resolved for i in c.item_ids}
+    requirements = []
+    for r in session.requirements:
+        has = Flag.CONFLICT in r.flags
+        if r.id in in_open and not has:
+            r = r.model_copy(update={"flags": [*r.flags, Flag.CONFLICT]})
+        elif r.id not in in_open and has:
+            r = r.model_copy(update={"flags": [f for f in r.flags if f != Flag.CONFLICT]})
+        requirements.append(r)
+    return session.model_copy(update={"conflicts": conflicts, "requirements": requirements})

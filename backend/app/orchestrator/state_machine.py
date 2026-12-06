@@ -27,6 +27,7 @@ from app.models.requirement import CandidateRequirement
 from app.models.session import ProjectSession
 
 S = OrchestratorState
+_NO_LLM = LLMChain([])  # review steps never call the LLM
 HIGH_PRIORITY = 27.0  # e.g. I=3, R=3, E=1, D=3: questions at or above this block LOCK
 
 
@@ -218,6 +219,19 @@ def run_until_review(session: ProjectSession, ctx: RunContext) -> ProjectSession
         if step is not None:
             session = step(session, ctx)
     # Re-validate every invariant (evidence contract) on the final state.
+    return ProjectSession.model_validate(session.model_dump())
+
+
+def after_human_change(session: ProjectSession) -> ProjectSession:
+    """HUMAN_REVIEW -> VALIDATE -> HUMAN_REVIEW, or on to LOCK -> EXPORT when nothing blocks.
+
+    E07 has already re-validated and re-derived the session (its `refresh` is the VALIDATE step
+    for human changes: no LLM is called). Any later change re-opens review from EXPORT.
+    """
+    session = session.model_copy(update={"state": S.HUMAN_REVIEW})
+    if next_state(session) is S.LOCK:
+        session = _lock(session.model_copy(update={"state": S.LOCK}), RunContext(chain=_NO_LLM))
+        session = session.model_copy(update={"state": next_state(session)})
     return ProjectSession.model_validate(session.model_dump())
 
 

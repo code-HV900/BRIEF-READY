@@ -7,10 +7,11 @@ BriefReady turns one vague project request into an evidence-backed, editable bri
 
 ## Status
 
-**Phase 3: backend core pipeline.** `POST /api/analyze` runs extraction, evidence validation,
+**Phase 4: backend core pipeline and review loop.** `POST /api/analyze` runs extraction, evidence validation,
 dependency-aware question ranking, the Semantic Lock and the Markdown brief (`GET /api/sessions/{id}/brief`).
-**Not built yet:** the review loop (approve, reject, edit, answer: Phase 4), the frontend (Phase 5) and the three
-improvements (Phase 7). See `docs/decisions.md` for details and known limitations.
+The review API supports approve, reject, edit, defer, answer (or "Not decided yet"), adding, editing and removing
+questions, and reverting any decision. Every change re-validates the evidence, re-ranks the questions and
+refreshes the lock. **Not built yet:** the frontend (Phase 5) and the three improvements (Phase 7). See `docs/decisions.md` for details and known limitations.
 
 ## Setup (backend)
 

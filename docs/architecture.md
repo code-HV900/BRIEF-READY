@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: E01, E02, E03, E04, E08, E09, E10 and E11 are built (Phase 3). E05, E06 and E07 are planned. Keep this file in sync with the code.
+> Status: E01, E02, E03, E04, E07, E08, E09, E10 and E11 are built (Phase 4). E05 and E06 are planned. Keep this file in sync with the code.
 
 ## Flow (E11 orchestrator state machine)
 
@@ -12,6 +12,24 @@ INPUT → EXTRACT → VALIDATE → REGISTER → CLARIFY → HUMAN_REVIEW ─┐
 ```
 
 The next step is always chosen deterministically from session state. The LLM is called only inside a step.
+
+**Review loop (Phase 4):** every human action (approve / reject / edit / defer / answer / question changes /
+revert) goes through E07. E07 records a Decision, then `refresh` re-derives hidden questions (E08),
+answer-confirmed items, conflicts, ranking (E04) and the lock (E09), and re-validates the session (the
+E02 invariants). `after_human_change` then returns to HUMAN_REVIEW, or moves to LOCK → EXPORT when nothing
+blocks. No LLM call happens in the review loop.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/sessions/{id}/decisions` | approve / reject / edit / defer a requirement |
+| POST | `/api/sessions/{id}/decisions/{dec}/revert` | undo one decision (history kept) |
+| GET | `/api/sessions/{id}/questions` | ranked queue (top 5), all questions, blockers |
+| POST | `/api/sessions/{id}/questions/{qid}/answer` | answer or "Not decided yet" |
+| POST | `/api/sessions/{id}/questions` | add / edit / remove / defer a question |
+
+Every change returns `{session, decision_id, blockers, queue}`. Refusals return 404 (unknown item), 409 (not
+allowed in the current state) or 422 (bad input, or the change would break the evidence contract), and
+nothing is stored.
 
 ## Components
 

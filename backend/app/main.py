@@ -1,6 +1,6 @@
 """FastAPI entry point.
 
-Phase 3: analyze, session and brief routes. Review/question routes come in Phase 4.
+Phase 4: analyze, session, review (decisions), questions and brief routes.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import routes_analyze, routes_export
+from app.api import routes_analyze, routes_export, routes_questions, routes_review
 from app.config import settings
 from app.llm.base import LLMChain, default_chain
 
@@ -24,6 +24,8 @@ app.add_middleware(
 )
 
 app.include_router(routes_analyze.router)
+app.include_router(routes_review.router)
+app.include_router(routes_questions.router)
 app.include_router(routes_export.router)
 
 

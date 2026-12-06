@@ -16,6 +16,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from app.engines.e01_extraction import load_areas
 from app.engines.e04_ranking import rank
+from app.engines.e07_decisions import answer_label
 from app.engines.e09_semantic_lock import build_lock
 from app.models.enums import Category, QuestionState, ReviewState, SourceType, Status
 from app.models.requirement import RequirementRecord
@@ -88,7 +89,8 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
     fields = {}
     for key in SUMMARY_AREAS:
         texts = [r.text.strip().rstrip(".") for r in confirmed if r.decision_area == key]
-        fields[areas.get(key, key)] = "; ".join(texts) if texts else TBC
+        unique = list(dict.fromkeys(texts))  # items settled by one answer read the same
+        fields[areas.get(key, key)] = "; ".join(unique) if unique else TBC
 
     open_points = [
         r
@@ -137,11 +139,7 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
         "decisions": [
             {
                 "question": q.text,
-                "answer": (
-                    "Not decided yet"
-                    if q.answer and q.answer.not_decided
-                    else str(q.answer.value if q.answer else "")
-                ),
+                "answer": answer_label(q.answer),
             }
             for q in answered
         ],
