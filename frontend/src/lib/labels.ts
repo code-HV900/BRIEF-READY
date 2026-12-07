@@ -29,11 +29,13 @@ export const SOURCE_LABEL: Record<SourceType, string> = {
   ai_suggestion: "AI suggestion",
 };
 
+// Your sign-off, kept apart from the status (what the request says): an item can be
+// Confirmed by the request and still not be signed off by you.
 export const REVIEW_LABEL: Record<ReviewState, string> = {
-  pending: "Pending",
+  pending: "Not signed off yet",
   approved: "Approved",
   rejected: "Rejected",
-  deferred: "Deferred",
+  deferred: "Decide later",
   review_needed: "Needs review",
 };
 

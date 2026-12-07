@@ -69,6 +69,7 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
   const openQuestions = session.questions.filter(
     (q) => q.state === "open" || q.state === "deferred",
   ).length;
+  const openConflicts = session.conflicts.filter((c) => !c.resolved).length;
   const edited = brief !== null && text !== brief.markdown;
 
   const copy = async () => {
@@ -106,13 +107,13 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="space-y-4 p-5 sm:p-6">
-          {(approvable.length > 0 || openQuestions > 0) && (
+          {(approvable.length > 0 || openQuestions > 0 || openConflicts > 0) && (
             <div className="space-y-2 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200">
               {approvable.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p>
-                    <strong>{approvable.length} items</strong> are clear in the request but not
-                    approved yet, so they are not in “Must implement”.
+                    <strong>{approvable.length} items</strong> are confirmed by the request but not
+                    signed off by you yet, so they are not in “Must implement”.
                   </p>
                   <Button
                     size="sm"
@@ -123,6 +124,16 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
                     ✓ Approve all {approvable.length}
                   </Button>
                 </div>
+              )}
+              {openConflicts > 0 && (
+                <p>
+                  <strong>
+                    {openConflicts} {openConflicts === 1 ? "conflict needs" : "conflicts need"}
+                  </strong>{" "}
+                  a decision: an answer and the request disagree. Both are kept in the brief under
+                  “Conflicts to resolve”. Settle {openConflicts === 1 ? "it" : "them"} under{" "}
+                  <strong>Needs attention</strong> on the main page.
+                </p>
               )}
               {openQuestions > 0 && (
                 <p>

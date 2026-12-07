@@ -149,8 +149,18 @@ function Item({
             >
               {r.id}
             </button>
-            {r.review_state !== "pending" && (
-              <Chip tone={approved ? "emerald" : rejected ? "rose" : "amber"}>
+            {(r.review_state !== "pending" || r.status === "confirmed") && (
+              <Chip
+                tone={
+                  approved
+                    ? "emerald"
+                    : rejected
+                      ? "rose"
+                      : r.review_state === "pending"
+                        ? "slate"
+                        : "amber"
+                }
+              >
                 {approved ? "✓ " : ""}
                 {REVIEW_LABEL[r.review_state]}
               </Chip>

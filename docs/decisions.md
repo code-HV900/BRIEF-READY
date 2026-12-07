@@ -421,3 +421,38 @@ Format: date · decision · reason · approved by
   - Fixed while testing: the Markdown preview merged a numbered list into a following bullet list.
 - **Checks:** `./scripts/check.sh` passes: backend 335 tests, frontend 37 unit tests, 5 Playwright tests including
   the axe WCAG 2.1 AA scan of every screen and the brief dialog.
+
+### 2026-12-07 · Fixes from a review of a generated brief (online clothing store)
+- **Asked for by:** V Harshith, passing on a review of an exported brief. The five points were: contradictory design
+  wording treated as the same, Scope Missing with zero questions, a thin deliverables checklist, status and approval
+  mixed up, and poor presentation (raw questions in the summary, typos, repetition).
+- **Changes:**
+  1. **Opposite wording is a conflict.** New `knowledge/opposite_terms.yaml` (modern ↔ classic, professional ↔
+     playful, …; one-letter typos tolerated, negation ignored). An answer that uses the opposite of the item's own
+     wording opens a conflict. Both wordings stay in the item, and conflicted items are kept out of "Must implement"
+     and the brief's checklist until a person resolves or dismisses the conflict (rules 4–6). The brief gets a
+     "Conflicts to resolve" section.
+  2. **Every open item gets a question.** After the LLM step, a Missing item with no question joins an open question
+     from the same area, or gets a template question; Unclear items get one too. The brief also lists open items that
+     no live question covers (for example after a question was removed), so "no remaining questions" can no longer hide
+     an open point.
+  3. **Project types.** New `knowledge/project_types.yaml`. A request that mentions an online store gets standard
+     questions (products, sizes/colours, cart, payment, delivery, returns, order handling, stock, order emails) unless a
+     question already covers the topic. For an online store, the payment suggestion is "Online", not the generic
+     "In person". Answered parts go into the deliverables checklist as client answers. Unanswered parts are listed
+     separately as "Usually part of an online store: not confirmed yet". Parts the client said no to go under "Not
+     included". None of this is treated as agreed without an answer (rules 4 and 5).
+  4. **Status and sign-off are separate.** The brief has one Requirements table with an "In the request" column
+     (stated / settled by a client answer / unclear / missing) and a "Sign-off" column (approved / not signed off yet /
+     …). "Awaiting approval" wording is gone; the UI chip says "Not signed off yet".
+  5. **Presentation.** Answered items read as answers ("Budget & resources: Under $2,000."), not "question + answer".
+     The summary shows what was agreed, keeping the request's wording beside an answer. Each requirement appears once:
+     the separate Confirmed/Unclear lists and the Evidence table were merged into the Requirements table, and the lock's
+     "Must not decide" list groups IDs by reason. Answers are tidied for display (spaces, capital letter); their
+     words are not changed, because they are evidence. Answer boxes use browser spell-check.
+- **Also fixed:** yes/no questions that can't be answered yes or no ("Who will…?") become text questions, or use the
+  map's yes/no wording. Suggested dates in the past are dropped (the model suggested 2024-06-01).
+- **Not changed:** spelling correction of client answers (it would alter evidence), and no LLM rephrasing in the brief.
+- **Checks:** `./scripts/check.sh` passes (backend 356 tests, including 21 new ones in
+  `tests/unit/test_review_feedback.py`; frontend 37 unit tests; 5 Playwright tests with the axe scan). A live run on a
+  synthetic clothing-store request reproduced the problems before the fix and showed them fixed after.

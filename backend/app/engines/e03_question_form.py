@@ -13,11 +13,23 @@ If the LLM step fails, deterministic fallback questions come from decision_areas
 Each question can carry a plain "why this matters" (explanation) and a beginner-friendly
 suggested answer. Code checks the suggestion fits the question (an offered option, yes/no, a
 number...) and drops it otherwise. It stays a suggestion until a person picks it (rule 4).
+
+Two deterministic safety nets run after the LLM step:
+- coverage: every Unclear or Missing item gets at least one question, so an open item can never
+  sit in the brief with "no remaining questions";
+- project types (knowledge/project_types.yaml): a request for, say, an online store also gets
+  that type's standard questions (cart, delivery, returns...) unless one already covers them.
 """
 
 import json
+import re
 from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
 
+import yaml
 from pydantic import ValidationError
 
 from app.engines.e01_extraction import find_vague_terms, load_areas, normalise_area
@@ -43,6 +55,18 @@ from app.models.requirement import RequirementRecord
 
 QUESTIONS_PROMPT = ("questions", "v3")
 MAX_QUESTIONS = 12
+TYPES_PATH = Path(__file__).resolve().parent.parent / "knowledge" / "project_types.yaml"
+TYPE_AREA = "functions_and_content"
+# A yes/no question must be answerable with yes or no: "Should...", "Do...", "Will..."
+_YES_NO_START = re.compile(
+    r"^\s*(do|does|did|is|are|was|were|will|would|should|shall|can|could|may|must|"
+    r"have|has|had)\b",
+    re.IGNORECASE,
+)
+
+
+def is_yes_no_text(text: str) -> bool:
+    return bool(_YES_NO_START.match(text))
 
 
 def value_label(value: str) -> str:
@@ -161,7 +185,15 @@ def build_questions(
         elif qtype is not QuestionType.MULTIPLE_CHOICE:
             options = []
         options = list(dict.fromkeys(options))
+        if qtype is QuestionType.YES_NO and not is_yes_no_text(text):
+            mapped = decision_question(key) if key else None
+            if mapped and is_yes_no_text(mapped):
+                text = mapped  # "Who will update...?" can't be answered yes/no: use the map's
+            else:
+                qtype = QuestionType.TEXT
         suggested = normalise_suggestion(qtype, options, cand.suggested_answer)
+        if qtype is QuestionType.DATE and suggested and suggested < date.today().isoformat():
+            suggested = None  # the model's idea of "today" can be years out: never suggest the past
         if suggested is None:
             suggested = _map_suggestion(key, qtype, options)
         explanation = clean_explanation(cand.explanation) or (decision_why(key) if key else None)
@@ -299,4 +331,198 @@ def link_questions(
     for r in records:
         extra = [q for q in links.get(r.id, []) if q not in r.linked_questions]
         out.append(r.model_copy(update={"linked_questions": [*r.linked_questions, *extra]}))
+    return out
+
+
+# --- coverage: every open item gets a question ---------------------------------------------
+
+
+def cover_open_items(
+    records: Iterable[RequirementRecord],
+    questions: list[Question],
+    existing_ids: Iterable[str] = (),
+) -> list[Question]:
+    """Make sure every Unclear or Missing item has at least one question.
+
+    A Missing item with no question joins an open question from the same decision area, if there
+    is one (answering it settles both). Otherwise it gets a template question, as do Unclear items.
+    """
+    out = list(questions)
+    ids = [*existing_ids, *(q.id for q in out)]
+    linked = {rid for q in out for rid in q.linked_requirements}
+    uncovered: list[RequirementRecord] = []
+    for r in open_items(records):
+        if r.id in linked:
+            continue
+        same_area = next(
+            (
+                i
+                for i, q in enumerate(out)
+                if r.status is Status.MISSING
+                and q.decision_area == r.decision_area
+                and q.linked_requirements
+            ),
+            None,
+        )
+        if same_area is not None:
+            q = out[same_area]
+            out[same_area] = q.model_copy(
+                update={"linked_requirements": [*q.linked_requirements, r.id]}
+            )
+            linked.add(r.id)
+            continue
+        uncovered.append(r)
+    for r in uncovered:
+        extra = fallback_questions([r], ids)
+        if not extra:  # e.g. an area the knowledge base doesn't know: ask in plain words
+            qid = next_id("Q", ids)
+            extra = [
+                Question(
+                    id=qid,
+                    text=f"Can you confirm or correct this: {r.text.rstrip('.')}?",
+                    type=QuestionType.TEXT,
+                    linked_requirements=[r.id],
+                    decision_area=r.decision_area,
+                    source_type=SourceType.AI_SUGGESTION,
+                )
+            ]
+        ids.extend(q.id for q in extra)
+        out.extend(extra)
+    return out
+
+
+# --- project types (knowledge/project_types.yaml) -------------------------------------------
+
+
+@dataclass(frozen=True)
+class TypePart:
+    key: str
+    checklist: str
+    covers: tuple[str, ...]
+    question: str
+    type: QuestionType
+    options: tuple[str, ...]
+    why: str | None
+    suggested: str | None
+    no_means_excluded: bool
+
+
+@dataclass(frozen=True)
+class ProjectType:
+    key: str
+    label: str
+    triggers: tuple[str, ...]
+    suggest: dict[str, tuple[str, str | None]]  # decision key -> (value, why)
+    parts: tuple[TypePart, ...]
+
+
+@lru_cache(maxsize=1)
+def load_project_types(path: Path = TYPES_PATH) -> tuple[ProjectType, ...]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    out = []
+    for key, body in raw.items():
+        parts = tuple(
+            TypePart(
+                key=str(p["key"]),
+                checklist=str(p["checklist"]),
+                covers=tuple(str(c).lower() for c in p.get("covers", [])),
+                question=str(p["question"]),
+                type=QuestionType(p["type"]),
+                options=tuple(str(o) for o in p.get("options", [])),
+                why=p.get("why"),
+                suggested=None if p.get("suggested") is None else str(p["suggested"]),
+                no_means_excluded=bool(p.get("no_means_excluded", False)),
+            )
+            for p in body.get("parts", [])
+        )
+        suggest = {
+            str(k): (str(v["value"]), v.get("why")) for k, v in (body.get("suggest") or {}).items()
+        }
+        out.append(
+            ProjectType(
+                key=str(key),
+                label=str(body.get("label", key)),
+                triggers=tuple(str(t).lower() for t in body.get("triggers", [])),
+                suggest=suggest,
+                parts=parts,
+            )
+        )
+    return tuple(out)
+
+
+def _has_phrase(text: str, phrase: str) -> bool:
+    return re.search(rf"(?<![\w-]){re.escape(phrase)}(?![\w-])", text) is not None
+
+
+def detect_project_types(original: str) -> list[ProjectType]:
+    """Project types whose trigger phrases appear in the request (whole words, any case)."""
+    lowered = " ".join(original.lower().split())
+    return [t for t in load_project_types() if any(_has_phrase(lowered, p) for p in t.triggers)]
+
+
+def part_of(q: Question, types: Iterable[ProjectType]) -> TypePart | None:
+    for t in types:
+        for p in t.parts:
+            if q.decision_key == p.key:
+                return p
+    return None
+
+
+def type_questions(
+    original: str, questions: Iterable[Question], existing_ids: Iterable[str] = ()
+) -> list[Question]:
+    """The standard questions for the request's project type(s) that no question covers yet."""
+    questions = list(questions)
+    ids = list(existing_ids)
+    asked_keys = {q.decision_key for q in questions if q.decision_key}
+    asked_text = [q.text.lower() for q in questions]
+    out: list[Question] = []
+    for t in detect_project_types(original):
+        for p in t.parts:
+            if p.key in asked_keys or any(
+                _has_phrase(text, word) for text in asked_text for word in p.covers
+            ):
+                continue
+            options = list(p.options) if p.type is QuestionType.MULTIPLE_CHOICE else []
+            qid = next_id("Q", ids)
+            ids.append(qid)
+            asked_keys.add(p.key)
+            out.append(
+                Question(
+                    id=qid,
+                    text=p.question,
+                    type=p.type,
+                    options=options,
+                    linked_requirements=[],
+                    decision_area=TYPE_AREA,
+                    decision_key=p.key,
+                    explanation=clean_explanation(p.why),
+                    suggested_answer=normalise_suggestion(p.type, options, p.suggested),
+                    source_type=SourceType.AI_SUGGESTION,
+                    impact=4,
+                    risk=3,
+                    effort=1,
+                )
+            )
+    return out
+
+
+def apply_type_suggestions(original: str, questions: Iterable[Question]) -> list[Question]:
+    """Swap generic beginner suggestions for ones that fit the project type, e.g. an online
+    store is paid online, not in person. Still only suggestions (rule 4)."""
+    overrides: dict[str, tuple[str, str | None]] = {}
+    for t in detect_project_types(original):
+        overrides.update(t.suggest)
+    out = []
+    for q in questions:
+        if q.decision_key in overrides and q.answer is None:
+            value, why = overrides[q.decision_key]
+            suggested = normalise_suggestion(q.type, q.options, value_label(value))
+            update: dict[str, object] = {}
+            if suggested is not None:
+                update["suggested_answer"] = suggested
+            if why:
+                update["explanation"] = clean_explanation(why)
+            q = q.model_copy(update=update) if update else q
+        out.append(q)
     return out

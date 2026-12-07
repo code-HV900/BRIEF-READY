@@ -20,7 +20,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.998981Z",
+            "timestamp": "2026-12-07T14:40:43.432453Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -46,7 +46,7 @@
         "linked_questions": ["Q-004"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999040Z",
+            "timestamp": "2026-12-07T14:40:43.432786Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -72,7 +72,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999071Z",
+            "timestamp": "2026-12-07T14:40:43.432822Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -98,7 +98,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999102Z",
+            "timestamp": "2026-12-07T14:40:43.432854Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -124,7 +124,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999126Z",
+            "timestamp": "2026-12-07T14:40:43.432880Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -150,7 +150,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999156Z",
+            "timestamp": "2026-12-07T14:40:43.432915Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -176,7 +176,7 @@
         "linked_questions": ["Q-003"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999185Z",
+            "timestamp": "2026-12-07T14:40:43.432946Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -202,7 +202,7 @@
         "linked_questions": ["Q-001"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999214Z",
+            "timestamp": "2026-12-07T14:40:43.432978Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -228,7 +228,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999248Z",
+            "timestamp": "2026-12-07T14:40:43.433014Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -254,7 +254,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999291Z",
+            "timestamp": "2026-12-07T14:40:43.433058Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -280,7 +280,7 @@
         "linked_questions": ["Q-001"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999333Z",
+            "timestamp": "2026-12-07T14:40:43.433102Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -306,7 +306,7 @@
         "linked_questions": ["Q-010", "Q-002"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:33.999340Z",
+            "timestamp": "2026-12-07T14:40:43.433108Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -332,7 +332,7 @@
         "linked_questions": ["Q-005"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:34.004676Z",
+            "timestamp": "2026-12-07T14:40:43.437781Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -358,7 +358,7 @@
         "linked_questions": ["Q-006"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:34.004691Z",
+            "timestamp": "2026-12-07T14:40:43.437793Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -384,7 +384,7 @@
         "linked_questions": ["Q-007"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:34.004855Z",
+            "timestamp": "2026-12-07T14:40:43.437954Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -410,7 +410,7 @@
         "linked_questions": ["Q-006"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:34.004861Z",
+            "timestamp": "2026-12-07T14:40:43.437960Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -436,7 +436,7 @@
         "linked_questions": ["Q-008"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:34.004867Z",
+            "timestamp": "2026-12-07T14:40:43.437965Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -462,7 +462,7 @@
         "linked_questions": ["Q-009"],
         "history": [
           {
-            "timestamp": "2026-12-07T10:43:34.004872Z",
+            "timestamp": "2026-12-07T14:40:43.437970Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -716,7 +716,7 @@
           "item_id": "REQ-001",
           "text": "The client is a small family bakery.",
           "category": "must_not_decide_without_approval",
-          "reason": "Confirmed by the request, awaiting approval."
+          "reason": "Stated in the request, not signed off yet."
         },
         {
           "item_id": "REQ-002",
@@ -728,25 +728,25 @@
           "item_id": "REQ-003",
           "text": "Customers can see our cakes on the website.",
           "category": "must_not_decide_without_approval",
-          "reason": "Confirmed by the request, awaiting approval."
+          "reason": "Stated in the request, not signed off yet."
         },
         {
           "item_id": "REQ-004",
           "text": "Customers can place orders online.",
           "category": "must_not_decide_without_approval",
-          "reason": "Confirmed by the request, awaiting approval."
+          "reason": "Stated in the request, not signed off yet."
         },
         {
           "item_id": "REQ-005",
           "text": "The website should have a menu page.",
           "category": "must_not_decide_without_approval",
-          "reason": "Confirmed by the request, awaiting approval."
+          "reason": "Stated in the request, not signed off yet."
         },
         {
           "item_id": "REQ-006",
           "text": "The website should have an about page with our story.",
           "category": "must_not_decide_without_approval",
-          "reason": "Confirmed by the request, awaiting approval."
+          "reason": "Stated in the request, not signed off yet."
         },
         {
           "item_id": "REQ-007",
@@ -758,25 +758,25 @@
           "item_id": "REQ-008",
           "text": "The project should be done ideally by March 3.",
           "category": "must_not_decide_without_approval",
-          "reason": "Unclear: Confirm if March 3 is a strict deadline or just a target. Vague wording: 'ideally'. Hedged or non-committal wording, so this is not a firm requirement. Conflicts with another date in the request."
+          "reason": "Conflict: the request and an answer (or two parts of the request) disagree."
         },
         {
           "item_id": "REQ-009",
           "text": "The nephew will send the photos.",
           "category": "must_not_decide_without_approval",
-          "reason": "Confirmed by the request, awaiting approval."
+          "reason": "Stated in the request, not signed off yet."
         },
         {
           "item_id": "REQ-010",
           "text": "Customers should be able to pay when they order.",
           "category": "must_not_decide_without_approval",
-          "reason": "Confirmed by the request, awaiting approval."
+          "reason": "Stated in the request, not signed off yet."
         },
         {
           "item_id": "REQ-011",
           "text": "The launch should be on March 10 at the latest.",
           "category": "must_not_decide_without_approval",
-          "reason": "Unclear: Conflicts with another date in the request."
+          "reason": "Conflict: the request and an answer (or two parts of the request) disagree."
         },
         {
           "item_id": "REQ-012",
@@ -822,7 +822,7 @@
         }
       ]
     },
-    "created_at": "2026-12-07T10:43:33.991114Z",
+    "created_at": "2026-12-07T14:40:43.423952Z",
     "prompt_versions": {
       "system": "system_v1",
       "extract": "extract_v1",
@@ -945,7 +945,7 @@
     }
   ],
   "blockers": [
-    "Confirmed items awaiting approval: REQ-001, REQ-003, REQ-004, REQ-005, REQ-006, REQ-009, REQ-010",
+    "Stated in the request, not signed off yet: REQ-001, REQ-003, REQ-004, REQ-005, REQ-006, REQ-009, REQ-010",
     "Unresolved conflicts: CNF-001",
     "High-priority questions unanswered: Q-010"
   ]

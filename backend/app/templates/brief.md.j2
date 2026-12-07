@@ -1,4 +1,5 @@
-{# Brief template (E10). Renders only validated registry data. Unresolved fields show "To be confirmed". #}
+{# Brief template (E10). Renders only validated registry data. Unresolved fields show "To be confirmed".
+   Each requirement appears once, in the Requirements table; other sections refer to it by ID. #}
 # Project brief (draft)
 
 {% if used_saved_responses %}
@@ -11,7 +12,7 @@
 {% endfor %}
 ## Summary
 
-| Field | Value |
+| Topic | What is agreed |
 |---|---|
 {% for label, value in fields.items() %}
 | {{ label | cell }} | {{ value | cell }} |
@@ -20,32 +21,31 @@
 ## Original request
 
 {{ original | blockquote }}
+{% if conflicts %}
 
-## Confirmed requirements
+## Conflicts to resolve
 
-{% for r in confirmed %}
-- **{{ r.id }}** {{ r.text }} (evidence: {{ r.evidence }}){% if r.review != "approved" %} *awaiting approval*{% endif %}
+Nothing below is decided until these are settled with the client.
 
-{% else %}
-- {{ tbc }}
+{% for c in conflicts %}
+- **{{ c.id }}:** {{ c.description }}
 {% endfor %}
-
-## Unclear and missing points
-
-{% for p in open_points %}
-- **{{ p.id }}** ({{ p.status }}) {{ p.text }}
-{% if p.detail %}
-  - Open: {{ p.detail }}
 {% endif %}
 
-{% else %}
-- None
+## Requirements
+
+"In the request" says where an item stands against the client's words. "Sign-off" says whether you have approved it. They are separate: an item can be stated in the request and still need your sign-off.
+
+| ID | Requirement | Evidence | In the request | Sign-off |
+|---|---|---|---|---|
+{% for r in requirements %}
+| {{ r.id }} | {{ r.text | cell }}{% if r.detail %} *Open: {{ r.detail | cell }}*{% endif %} | {{ r.evidence | cell }} | {{ r.stage }} | {{ r.sign_off }} |
 {% endfor %}
 
-## Approved decisions
+## Decisions made with the client
 
 {% for d in decisions %}
-- {{ d.question }} → **{{ d.answer }}**
+- {{ d.question }} → **{{ d.answer }}** ({{ d.id }})
 {% else %}
 - None yet
 {% endfor %}
@@ -68,7 +68,7 @@
 
 ## Phased plan
 
-1. **Clarify:** settle {{ remaining_questions | length }} open question(s) and the unclear and missing points above.
+1. **Clarify:** settle {{ remaining_questions | length + unasked | length }} open question(s){% if conflicts %} and {{ conflicts | length }} conflict(s){% endif %}.
 2. **Build:** implement the approved items in the checklist below.
 3. **Review and accept:** check the work against the acceptance criteria.
 
@@ -76,11 +76,31 @@ Timeline: {{ fields["Timeline"] }}
 
 ## Deliverables checklist
 
+Only items the client stated or agreed to, and that you approved.
+
 {% for item in checklist %}
 - [ ] {{ item }}
 {% else %}
 - [ ] {{ tbc }} (no deliverable is confirmed and approved yet)
 {% endfor %}
+{% if to_confirm %}
+
+### Usually part of {{ project_types | join(" / ") }}: not confirmed yet
+
+Typical parts of this kind of project. The request does not settle them and the client has not agreed to them, so confirm each one before building it.
+
+{% for p in to_confirm %}
+- {{ p.label }} ({{ p.where }})
+{% endfor %}
+{% endif %}
+{% if not_included %}
+
+### Not included (the client said no)
+
+{% for item in not_included %}
+- {{ item }}
+{% endfor %}
+{% endif %}
 
 ## Acceptance criteria
 
@@ -100,9 +120,13 @@ Timeline: {{ fields["Timeline"] }}
 {% if q.suggested_answer %}
    - Suggested for beginners: {{ q.suggested_answer }} (AI suggestion, not agreed)
 {% endif %}
-{% else %}
-- None
 {% endfor %}
+{% for u in unasked %}
+{{ remaining_questions | length + loop.index }}. {{ u.question }} **{{ tbc }}.** ({{ u.id }} is still {{ u.status }}.)
+{% endfor %}
+{% if not remaining_questions and not unasked %}
+- None
+{% endif %}
 
 ## Semantic Lock
 
@@ -120,17 +144,9 @@ Timeline: {{ fields["Timeline"] }}
 - Nothing yet
 {% endfor %}
 
-**Must not decide without approval**
-{% for e in lock.must_not_decide_without_approval %}
-- {{ e.item_id }}: {{ e.text }} ({{ e.reason }})
+**Must not decide without approval** (details in the Requirements table)
+{% for reason, ids in waiting.items() %}
+- {{ reason }}: {{ ids | join(", ") }}
 {% else %}
 - Nothing
-{% endfor %}
-
-## Evidence table
-
-| ID | Status | Requirement | Evidence | Review |
-|---|---|---|---|---|
-{% for r in evidence_table %}
-| {{ r.id }} | {{ r.status }} | {{ r.text | cell }} | {{ r.evidence | cell }} | {{ r.review }} |
 {% endfor %}

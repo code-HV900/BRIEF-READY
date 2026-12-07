@@ -156,6 +156,16 @@ export function HelpSection() {
               suggestion beside them, so nothing is assumed by mistake.
             </li>
             <li>
+              <strong>Confirmed is not the same as approved.</strong> Confirmed means the request
+              says it. <em>Not signed off yet</em> means you haven’t approved it. Only approved
+              items go into “Must implement”.
+            </li>
+            <li>
+              <strong>Conflicts are never settled for you.</strong> If an answer says the opposite
+              of the request (for example “classic” when the request says “modern”), both are kept
+              and the item waits until you choose, or press <em>Both can stand</em>.
+            </li>
+            <li>
               <strong>“Most important”</strong> marks the five questions that change the most: how
               much the answer changes the project, how risky a wrong guess is, how many other
               decisions depend on it, and how easy it is to answer.

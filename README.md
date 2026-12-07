@@ -164,10 +164,18 @@ Known gaps, so nobody assumes more than is built:
   the plan's *instant confirmation vs approval-based request*. We kept the real output instead of steering the prompt.
 - **Readings are also offered for Confirmed items that are still pending**, and some are not useful.
 - **Scenario cards are linked to items by trigger words**, which is too broad. The trigger words need tuning.
-- **Contradictions are found by keyword lists**, so paraphrases are missed.
+- **Contradictions are found by keyword lists**, so paraphrases are missed. Opposite style words ("modern" vs
+  "classic") come from a short hand-made list in `backend/app/knowledge/opposite_terms.yaml`, which tolerates one-letter
+  typos but not synonyms.
+- **Project types are a hand-made list.** Only online stores get extra standard questions so far
+  (`backend/app/knowledge/project_types.yaml`); other kinds of project rely on the AI's questions plus one question per
+  open item.
+- **Client answers are not spell-corrected.** They are evidence, so their words are kept. Answer boxes use the
+  browser's spell-check, and the brief can be edited before export.
 - **Two different dates are always flagged as a conflict**, even legitimate milestones (soft launch vs launch). Asking
   is the intended behaviour.
-- **Answers are type-checked but not sense-checked.** For example, a date can be in the past.
+- **Answers are type-checked but not sense-checked.** For example, a client can answer with a date in the past.
+  (Suggested dates in the past are dropped.)
 - **The copied Markdown brief keeps the request text unescaped**, so quotes stay exact. A Markdown viewer that renders
   raw HTML would render any HTML that was in the request.
 - **Accessibility:** every screen passes an automated WCAG 2.1 AA scan and works by keyboard. It has not been tested

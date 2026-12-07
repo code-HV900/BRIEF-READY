@@ -95,6 +95,9 @@ export function QuestionQueue({ onSelectItem }: { onSelectItem: (id: string) => 
     session.questions,
     session.requirements,
   );
+  const stillOpen = session.requirements.filter(
+    (r) => r.status !== "confirmed" && r.review_state !== "rejected",
+  ).length;
   const topIds = new Set(queue.map((q) => q.id));
 
   return (
@@ -102,6 +105,14 @@ export function QuestionQueue({ onSelectItem }: { onSelectItem: (id: string) => 
       {openCount === 0 ? (
         <Card className="p-6 text-center">
           <p className="text-lg font-bold">🎉 All questions are answered.</p>
+          {stillOpen > 0 && (
+            <p className="mt-1 text-sm font-medium text-amber-900">
+              {stillOpen} {stillOpen === 1 ? "item is" : "items are"} still unclear or missing. The
+              brief lists {stillOpen === 1 ? "it" : "them"} as “To be confirmed”. Add a question
+              below, or open <strong>Review all items</strong> to settle{" "}
+              {stillOpen === 1 ? "it" : "them"}.
+            </p>
+          )}
           <p className="mt-1 text-sm text-slate-600">
             Press <strong>Submit & get my brief</strong> below to see your brief.
           </p>

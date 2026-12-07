@@ -77,7 +77,7 @@ def blockers(session: ProjectSession) -> list[str]:
         if r.status is Status.CONFIRMED and r.review_state is ReviewState.PENDING
     ]
     if awaiting:
-        out.append(f"Confirmed items awaiting approval: {', '.join(awaiting)}")
+        out.append(f"Stated in the request, not signed off yet: {', '.join(awaiting)}")
     conflicts = [c.id for c in session.conflicts if not c.resolved]
     if conflicts:
         out.append(f"Unresolved conflicts: {', '.join(conflicts)}")
@@ -186,6 +186,13 @@ def _clarify(session: ProjectSession, ctx: RunContext) -> ProjectSession:
             notices.append(
                 "Questions were made from standard templates (the AI step was unavailable)."
             )
+        questions = e03.cover_open_items(records, questions, existing)
+    ids = [*existing, *(q.id for q in questions)]
+    questions = [
+        *questions,
+        *e03.type_questions(session.original_text, [*session.questions, *questions], ids),
+    ]
+    questions = e03.apply_type_suggestions(session.original_text, questions)
     questions = e04.rank(e04.with_dependents([*session.questions, *questions], e08.dependents))
     records = e03.link_questions(records, questions)
     return session.model_copy(

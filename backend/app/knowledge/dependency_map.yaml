@@ -72,7 +72,7 @@ client_edits_content:
   label: Client edits content themselves
   condition: "content_updates == client"
   affects: [cms_choice, client_training]
-  question: Who will update the site's content after launch?
+  question: Will you update the site's content yourself after launch?
   why: If you update it yourself, the site needs a simple editor and a short training session.
   signals: [update it ourselves, update the site ourselves, edit it ourselves, edit the content ourselves]
 

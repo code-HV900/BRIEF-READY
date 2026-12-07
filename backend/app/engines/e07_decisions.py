@@ -35,6 +35,7 @@ from app.engines.e01_extraction import (
     FALLBACK_AREA,
     FLAG_UNVERIFIED,
     find_vague_terms,
+    load_areas,
     normalise_area,
 )
 from app.engines.e02_evidence import locate_quote, next_id
@@ -165,6 +166,13 @@ class Outcome:
 # --- small helpers ---------------------------------------------------------------
 
 
+def tidy(text: str) -> str:
+    """Presentation only: one space between words, no trailing full stop, a capital first
+    letter. The words themselves are never changed: a client answer is evidence."""
+    out = " ".join(text.split()).rstrip(" .")
+    return out[:1].upper() + out[1:] if out else out
+
+
 def answer_label(answer: Answer | None) -> str:
     if answer is None:
         return ""
@@ -172,7 +180,7 @@ def answer_label(answer: Answer | None) -> str:
         return "Not decided yet"
     if isinstance(answer.value, bool):
         return "Yes" if answer.value else "No"
-    return str(answer.value)
+    return tidy(str(answer.value))
 
 
 def snap(model: BaseModel, fields: Sequence[str]) -> str:
@@ -443,7 +451,7 @@ def _coerce(q: Question, value: object, custom: bool) -> AnswerValue:
 
 def _plain(value: object) -> AnswerValue:
     if isinstance(value, str):
-        return value.strip()
+        return " ".join(value.split())
     if value is None or isinstance(value, bool | int | float):
         return value
     raise InvalidChange("An answer must be text, a number, or yes/no.")
@@ -942,11 +950,39 @@ def _pre_answer(r: RequirementRecord) -> dict[str, Any] | None:
     return None
 
 
-def answer_text(base: str | None, answered: Sequence[Question]) -> str:
-    lines = "; ".join(f"{q.text.strip()} {answer_label(q.answer)}" for q in answered)
+def answer_topic(q: Question) -> str | None:
+    """A short name for what a question settles, e.g. "Payment model" or "Timeline"."""
+    if q.decision_key:
+        label = e08.known_decisions().get(q.decision_key)
+        if label:
+            return label[:1].upper() + label[1:]
+    labels = {a.key: a.label for a in load_areas()}
+    return labels.get(q.decision_area or "")
+
+
+def answer_text(base: str | None, answered: Sequence[Question], area: str) -> str:
+    """The item's text once client answers settle it. Short and readable: the answers, not the
+    questions. An item quoted from the request keeps its own words first, so the request's
+    wording and the client's answer are both visible (never silently swapped).
+
+    "The website should look modern. Client answer: Elegant and classic."
+    "Scope: Sell products online (goal); 1 to 5 pages (number of pages)."
+    """
+    label = {a.key: a.label for a in load_areas()}.get(area, area.replace("_", " ").capitalize())
+    if len(answered) == 1 and answered[0].decision_key:
+        label = answer_topic(answered[0]) or label  # "Payment model: Online", not the area
+    parts = []
+    for q in answered:
+        value = answer_label(q.answer)
+        topic = answer_topic(q)
+        several = len(answered) > 1
+        parts.append(
+            f"{value} ({topic.lower()})" if several and topic and topic != label else value
+        )
+    joined = "; ".join(dict.fromkeys(parts))
     if base:
-        return f"{base.strip().rstrip('.')}. Client answer: {lines}"
-    return f"Client answer: {lines}"
+        return f"{base.strip().rstrip('.')}. Client answer: {joined}."
+    return f"{label}: {joined}."
 
 
 def apply_answers(session: ProjectSession) -> ProjectSession:
@@ -972,7 +1008,7 @@ def _apply_to(r: RequirementRecord, by_id: dict[str, Question]) -> RequirementRe
     if live and len(answered) == len(live):
         if by_answer:
             base = pre["text"] if pre and r.quote else None
-            text = answer_text(base, answered)
+            text = answer_text(base, answered, r.decision_area)
             if text == r.text:
                 return r
             return log_event(
@@ -989,7 +1025,7 @@ def _apply_to(r: RequirementRecord, by_id: dict[str, Question]) -> RequirementRe
         snapshot = snap(r, PRE_ANSWER_FIELDS)
         flags = [f for f in r.flags if f not in (Flag.VAGUE, Flag.CONFLICT)]
         review = ReviewState.REVIEW_NEEDED if Flag.IMPACT_REVIEW in flags else ReviewState.APPROVED
-        text = answer_text(r.text if r.quote else None, answered)
+        text = answer_text(r.text if r.quote else None, answered, r.decision_area)
         return log_event(
             rebuild(
                 r,
@@ -1050,17 +1086,34 @@ def _dismissals(session: ProjectSession) -> dict[str, str]:
 
 def answer_contradictions(session: ProjectSession) -> dict[tuple[str, str], str]:
     """(question id, item id) -> description, for every recorded answer that contradicts a live
-    item's quote (Improvement 3). Items the question itself is about are skipped: the answer is
-    their clarification, not a contradiction."""
+    item's quote (Improvement 3):
+    - the answer uses the opposite of the item's own wording ("modern" in the request, "classic"
+      in the answer). Checked for the items the question is about and items in the same area.
+      Both are kept; a person decides which one holds;
+    - the answer picks a different value of a decision the item's wording already settles
+      (e.g. "pay in person" vs an item that says "checkout"). Items the question is about are
+      skipped here: the answer is their clarification, not a contradiction."""
     out: dict[tuple[str, str], str] = {}
     live = [
         r for r in session.requirements if r.quote and r.review_state is not ReviewState.REJECTED
     ]
     for q in session.questions:
-        if not (_real_answer(q) and q.decision_key and q.answer is not None):
+        if not (_real_answer(q) and q.answer is not None):
             continue
+        said = answer_label(q.answer)
         for r in live:
-            if r.id in q.linked_requirements or r.quote is None:
+            if r.quote is None:
+                continue
+            if r.id in q.linked_requirements or r.decision_area == q.decision_area:
+                pair = e08.opposite_terms(r.quote, said)
+                if pair:
+                    out[(q.id, r.id)] = (
+                        f'The request says "{pair[0]}" ({r.id}), but the answer to {q.id} says '
+                        f'"{pair[1]}". These may not mean the same thing, so both are kept: '
+                        "confirm which one the client wants."
+                    )
+                    continue
+            if r.id in q.linked_requirements or not q.decision_key:
                 continue
             for hit in e08.signal_hits(r.quote):
                 if e08.answer_conflicts(q.decision_key, q.answer.value, hit):

@@ -106,6 +106,8 @@ Screens (redesign, 2026-12-07):
   exact quotes stays beside the questions. A collapsed "Review all items & extras" area holds the grouped item
   list (Approve, Approve all, and Edit / Possible meanings / Decide later / Not needed under **More**), what-if
   scenarios, build rules (Semantic Lock) and history with undo.
+- **Knowledge added 2026-12-07:** `opposite_terms.yaml` (answer vs request wording, E07 conflicts) and
+  `project_types.yaml` (standard questions and checklist parts for a project type, used by E03 and E10).
 - **Brief (step 3):** the sticky **Submit & get my brief** bar opens a dialog: preview (`lib/markdown.tsx`, React
   elements only, no HTML injection) or edit the Markdown, then copy, download `.md`, or **Download PDF**, which uses
   the browser's print dialog with a print-only copy of the brief. JSON download stays as a small link.

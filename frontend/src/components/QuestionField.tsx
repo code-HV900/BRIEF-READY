@@ -131,6 +131,8 @@ export function QuestionField({ question: q, busy, onAnswer, hideSuggestion = fa
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
                 placeholder="Type your answer"
+                spellCheck
+                autoCapitalize="sentences"
                 autoFocus
               />
             </label>
@@ -146,6 +148,8 @@ export function QuestionField({ question: q, busy, onAnswer, hideSuggestion = fa
               value={choice}
               onChange={(e) => setChoice(e.target.value)}
               placeholder="Type your answer"
+              spellCheck
+              autoCapitalize="sentences"
             />
           ) : (
             <input

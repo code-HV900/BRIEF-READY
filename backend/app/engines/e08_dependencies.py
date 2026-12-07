@@ -232,3 +232,76 @@ def answer_conflicts(decision: str, answer: object, hit: SignalHit) -> bool:
     if chosen == NO_VALUE:
         return not hit.negated
     return (hit.value == chosen) == hit.negated
+
+
+# --- opposite wording (knowledge/opposite_terms.yaml) ---------------------------------------
+
+OPPOSITES_PATH = MAP_PATH.parent / "opposite_terms.yaml"
+
+
+@dataclass(frozen=True)
+class OppositePair:
+    name: str
+    a: tuple[str, ...]
+    b: tuple[str, ...]
+
+
+@lru_cache(maxsize=1)
+def load_opposites(path: Path = OPPOSITES_PATH) -> tuple[OppositePair, ...]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return tuple(
+        OppositePair(
+            str(p["name"]),
+            tuple(str(t).lower() for t in p["a"]),
+            tuple(str(t).lower() for t in p["b"]),
+        )
+        for p in raw.get("pairs", [])
+    )
+
+
+def _one_typo(a: str, b: str) -> bool:
+    """True if a and b differ by exactly one inserted, deleted or changed letter."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return a[i + 1 :] == b[i + 1 :]
+    return a[i:] == b[i + 1 :]
+
+
+def _plain_terms(text: str, terms: tuple[str, ...]) -> list[str]:
+    """Terms found in `text` as whole words or phrases, skipping negated ones ("not modern").
+    A one-letter typo in a longer single word still counts ("classsic" -> classic): answers are
+    typed in a hurry, and a missed contradiction costs more than a false alarm."""
+    lowered = text.lower()
+    words = [(m.group(0), m.start()) for m in re.finditer(r"[\w'-]+", lowered)]
+    found = []
+    for term in terms:
+        starts = [m.start() for m in re.finditer(rf"(?<![\w-]){re.escape(term)}(?![\w-])", lowered)]
+        if not starts and " " not in term and len(term) >= 6:
+            starts = [pos for word, pos in words if len(word) >= 6 and _one_typo(word, term)]
+        for start in starts:
+            before = re.findall(r"[\w']+", lowered[:start])[-NEGATION_WINDOW:]
+            if not any(w in NEGATIONS for w in before):
+                found.append(term)
+                break
+    return found
+
+
+def opposite_terms(
+    request_text: str, answer_text: str, pairs: tuple[OppositePair, ...] | None = None
+) -> tuple[str, str] | None:
+    """(request word, answer word) when the answer uses the opposite of the request's wording,
+    e.g. ("modern", "classic"). None when they agree, or when the answer repeats the request's
+    word as well (then it is a clarification, not a contradiction)."""
+    for pair in load_opposites() if pairs is None else pairs:
+        for mine, other in ((pair.a, pair.b), (pair.b, pair.a)):
+            said = _plain_terms(request_text, mine)
+            answered = _plain_terms(answer_text, other)
+            if said and answered and not _plain_terms(answer_text, mine):
+                return said[0], answered[0]
+    return None

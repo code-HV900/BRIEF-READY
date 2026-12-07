@@ -3,13 +3,13 @@
 - Must implement: Confirmed + approved, from evidence that may fill the brief (rule 4).
 - Must not implement: rejected items.
 - Must not decide without approval: everything else (Unclear, Missing, deferred, pending,
-  review_needed). Nothing is guessed into the other lists.
+  review_needed, or caught in an open conflict). Nothing is guessed into the other lists.
 - Business rules the client chose in a scenario (E06) are client decisions: Must implement.
 """
 
 from collections.abc import Iterable
 
-from app.models.enums import LockCategory, ReviewState, SourceType, Status
+from app.models.enums import Flag, LockCategory, ReviewState, SourceType, Status
 from app.models.requirement import RequirementRecord
 from app.models.scenario import Scenario
 from app.models.session import LockEntry, SemanticLock
@@ -18,6 +18,8 @@ BRIEF_SOURCES = frozenset({SourceType.CLIENT_QUOTE, SourceType.CLIENT_ANSWER, So
 
 
 def _pending_reason(r: RequirementRecord) -> str:
+    if Flag.CONFLICT in r.flags:
+        return "Conflict: the request and an answer (or two parts of the request) disagree."
     if r.review_state is ReviewState.REVIEW_NEEDED:
         return "Needs review: evidence could not be verified."
     if r.review_state is ReviewState.DEFERRED:
@@ -26,7 +28,7 @@ def _pending_reason(r: RequirementRecord) -> str:
         return "Missing: the request does not settle this."
     if r.status is Status.UNCLEAR:
         return f"Unclear: {r.open_detail}" if r.open_detail else "Unclear wording."
-    return "Confirmed by the request, awaiting approval."
+    return "Stated in the request, not signed off yet."
 
 
 def build_lock(
@@ -58,6 +60,7 @@ def build_lock(
             r.status is Status.CONFIRMED
             and r.review_state is ReviewState.APPROVED
             and r.source_type in BRIEF_SOURCES
+            and Flag.CONFLICT not in r.flags
         ):
             lock.must_implement.append(
                 LockEntry(
