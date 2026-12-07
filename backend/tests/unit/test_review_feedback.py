@@ -311,3 +311,41 @@ def test_a_part_asked_by_the_ai_counts_as_asked() -> None:
         f"Delivery options: Courier only (client answer to {asked.id})"
         in brief_data(s)["checklist"]
     )
+
+
+def test_a_deliverables_question_is_not_a_delivery_question() -> None:
+    s = store_session(
+        questions=[
+            {
+                "text": "What should we deliver at the end of the project?",
+                "type": "text",
+                "decision_area": "deliverables",
+            }
+        ]
+    )
+    delivery = next(q for q in s.questions if q.decision_key == "delivery")  # still asked
+    parts = {p["label"]: p["where"] for p in brief_data(s)["to_confirm"]}
+    assert parts["Delivery options"] == f"ask {delivery.id}"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "How much will you pay for this project?",
+        "Do you have stock photos?",
+        "What size should the first version be?",
+        "Do you want more return visitors?",
+    ],
+)
+def test_unrelated_questions_do_not_cover_store_parts(text: str) -> None:
+    asked = [
+        Question(
+            id="Q-001",
+            text=text,
+            type=QuestionType.TEXT,
+            decision_area="goal",
+            source_type=SourceType.AI_SUGGESTION,
+        )
+    ]
+    added = {q.decision_key for q in e03.type_questions(STORE, asked, ["Q-001"])}
+    assert {"payment_model", "stock_tracking", "product_variants", "returns_policy"} <= added

@@ -20,6 +20,7 @@
 #       - key: decision key for the question (stable, snake_case)
 #         checklist: wording for the deliverables checklist
 #         covers: [word, ...]       # an existing question containing one of these words already
+#                                   # (pick specific words: "pay" would also match a budget question)
 #                                   # asks about this part, so no extra question is added
 #         question: plain question, at most ~20 words
 #         type: yes_no | multiple_choice
@@ -50,7 +51,7 @@ online_store:
       suggested: "Up to 20"
     - key: product_variants
       checklist: Product options such as size and colour
-      covers: [size, sizes, colour, color, variant]
+      covers: [sizes, colours, colors, size or colour, size or color, variant, variants]  # not "size": project size
       question: Do customers need to pick options like size or colour before buying?
       type: yes_no
       why: Sizes and colours need their own stock and prices, which changes how products are set up.
@@ -66,7 +67,7 @@ online_store:
       no_means_excluded: true
     - key: payment_model  # same key and options as dependency_map.yaml, so E08 rules apply
       checklist: Payment
-      covers: [pay, payment, payments]
+      covers: [payment, payments, customers pay, pay for their orders, pay online, pay in person]  # not "pay": budget
       question: How should customers pay for their orders?
       type: multiple_choice
       options: ["Online", "In person"]
@@ -74,7 +75,7 @@ online_store:
       suggested: "Online"
     - key: delivery
       checklist: Delivery options
-      covers: [deliver, delivery, shipping, ship, postage, courier, pickup, collect]
+      covers: [delivery, shipping, ship orders, postage, courier, pickup, pick up]  # not "deliver": deliverables
       question: How will orders get to customers?
       type: multiple_choice
       options: ["Delivery by post or courier", "Pickup only", "Both delivery and pickup"]
@@ -82,7 +83,7 @@ online_store:
       suggested: "Delivery by post or courier"
     - key: returns_policy
       checklist: Returns and refunds policy page
-      covers: [return, returns, refund, exchange]
+      covers: [returns, return items, refund, refunds, exchanges]  # not "return": return visitors
       question: Will customers be able to return items for a refund?
       type: multiple_choice
       options: ["Yes, within 14 days", "Yes, within 30 days", "No returns"]
@@ -99,7 +100,7 @@ online_store:
       suggested: "Both"
     - key: stock_tracking
       checklist: Stock tracking (sold-out items can't be bought)
-      covers: [stock, inventory, sold out, sold-out]
+      covers: [stock levels, track stock, out of stock, inventory, sold out, sold-out]  # not "stock": stock photos
       question: Should the site track stock and stop sales when an item sells out?
       type: yes_no
       why: Without stock tracking, people can buy items you no longer have.
