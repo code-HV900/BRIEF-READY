@@ -27,8 +27,6 @@ dev = [
     "mypy>=1.11",
     "types-PyYAML",
 ]
-# Only for scripts/deploy_hf.py (publishing the Hugging Face Space).
-deploy = ["huggingface_hub>=0.25"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

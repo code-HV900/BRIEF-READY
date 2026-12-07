@@ -87,7 +87,7 @@ def test_rate_limit_on_analyze(client: TestClient) -> None:
 def test_security_headers(client: TestClient) -> None:
     res = client.get("/api/health")
     assert res.headers["X-Content-Type-Options"] == "nosniff"
-    assert "frame-ancestors" in res.headers["Content-Security-Policy"]
+    assert "frame-ancestors 'self'" in res.headers["Content-Security-Policy"]
 
 
 def test_frontend_never_renders_user_text_as_html() -> None:

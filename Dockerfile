@@ -1,6 +1,7 @@
 # BriefReady as one container: FastAPI serves the API and the built frontend on one origin.
-# Used by the Hugging Face Space (Docker SDK, port 7860). Keys come from the host's secrets as
-# environment variables; no .env file is copied into the image.
+# Hosted on Render (render.yaml) as a free web service. Keys come from the host's secret settings as
+# environment variables; no .env file is copied into the image. The port is $PORT when the host sets
+# it (Render does), else 7860.
 
 # --- build the frontend -------------------------------------------------------
 FROM node:26-slim AS web
@@ -30,5 +31,4 @@ ENV FRONTEND_DIST=/app/web \
 USER user
 EXPOSE 7860
 # The platform's proxy sets X-Forwarded-For; the overall AI rate cap does not depend on it.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860", \
-     "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-7860}\" --proxy-headers --forwarded-allow-ips '*'"]

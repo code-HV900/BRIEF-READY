@@ -359,3 +359,25 @@ Format: date · decision · reason · approved by
   and the notice was shown.
 - **Known limits:** reworded or multi-sentence injections can get past a phrase list. These are documented in the
   README.
+
+### 2026-12-07 · Deployment moved from Hugging Face Spaces to Render
+- **Finding:** creating the Space failed with 402 Payment Required: "hosting Gradio and Docker Spaces on free cpu-basic
+  requires a PRO subscription". Only static Spaces are free, and a static Space can't run the backend. Nothing was
+  created and no keys were sent. The Phase 8 research was out of date.
+- **Options weighed:**
+  - Render free web service: no card per Render's own Docker hosting page; needs a GitHub repo.
+  - A temporary Cloudflare tunnel from a laptop.
+  - Paying for Hugging Face PRO, which CLAUDE.md does not allow.
+- **Decision:** Render (V Harshith).
+- **Changes:**
+  - `render.yaml` Blueprint: Docker runtime, free plan, `/api/health` check. `GROQ_API_KEY` is `sync: false`, so
+    Render asks for it and stores it.
+  - The Dockerfile listens on `$PORT` (default 7860). This was tested by running the same start command locally on a
+    custom port: health check and app both OK.
+  - Removed `scripts/deploy_hf.py`, the `deploy` extra and `HF_TOKEN`, all now dead.
+  - CSP `frame-ancestors` is now `'self'` only. The Hugging Face entries were only needed for its iframe.
+- **Trade-offs (free plan):**
+  - The service sleeps after 15 idle minutes; waking takes about a minute.
+  - In-memory sessions are lost on sleep.
+  - The Docker image is still built only by the host (no Docker locally).
+- **Open:** the GitHub push and Render setup need V Harshith's accounts.

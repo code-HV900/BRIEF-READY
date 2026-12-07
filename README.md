@@ -113,21 +113,28 @@ A live run on Groq (`openai/gpt-oss-120b`) on the same day was less reliable:
 
 Full reports are written to `eval/reports/`.
 
-## Deploy (Hugging Face Space, free)
+## Deploy (Render, free)
 
-1. Create a write token at huggingface.co/settings/tokens and add `HF_TOKEN=...` to `backend/.env`.
-2. `backend/.venv/bin/pip install -e "backend[deploy]"`
-3. `backend/.venv/bin/python scripts/deploy_hf.py` (private Space), or add `--public`.
+The repository includes a Render Blueprint ([render.yaml](render.yaml)). It describes one free web service built from
+the [Dockerfile](Dockerfile): one container serving the API and the app.
 
-The script stores the LLM keys as Space secrets. It uploads only files git would commit, never `.env`, and stops if
-any file contains a key. The Space builds the [Dockerfile](Dockerfile): one container serving the API and the app.
-The image has not been built locally yet (no Docker here). The same production setup was tested without Docker.
+1. Push this repository to GitHub. A private repository works.
+2. At dashboard.render.com, choose **New → Blueprint** and select the repository.
+3. When Render asks for `GROQ_API_KEY`, paste your Groq key. Keys are stored in Render, never in the repository.
+   To use Gemini as well, add `GEMINI_API_KEY` later under the service's **Environment** settings.
+4. Click **Apply**. Render builds the image, and the app runs at `https://<service-name>.onrender.com`.
+
+Notes on the free plan:
+- The service sleeps after 15 minutes without visits, and the next visit takes about a minute to wake it.
+- Sessions live in memory, so they are lost when the service sleeps or restarts.
+- Hugging Face Spaces was the first choice, but Docker Spaces now need a paid plan (see docs/decisions.md).
 
 ## Limitations
 
 Known gaps, so nobody assumes more than is built:
 
-- **No live deployment yet.** The package is ready, but it needs a Hugging Face token.
+- **The free hosting sleeps.** On Render's free plan, the first visit after 15 idle minutes takes about a minute, and
+  sessions are lost when it sleeps.
 - **Gemini keys in the new "AQ." format are rejected by Google** (401) for us. Others report the same. The app falls
   back to Groq automatically.
 - **Groq's free tier is rate-limited.** gpt-oss-120b allows few tokens per minute. Several analyses in quick
@@ -163,7 +170,7 @@ backend/app/llm/          provider adapter (Gemini → Groq → saved responses)
 backend/app/knowledge/    hand-written YAML: decision areas, vague words, dependencies, scenarios, injection phrases
 frontend/src/             React + TypeScript app
 eval/                     labelled dataset and evaluation runner
-scripts/                  dev.sh, check.sh, deploy_hf.py, record_fixture.py
+scripts/                  dev.sh, check.sh, record_fixture.py
 ```
 
 ## Docs

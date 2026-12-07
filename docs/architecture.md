@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: all 11 components are built and used by the frontend. Production packaging is done; the live deployment is not (needs a Hugging Face token). Keep this file in sync with the code.
+> Status: all 11 components are built and used by the frontend. Production runs as one Docker container on Render's free plan (`render.yaml`). Keep this file in sync with the code.
 
 ## Flow (E11 orchestrator state machine)
 
@@ -81,7 +81,7 @@ A quote proves the words are in the request, not that the client asked for them.
 
 ## Production (Phase 8)
 
-One container (`Dockerfile`, Hugging Face Space, port 7860).
+One container (`Dockerfile`, Render free web service via `render.yaml`; listens on `$PORT`, default 7860).
 - **Build:** a Node stage builds `frontend/dist`. The Python stage installs the backend, and uvicorn serves
   `/api/*` and the built frontend on the same origin.
 - **Keys:** they come from the host's secrets as environment variables. No `.env` file is in the image.

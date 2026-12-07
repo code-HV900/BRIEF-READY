@@ -40,11 +40,11 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    # Scripts and data only from this origin. Hugging Face shows Spaces inside an iframe.
+    # Scripts and data only from this origin; no other site may show the app in a frame.
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
-        "frame-ancestors 'self' https://huggingface.co https://*.hf.space"
+        "frame-ancestors 'self'"
     ),
 }
 

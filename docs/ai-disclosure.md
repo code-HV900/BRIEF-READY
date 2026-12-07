@@ -35,5 +35,7 @@ None. No templates or earlier code were reused.
 
 ## Hosting and tools added in Phase 8
 
-- Hugging Face Spaces (free Docker hosting) for the demo deployment. LLM keys are stored as Space secrets.
-- `huggingface_hub` (deploy script only) and `@axe-core/playwright` (automated accessibility checks in tests).
+- Render (free web service, Docker) for the demo deployment. LLM keys are stored as Render environment secrets.
+- GitHub (code hosting, needed by Render).
+- `@axe-core/playwright` (automated accessibility checks in tests).
+- Hugging Face Spaces was tried first and dropped: Docker Spaces need a paid plan.
