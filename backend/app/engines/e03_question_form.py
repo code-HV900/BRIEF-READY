@@ -43,7 +43,7 @@ from app.engines.e08_dependencies import (
     prerequisites,
 )
 from app.llm.base import LLMChain, LLMResult, load_prompt, render, wrap_untrusted
-from app.models.enums import QuestionType, ReviewState, SourceType, Status
+from app.models.enums import QuestionState, QuestionType, ReviewState, SourceType, Status
 from app.models.question import (
     Question,
     QuestionCandidate,
@@ -466,6 +466,19 @@ def part_of(q: Question, types: Iterable[ProjectType]) -> TypePart | None:
             if q.decision_key == p.key:
                 return p
     return None
+
+
+def covering_question(part: TypePart, questions: Iterable[Question]) -> Question | None:
+    """The question that asks about a project-type part: the part's own question, or one the AI
+    wrote on the same topic (found by the part's `covers` words). Removed questions don't count."""
+    live = [q for q in questions if q.state is not QuestionState.REMOVED]
+    own = next((q for q in live if q.decision_key == part.key), None)
+    if own is not None:
+        return own
+    return next(
+        (q for q in live if any(_has_phrase(q.text.lower(), w) for w in part.covers)),
+        None,
+    )
 
 
 def type_questions(

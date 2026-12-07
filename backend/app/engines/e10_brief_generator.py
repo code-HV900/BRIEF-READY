@@ -15,7 +15,7 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from app.engines.e01_extraction import DecisionArea, load_areas
-from app.engines.e03_question_form import detect_project_types
+from app.engines.e03_question_form import covering_question, detect_project_types
 from app.engines.e04_ranking import rank
 from app.engines.e07_decisions import answer_label
 from app.engines.e09_semantic_lock import build_lock
@@ -166,13 +166,12 @@ def _type_parts(
     """Checklist lines, "not included" lines and still-open parts for the request's project
     type(s), plus the type labels. Only answered questions add to the checklist (rule 4)."""
     types = detect_project_types(session.original_text)
-    by_key = {q.decision_key: q for q in session.questions if q.decision_key}
     included: list[str] = []
     excluded: list[str] = []
     to_confirm: list[dict[str, str]] = []
     for t in types:
         for p in t.parts:
-            q = by_key.get(p.key)
+            q = covering_question(p, session.questions)
             if q is None or q.state is not QuestionState.ANSWERED or q.answer is None:
                 where = (
                     f"ask {q.id}"

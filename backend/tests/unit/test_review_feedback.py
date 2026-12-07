@@ -290,3 +290,24 @@ def test_past_dates_are_never_suggested() -> None:
     launch = next(q for q in s.questions if q.text == "When should it launch?")
     soft = next(q for q in s.questions if "soft" in q.text)
     assert launch.suggested_answer is None and soft.suggested_answer == "2999-06-01"
+
+
+def test_a_part_asked_by_the_ai_counts_as_asked() -> None:
+    s = store_session(
+        questions=[
+            {
+                "text": "Will you ship orders by courier or offer pickup?",
+                "type": "text",
+                "decision_area": "functions_and_content",
+            }
+        ]
+    )
+    asked = next(q for q in s.questions if "courier" in q.text)
+    assert not any(q.decision_key == "delivery" for q in s.questions)  # not asked twice
+    parts = {p["label"]: p["where"] for p in brief_data(s)["to_confirm"]}
+    assert parts["Delivery options"] == f"ask {asked.id}"
+    s = e07.answer(s, asked.id, "Courier only", custom=True).session
+    assert (
+        f"Delivery options: Courier only (client answer to {asked.id})"
+        in brief_data(s)["checklist"]
+    )
