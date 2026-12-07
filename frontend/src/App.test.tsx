@@ -45,43 +45,74 @@ describe("App", () => {
   it("shows the privacy warning before anything is pasted", async () => {
     mockApi();
     render(<App />);
-    expect(screen.getByRole("note")).toHaveTextContent(
-      /do not paste confidential or personal data/i,
-    );
-    expect(await screen.findByText(/saved responses only/)).toBeInTheDocument();
+    expect(screen.getByText(/don’t paste confidential or personal data/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Demo mode/)).toBeInTheDocument();
   });
 
-  it("analyses a request and shows the review with honest labels", async () => {
+  it("analyses a request and shows the questions grouped by status", async () => {
     const fetchMock = mockApi();
     render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: "Use the example request" }));
-    await userEvent.click(screen.getByRole("button", { name: "Analyse request" }));
+    await userEvent.click(screen.getByRole("button", { name: /Try the example/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Analyse request/ }));
 
-    expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Here’s what we found" }),
+    ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/analyze",
       expect.objectContaining({ body: JSON.stringify({ text: EXAMPLE_REQUEST }) }),
     );
     // rule 10: saved responses are labelled
-    expect(screen.getByText(/Saved responses:/)).toBeInTheDocument();
+    expect(screen.getByText(/responses recorded earlier/)).toBeInTheDocument();
     // the original is shown unchanged
     expect(screen.getByTestId("original-text")).toHaveTextContent(SESSION.original_text);
-    // blockers are listed, so nothing looks finished when it is not
+    // questions are grouped Missing → Unclear → Confirmed, each with a count
+    const groups = screen
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent ?? "")
+      .filter((t) => /^\W*(Missing|Unclear|Confirmed)\s*\(\d+\)/.test(t));
+    expect(groups.map((t) => t.replace(/[^A-Za-z]/g, ""))).toEqual(
+      expect.arrayContaining(["Missing"]),
+    );
+    expect(groups.findIndex((t) => t.includes("Missing"))).toBe(0);
+    // the most important question comes first and is marked
+    const first = within(screen.getByRole("region", { name: /Missing/ })).getAllByRole(
+      "listitem",
+    )[0]!;
+    expect(first).toHaveTextContent(QUEUE[0]!.text);
+    expect(first).toHaveTextContent("Most important");
+    // nothing is answered for the user
+    expect(screen.getByText(/0 of \d+ questions answered/)).toBeInTheDocument();
+  });
+
+  it("opens the brief from the Submit button and shows the Markdown", async () => {
+    mockApi({
+      [`GET /api/sessions/${SESSION.session_id}/brief`]: {
+        markdown: "# Project brief (draft)\n\n## Summary\n\n- Goal: **To be confirmed**",
+        data: {},
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole("button", { name: /Try the example/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Analyse request/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Submit/ }));
+    const dialog = await screen.findByRole("dialog");
     expect(
-      screen.getByRole("heading", { name: "Before the brief can be locked" }),
+      await within(dialog).findByRole("heading", { name: "Project brief (draft)" }),
     ).toBeInTheDocument();
-    // the top question is first
-    const list = screen.getByRole("list", { name: /Questions to ask next/ });
-    expect(within(list).getAllByRole("listitem")[0]).toHaveTextContent(QUEUE[0]!.text);
+    expect(within(dialog).getByRole("button", { name: "Copy Markdown" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("shows a server refusal as an error message", async () => {
     const refusal = { detail: "The AI analysis is unavailable right now. Nothing was generated." };
     mockApi({ "POST /api/analyze": new Response(JSON.stringify(refusal), { status: 503 }) });
     render(<App />);
-    await userEvent.type(screen.getByLabelText("Client request"), "A request");
-    await userEvent.click(screen.getByRole("button", { name: "Analyse request" }));
+    await userEvent.type(screen.getByLabelText("Paste the client’s request"), "A request");
+    await userEvent.click(screen.getByRole("button", { name: /Analyse request/ }));
     expect(await screen.findByText(/Nothing was generated/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Here’s what we found" })).not.toBeInTheDocument();
   });
 });

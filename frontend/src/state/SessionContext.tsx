@@ -30,6 +30,8 @@ interface SessionApi extends SessionState {
   analyze: (text: string) => Promise<boolean>;
   run: (label: string, call: (id: string) => Promise<ReviewResult>) => Promise<boolean>;
   undo: (decisionId: string) => Promise<boolean>;
+  /** Approve several items, one decision each (each can be undone from the history). */
+  approveMany: (ids: string[]) => Promise<boolean>;
   dismissNotice: () => void;
   reset: () => void;
 }
@@ -128,6 +130,46 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
+  const approveMany = useCallback(
+    async (ids: string[]) => {
+      const id = state.session?.session_id;
+      if (!id || ids.length === 0) return false;
+      setState((s) => ({ ...s, busy: true }));
+      let last: ReviewResult | null = null;
+      let done = 0;
+      try {
+        for (const target of ids) {
+          last = await api.decide(id, { action: "approve", target_id: target });
+          done += 1;
+        }
+        say(
+          "success",
+          `Approved ${done} item${done === 1 ? "" : "s"}. Undo any of them in History.`,
+        );
+        return true;
+      } catch (err) {
+        const why = err instanceof ApiError ? err.message : String(err);
+        say("error", done ? `Approved ${done}, then stopped: ${why}` : why);
+        return false;
+      } finally {
+        const result = last;
+        setState((s) =>
+          result
+            ? {
+                ...s,
+                busy: false,
+                session: result.session,
+                blockers: result.blockers,
+                queue: result.queue,
+                version: s.version + 1,
+              }
+            : { ...s, busy: false },
+        );
+      }
+    },
+    [state.session?.session_id, say],
+  );
+
   const reset = useCallback(() => {
     sessionStorage.removeItem(STORAGE_KEY);
     setState((s) => ({ ...s, session: null, blockers: [], queue: [], notice: null }));
@@ -136,8 +178,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const dismissNotice = useCallback(() => setState((s) => ({ ...s, notice: null })), []);
 
   const value = useMemo(
-    () => ({ ...state, analyze, run, undo, reset, dismissNotice }),
-    [state, analyze, run, undo, reset, dismissNotice],
+    () => ({ ...state, analyze, run, undo, approveMany, reset, dismissNotice }),
+    [state, analyze, run, undo, approveMany, reset, dismissNotice],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

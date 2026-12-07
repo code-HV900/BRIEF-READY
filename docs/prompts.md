@@ -16,3 +16,4 @@ Prompts live in `backend/app/llm/prompts/*.md`. Bump the version (`_v2`) for eve
 | 2026-12-06 | `scenarios_v1.md` | First version: reword only the bank cards' situation; propose at most one extra scenario | E06 |
 | 2026-12-06 | `interpretations_v2.md` | The item (id, text, quote, what is unclear) is now JSON inside the untrusted-data delimiters | Rule 8: quotes come from the pasted request |
 | 2026-12-06 | `questions_v2.md` | Open items JSON is now inside the untrusted-data delimiters | Rule 8 |
+| 2026-12-07 | `questions_v3.md` | Beginner-friendly questions (no jargon, ≤ 20 words, prefer choices or yes/no, 2–4 options); adds `explanation` (why it matters, ≤ 40 words) and `suggested_answer` (simplest safe default, or null) | User feedback: questions were too vague for non-experts; unanswered questions need a suggestion that helps beginners decide |

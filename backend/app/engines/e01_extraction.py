@@ -63,6 +63,11 @@ class DecisionArea:
     triggers: tuple[str, ...]
     missing_text: str
     question: str
+    # Beginner-friendly fallback question (optional in the YAML).
+    simple_question: str | None = None
+    why: str | None = None
+    options: tuple[str, ...] = ()
+    suggested: str | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +92,10 @@ def load_areas() -> tuple[DecisionArea, ...]:
             triggers=tuple(v.get("triggers", [])),
             missing_text=v["missing_text"],
             question=v["question"],
+            simple_question=v.get("simple_question"),
+            why=v.get("why"),
+            options=tuple(str(o) for o in v.get("options", [])),
+            suggested=v.get("suggested"),
         )
         for k, v in raw.items()
     )

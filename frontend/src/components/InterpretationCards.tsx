@@ -43,7 +43,7 @@ export function InterpretationCards({ r, interpretation }: Props) {
     <section aria-label={`Possible meanings of ${r.id}`} className="space-y-2">
       <p className="text-sm">
         Possible meanings of <q className="italic">{r.quote}</q>{" "}
-        <Chip tone={chosen ? "stone" : "amber"}>{SOURCE_LABEL[interpretation.source_type]}</Chip>
+        <Chip tone={chosen ? "slate" : "amber"}>{SOURCE_LABEL[interpretation.source_type]}</Chip>
       </p>
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {interpretation.options.map((o) => {
@@ -51,17 +51,17 @@ export function InterpretationCards({ r, interpretation }: Props) {
           return (
             <li
               key={o.id}
-              className={`flex flex-col gap-2 rounded-lg bg-white p-3 text-sm ring-1 ${isChosen ? "ring-2 ring-emerald-600" : "ring-stone-200"}`}
+              className={`flex flex-col gap-2 rounded-lg bg-white p-3 text-sm ring-1 ${isChosen ? "ring-2 ring-emerald-600" : "ring-slate-200"}`}
             >
               <h4 className="font-semibold">
-                <span className="font-mono text-xs text-stone-500">{o.id}</span> {o.label}
+                <span className="font-mono text-xs text-slate-500">{o.id}</span> {o.label}
                 {isChosen && <span className="ml-1 text-emerald-800">✓ Chosen</span>}
               </h4>
               <p>{o.description}</p>
               {o.consequences.length > 0 && (
                 <div>
-                  <p className="text-xs font-medium text-stone-600">What this would mean</p>
-                  <ul className="list-disc pl-5 text-xs text-stone-700">
+                  <p className="text-xs font-medium text-slate-600">What this would mean</p>
+                  <ul className="list-disc pl-5 text-xs text-slate-700">
                     {o.consequences.map((c) => (
                       <li key={c}>{c}</li>
                     ))}
@@ -69,7 +69,7 @@ export function InterpretationCards({ r, interpretation }: Props) {
                 </div>
               )}
               {o.follow_up && (
-                <p className="text-xs text-stone-600">Follow-up if chosen: {o.follow_up}</p>
+                <p className="text-xs text-slate-600">Follow-up if chosen: {o.follow_up}</p>
               )}
               {!chosen && (
                 <Button
@@ -89,7 +89,7 @@ export function InterpretationCards({ r, interpretation }: Props) {
           );
         })}
       </ul>
-      <p className="text-xs text-stone-600">
+      <p className="text-xs text-slate-600">
         {chosen
           ? "The chosen meaning is now part of the item. Undo it from History to choose again."
           : "Choose only after the client has told you which one they mean."}

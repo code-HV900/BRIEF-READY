@@ -1,11 +1,13 @@
-// Confirmed / Unclear / Missing table with evidence and review actions.
-// The server decides what each action does; the UI only explains the rules up front.
+// Every item from the request, grouped as Confirmed / Unclear / Missing, with its evidence.
+// One main action per item (Approve); the rest sits under "More". The server decides what each
+// action does; the UI only explains the rules up front.
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { api } from "../api/client";
 import { flagLabel, humanize, REVIEW_LABEL, SOURCE_LABEL } from "../lib/labels";
+import { GROUP_COPY } from "../lib/questions";
 import { approveBlocker, canInterpret, evidenceText } from "../lib/review";
 import { useSession } from "../state/SessionContext";
 import { CATEGORIES } from "../types";
@@ -17,11 +19,10 @@ import type {
   Status,
 } from "../types";
 import { InterpretationCards } from "./InterpretationCards";
-import { Button, Chip, StatusBadge } from "./ui";
-
-type Filter = "all" | Status;
+import { Button, Card, Chip, MoreMenu, StatusBadge } from "./ui";
 
 const ALERT_FLAGS = new Set(["conflict", "impact_review", "injection_suspect"]);
+const ORDER: Status[] = ["confirmed", "unclear", "missing"];
 
 const prefersMotion = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -38,114 +39,86 @@ export function RequirementTable({
   selectedId,
   onSelect,
 }: Props) {
-  const [filter, setFilter] = useState<Filter>("all");
-  const [editing, setEditing] = useState<string | null>(null);
-  const [reading, setReading] = useState<string | null>(null);
-  const shown = requirements.filter((r) => filter === "all" || r.status === filter);
-  const count = (s: Status) => requirements.filter((r) => r.status === s).length;
+  const { approveMany, busy } = useSession();
+  const [open, setOpen] = useState<{ id: string; panel: "edit" | "meanings" } | null>(null);
 
   return (
-    <div className="space-y-3">
-      <fieldset className="flex flex-wrap gap-2 text-sm">
-        <legend className="sr-only">Filter by status</legend>
-        {(["all", "confirmed", "unclear", "missing"] as const).map((f) => (
-          <label
-            key={f}
-            className={`cursor-pointer rounded-full px-3 py-1 ring-1 ring-inset has-focus-visible:outline-2 has-focus-visible:outline-sky-600 ${filter === f ? "bg-stone-900 text-white ring-stone-900" : "bg-white ring-stone-300"}`}
-          >
-            <input
-              type="radio"
-              name="status-filter"
-              className="sr-only"
-              checked={filter === f}
-              onChange={() => setFilter(f)}
-            />
-            {f === "all" ? `All (${requirements.length})` : `${humanize(f)} (${count(f)})`}
-          </label>
-        ))}
-      </fieldset>
-
-      <div className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-stone-200">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">
-            Requirements with status, evidence and review actions
-          </caption>
-          <thead className="bg-stone-100 text-xs uppercase tracking-wide text-stone-600">
-            <tr>
-              <th scope="col" className="px-3 py-2">
-                ID
-              </th>
-              <th scope="col" className="px-3 py-2">
-                Status
-              </th>
-              <th scope="col" className="px-3 py-2">
-                Requirement
-              </th>
-              <th scope="col" className="px-3 py-2">
-                Evidence
-              </th>
-              <th scope="col" className="px-3 py-2">
-                Review
-              </th>
-              <th scope="col" className="px-3 py-2">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-200">
-            {shown.map((r) => (
-              <Row
-                key={r.id}
-                r={r}
-                selected={r.id === selectedId}
-                editing={editing === r.id}
-                reading={reading === r.id}
-                interpretation={interpretations.find((i) => i.requirement_id === r.id)}
-                onSelect={() => onSelect(r.id)}
-                onEdit={() => setEditing(editing === r.id ? null : r.id)}
-                onReading={() => setReading(reading === r.id ? null : r.id)}
-                onDoneEditing={() => setEditing(null)}
-              />
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-3 py-6 text-center text-stone-500">
-                  No items with this status.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+    <div className="space-y-6">
+      {ORDER.map((status) => {
+        const items = requirements.filter((r) => r.status === status);
+        if (items.length === 0) return null;
+        const approvable = items.filter(
+          (r) => approveBlocker(r) === null && r.review_state !== "rejected",
+        );
+        return (
+          <section key={status} aria-labelledby={`items-${status}`} className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 id={`items-${status}`} className="text-base font-extrabold">
+                  {GROUP_COPY[status].title} ({items.length})
+                </h3>
+                <p className="text-xs text-slate-600">{GROUP_COPY[status].description}</p>
+              </div>
+              {status === "confirmed" && approvable.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="success"
+                  disabled={busy}
+                  onClick={() => approveMany(approvable.map((r) => r.id))}
+                >
+                  ✓ Approve all {approvable.length}
+                </Button>
+              )}
+            </div>
+            <Card>
+              <ul className="divide-y divide-slate-200">
+                {items.map((r) => (
+                  <Item
+                    key={r.id}
+                    r={r}
+                    selected={r.id === selectedId}
+                    panel={open?.id === r.id ? open.panel : null}
+                    interpretation={interpretations.find((i) => i.requirement_id === r.id)}
+                    onSelect={() => onSelect(r.id)}
+                    onPanel={(panel) =>
+                      setOpen(
+                        open?.id === r.id && open.panel === panel ? null : { id: r.id, panel },
+                      )
+                    }
+                    onClosePanel={() => setOpen(null)}
+                  />
+                ))}
+              </ul>
+            </Card>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
-function Row({
+function Item({
   r,
   selected,
-  editing,
-  reading,
+  panel,
   interpretation,
   onSelect,
-  onEdit,
-  onReading,
-  onDoneEditing,
+  onPanel,
+  onClosePanel,
 }: {
   r: RequirementRecord;
   selected: boolean;
-  editing: boolean;
-  reading: boolean;
+  panel: "edit" | "meanings" | null;
   interpretation: Interpretation | undefined;
   onSelect: () => void;
-  onEdit: () => void;
-  onReading: () => void;
-  onDoneEditing: () => void;
+  onPanel: (panel: "edit" | "meanings") => void;
+  onClosePanel: () => void;
 }) {
   const { run, busy } = useSession();
-  const ref = useRef<HTMLTableRowElement>(null);
+  const ref = useRef<HTMLLIElement>(null);
   const blocker = approveBlocker(r);
   const rejected = r.review_state === "rejected";
+  const approved = r.review_state === "approved";
 
   useEffect(() => {
     if (selected)
@@ -155,30 +128,45 @@ function Row({
       });
   }, [selected]);
 
-  const act = (action: "approve" | "reject" | "defer") =>
-    run(`${r.id} ${action === "defer" ? "deferred" : `${action}d`}`, (id) =>
-      api.decide(id, { action, target_id: r.id }),
-    );
+  const act = (action: "approve" | "reject" | "defer", label: string) =>
+    run(`${r.id} ${label}`, (id) => api.decide(id, { action, target_id: r.id }));
 
   return (
-    <>
-      <tr
-        ref={ref}
-        className={`align-top ${selected ? "bg-sky-50" : ""} ${rejected ? "text-stone-400" : ""}`}
-        aria-selected={selected}
-      >
-        <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
-          <button type="button" className="underline-offset-2 hover:underline" onClick={onSelect}>
-            {r.id}
-          </button>
-        </td>
-        <td className="px-3 py-2">
-          <StatusBadge status={r.status} />
-        </td>
-        <td className="max-w-md px-3 py-2">
-          <p className={rejected ? "line-through" : ""}>{r.text}</p>
-          {r.open_detail && <p className="mt-1 text-xs text-stone-600">Open: {r.open_detail}</p>}
-          <div className="mt-1 flex flex-wrap gap-1">
+    <li
+      ref={ref}
+      aria-current={selected ? "true" : undefined}
+      className={`p-4 ${selected ? "bg-violet-50" : ""} ${rejected ? "text-slate-500" : ""}`}
+    >
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={r.status} />
+            <button
+              type="button"
+              onClick={onSelect}
+              className="font-mono text-xs text-slate-500 underline-offset-2 hover:underline"
+              aria-label={`Select ${r.id}`}
+            >
+              {r.id}
+            </button>
+            {r.review_state !== "pending" && (
+              <Chip tone={approved ? "emerald" : rejected ? "rose" : "amber"}>
+                {approved ? "✓ " : ""}
+                {REVIEW_LABEL[r.review_state]}
+              </Chip>
+            )}
+          </div>
+          <p className={`font-semibold ${rejected ? "line-through" : "text-slate-900"}`}>
+            {r.text}
+          </p>
+          <p className="text-sm">
+            <span className={r.quote ? "text-slate-700 italic" : "text-slate-500"}>
+              {evidenceText(r)}
+            </span>
+            <span className="text-xs text-slate-500"> · {SOURCE_LABEL[r.source_type]}</span>
+          </p>
+          {r.open_detail && <p className="text-xs text-slate-600">Open: {r.open_detail}</p>}
+          <div className="flex flex-wrap gap-1">
             <Chip>{humanize(r.decision_area)}</Chip>
             {r.flags.map((f) => (
               <Chip key={f} tone={ALERT_FLAGS.has(f) ? "rose" : "amber"}>
@@ -186,69 +174,61 @@ function Row({
               </Chip>
             ))}
           </div>
-        </td>
-        <td className="max-w-xs px-3 py-2">
-          <p className={r.quote ? "italic" : "text-stone-500"}>{evidenceText(r)}</p>
-          <p className="mt-1 text-xs text-stone-500">{SOURCE_LABEL[r.source_type]}</p>
-        </td>
-        <td className="px-3 py-2 text-xs font-medium">{REVIEW_LABEL[r.review_state]}</td>
-        <td className="px-3 py-2">
-          <div className="flex flex-wrap justify-end gap-1">
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={busy || blocker !== null}
-              onClick={() => act("approve")}
-              aria-describedby={blocker ? `${r.id}-why` : undefined}
-            >
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={busy || rejected}
-              onClick={() => act("reject")}
-            >
-              Reject
-            </Button>
-            <Button
-              size="sm"
-              disabled={busy || r.review_state === "deferred"}
-              onClick={() => act("defer")}
-            >
-              Defer
-            </Button>
-            <Button size="sm" disabled={busy} onClick={onEdit} aria-expanded={editing}>
-              Edit
-            </Button>
-            {(interpretation || canInterpret(r)) && (
-              <Button size="sm" onClick={onReading} aria-expanded={reading}>
-                Meanings{interpretation?.chosen_option_id ? " ✓" : ""}
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <div className="flex items-center gap-1">
+            {!approved && !blocker && (
+              <Button
+                size="sm"
+                variant="success"
+                disabled={busy}
+                onClick={() => act("approve", "approved")}
+              >
+                Approve
               </Button>
             )}
+            <MoreMenu
+              label={`More actions for ${r.id}`}
+              disabled={busy}
+              items={[
+                { label: "Edit", onSelect: () => onPanel("edit") },
+                {
+                  label: interpretation?.chosen_option_id
+                    ? "Possible meanings ✓"
+                    : "Possible meanings",
+                  onSelect: () => onPanel("meanings"),
+                  hidden: !(interpretation || canInterpret(r)),
+                },
+                {
+                  label: "Decide later",
+                  onSelect: () => act("defer", "set to decide later"),
+                  hidden: r.review_state === "deferred",
+                },
+                {
+                  label: "Not needed (reject)",
+                  danger: true,
+                  onSelect: () => act("reject", "rejected"),
+                  hidden: rejected,
+                },
+              ]}
+            />
           </div>
-          {blocker && r.review_state !== "approved" && (
-            <p id={`${r.id}-why`} className="mt-1 text-right text-xs text-stone-500">
-              {blocker}
-            </p>
+          {blocker && !approved && (
+            <p className="max-w-52 text-right text-xs text-slate-500">{blocker}</p>
           )}
-        </td>
-      </tr>
-      {editing && (
-        <tr className="bg-stone-50">
-          <td colSpan={6} className="px-3 py-3">
-            <EditForm r={r} onDone={onDoneEditing} />
-          </td>
-        </tr>
+        </div>
+      </div>
+      {panel === "edit" && (
+        <div className="mt-3 rounded-xl bg-slate-50 p-4">
+          <EditForm r={r} onDone={onClosePanel} />
+        </div>
       )}
-      {reading && (
-        <tr className="bg-stone-50">
-          <td colSpan={6} className="px-3 py-3">
-            <InterpretationCards r={r} interpretation={interpretation} />
-          </td>
-        </tr>
+      {panel === "meanings" && (
+        <div className="mt-3 rounded-xl bg-slate-50 p-4">
+          <InterpretationCards r={r} interpretation={interpretation} />
+        </div>
       )}
-    </>
+    </li>
   );
 }
 
@@ -273,10 +253,10 @@ function EditForm({ r, onDone }: { r: RequirementRecord; onDone: () => void }) {
     if (ok) onDone();
   };
 
-  const field = "mt-1 w-full rounded-md border border-stone-300 px-2 py-1.5 text-sm";
+  const field = "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm";
   return (
     <form onSubmit={submit} className="grid gap-3 md:grid-cols-2" aria-label={`Edit ${r.id}`}>
-      <label className="text-sm font-medium md:col-span-2">
+      <label className="text-sm font-semibold md:col-span-2">
         Requirement text
         <textarea
           className={field}
@@ -285,14 +265,14 @@ function EditForm({ r, onDone }: { r: RequirementRecord; onDone: () => void }) {
           onChange={(e) => setText(e.target.value)}
         />
       </label>
-      <label className="text-sm font-medium">
+      <label className="text-sm font-semibold">
         Quote from the request
         <input className={field} value={quote} onChange={(e) => setQuote(e.target.value)} />
-        <span className="mt-1 block text-xs font-normal text-stone-500">
-          Must appear in the original request. It is checked by code; leave empty to remove it.
+        <span className="mt-1 block text-xs font-normal text-slate-500">
+          Must appear in the original request. Code checks it. Leave empty to remove it.
         </span>
       </label>
-      <label className="text-sm font-medium">
+      <label className="text-sm font-semibold">
         Category
         <select
           className={field}
@@ -306,12 +286,12 @@ function EditForm({ r, onDone }: { r: RequirementRecord; onDone: () => void }) {
           ))}
         </select>
       </label>
-      <label className="text-sm font-medium md:col-span-2">
+      <label className="text-sm font-semibold md:col-span-2">
         What is still open (optional)
         <input className={field} value={detail} onChange={(e) => setDetail(e.target.value)} />
       </label>
       <div className="flex gap-2 md:col-span-2">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <Button type="submit" variant="dark" disabled={busy}>
           Save edit
         </Button>
         <Button onClick={onDone}>Cancel</Button>

@@ -24,6 +24,8 @@ class DepNode:
     affects: tuple[str, ...]
     question: str | None = None  # plain question that settles the condition's decision
     signals: tuple[str, ...] = ()  # wording that says the condition holds (contradictions)
+    why: str | None = None  # plain words: why the question matters (shown under it)
+    suggested: str | None = None  # beginner default: this node's condition value (suggestion only)
 
 
 def normalise_value(value: object) -> str:
@@ -50,6 +52,8 @@ def parse_map(raw: dict[str, Any]) -> tuple[DepNode, ...]:
                 tuple(body["affects"]),
                 body.get("question"),
                 tuple(str(x).lower() for x in body.get("signals", [])),
+                body.get("why"),
+                body.get("suggested"),
             )
         )
     return tuple(nodes)
@@ -92,6 +96,22 @@ def decision_question(decision: str, nodes: tuple[DepNode, ...] | None = None) -
     for n in _nodes(nodes):
         if n.condition and n.condition[0] == decision and n.question:
             return n.question
+    return None
+
+
+def decision_why(decision: str, nodes: tuple[DepNode, ...] | None = None) -> str | None:
+    """Why the question that settles `decision` matters, if the map says."""
+    for n in _nodes(nodes):
+        if n.condition and n.condition[0] == decision and n.why:
+            return n.why
+    return None
+
+
+def decision_suggestion(decision: str, nodes: tuple[DepNode, ...] | None = None) -> str | None:
+    """The beginner-friendly default value for `decision`, if the map gives one."""
+    for n in _nodes(nodes):
+        if n.condition and n.condition[0] == decision and n.suggested:
+            return n.suggested
     return None
 
 

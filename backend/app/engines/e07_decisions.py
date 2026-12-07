@@ -51,7 +51,7 @@ from app.models.enums import (
     SourceType,
     Status,
 )
-from app.models.question import Answer, Question
+from app.models.question import Answer, Question, normalise_suggestion
 from app.models.requirement import ChangeEvent, RequirementRecord
 from app.models.session import ProjectSession
 
@@ -76,6 +76,8 @@ Q_FIELDS = (
     "linked_requirements",
     "decision_area",
     "decision_key",
+    "explanation",
+    "suggested_answer",
     "state",
     "hidden_reason",
     "answer",
@@ -643,6 +645,14 @@ def edit_question(session: ProjectSession, qid: str, changes: QuestionChanges) -
         _check_links(session, upd["linked_requirements"])
     if "decision_area" in upd:
         upd["decision_area"] = _area(upd["decision_area"])
+    if "text" in upd and upd["text"] != q.text:
+        # A reworded question: the AI's explanation and suggestion may no longer fit it.
+        upd["explanation"] = None
+        upd["suggested_answer"] = None
+    elif {"type", "options"} & set(upd) and q.suggested_answer is not None:
+        upd["suggested_answer"] = normalise_suggestion(
+            upd.get("type", q.type), upd.get("options", q.options), q.suggested_answer
+        )
     new = rebuild(q, **upd)
     if snap(new, Q_FIELDS) == snap(q, Q_FIELDS):
         raise InvalidChange("Nothing changed.")

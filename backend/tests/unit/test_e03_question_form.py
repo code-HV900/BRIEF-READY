@@ -110,8 +110,15 @@ def test_duplicates_removed_and_ids_continue() -> None:
 def test_fallback_questions_use_plain_templates() -> None:
     out = fallback_questions(RECORDS)
     assert len(out) == 2
-    assert out[0].text == 'What exactly do you mean by "modern"?'
-    assert "budget" in out[1].text.lower()
+    unclear, missing = out
+    assert '"modern"' in unclear.text and unclear.type is QuestionType.TEXT
+    assert unclear.explanation and "measurable" in unclear.explanation  # the vague-word reason
+    assert unclear.suggested_answer is None  # no safe default for what the client meant
+    # Missing area: beginner-friendly multiple choice with a why and a default from the YAML.
+    assert "budget" in missing.text.lower()
+    assert missing.type is QuestionType.MULTIPLE_CHOICE and len(missing.options) >= 2
+    assert missing.explanation
+    assert missing.suggested_answer in missing.options
 
 
 def test_link_questions_writes_ids_back() -> None:

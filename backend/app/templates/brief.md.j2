@@ -93,7 +93,13 @@ Timeline: {{ fields["Timeline"] }}
 ## Remaining questions for the client
 
 {% for q in remaining_questions %}
-{{ loop.index }}. {{ q.text }}
+{{ loop.index }}. {{ q.text }} **{{ tbc }}.**
+{% if q.explanation %}
+   - Why it matters: {{ q.explanation }}
+{% endif %}
+{% if q.suggested_answer %}
+   - Suggested for beginners: {{ q.suggested_answer }} (AI suggestion, not agreed)
+{% endif %}
 {% else %}
 - None
 {% endfor %}

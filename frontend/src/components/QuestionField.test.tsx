@@ -23,6 +23,8 @@ const base: Question = {
   hidden_reason: null,
   answer: null,
   history: [],
+  explanation: "Online payment needs a payment provider and fees.",
+  suggested_answer: "In person",
 };
 
 describe("QuestionField", () => {
@@ -40,21 +42,47 @@ describe("QuestionField", () => {
     const onAnswer = vi.fn();
     render(<QuestionField question={base} busy={false} onAnswer={onAnswer} />);
     await userEvent.click(screen.getByLabelText("Something else…"));
-    await userEvent.type(screen.getByPlaceholderText("Type the client's answer"), "Bank transfer");
+    await userEvent.type(screen.getByPlaceholderText("Type your answer"), "Bank transfer");
     await userEvent.click(screen.getByRole("button", { name: "Save answer" }));
     expect(onAnswer).toHaveBeenCalledWith({ value: "Bank transfer", custom: true });
   });
 
-  it("always offers Not decided yet", async () => {
+  it("explains the question and offers the suggestion as a one-click choice", async () => {
+    const onAnswer = vi.fn();
+    render(<QuestionField question={base} busy={false} onAnswer={onAnswer} />);
+    expect(screen.getByText(/Online payment needs a payment provider/)).toBeInTheDocument();
+    expect(screen.getByText(/only counts once you choose it/)).toBeInTheDocument();
+    // nothing is sent until the user presses the button
+    expect(onAnswer).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Use this suggestion: In person" }));
+    expect(onAnswer).toHaveBeenCalledWith({ value: "In person" });
+  });
+
+  it("hides the suggestion when asked, or when there is none", () => {
+    const { rerender } = render(
+      <QuestionField question={base} busy={false} onAnswer={() => {}} hideSuggestion />,
+    );
+    expect(screen.queryByRole("button", { name: /Use this suggestion/ })).not.toBeInTheDocument();
+    rerender(
+      <QuestionField
+        question={{ ...base, suggested_answer: null }}
+        busy={false}
+        onAnswer={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Use this suggestion/ })).not.toBeInTheDocument();
+  });
+
+  it("always offers Not sure yet", async () => {
     const onAnswer = vi.fn();
     render(
       <QuestionField
-        question={{ ...base, type: "date", options: [] }}
+        question={{ ...base, type: "date", options: [], suggested_answer: null }}
         busy={false}
         onAnswer={onAnswer}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Not decided yet" }));
+    await userEvent.click(screen.getByRole("button", { name: "Not sure yet" }));
     expect(onAnswer).toHaveBeenCalledWith({ not_decided: true });
   });
 
@@ -62,7 +90,7 @@ describe("QuestionField", () => {
     const onAnswer = vi.fn();
     render(
       <QuestionField
-        question={{ ...base, type: "yes_no", options: [] }}
+        question={{ ...base, type: "yes_no", options: [], suggested_answer: "No" }}
         busy={false}
         onAnswer={onAnswer}
       />,

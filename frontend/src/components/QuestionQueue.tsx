@@ -1,106 +1,167 @@
-// The short ranked question queue (top 5), plus every other question and an "add question" form.
-// Ranking is done on the server: P = max(1, D) × impact × risk ÷ effort.
+// The questions, grouped by what kind of gap they settle: Missing, Unclear, then Confirmed.
+// Inside each group the most important come first (ranked on the server:
+// P = max(1, D) × impact × risk ÷ effort). The top five are marked "Most important".
 
 import { useState } from "react";
 import type { FormEvent } from "react";
 
 import { api } from "../api/client";
 import { humanize, QUESTION_STATE_LABEL } from "../lib/labels";
+import { GROUP_COPY, groupQuestions } from "../lib/questions";
 import { answerText } from "../lib/review";
 import { useSession } from "../state/SessionContext";
 import { QUESTION_TYPES } from "../types";
-import type { AnswerBody, Question, QuestionType, RequirementRecord } from "../types";
+import type { AnswerBody, Question, QuestionType, RequirementRecord, Status } from "../types";
 import { QuestionField } from "./QuestionField";
-import { Button, Chip } from "./ui";
+import { Button, Card, Chip, MoreMenu } from "./ui";
+
+const GROUP_STYLE: Record<Status, { bar: string; pill: string; icon: string }> = {
+  missing: { bar: "bg-rose-600", pill: "bg-rose-100 text-rose-900", icon: "○" },
+  unclear: { bar: "bg-amber-500", pill: "bg-amber-100 text-amber-900", icon: "?" },
+  confirmed: { bar: "bg-emerald-600", pill: "bg-emerald-100 text-emerald-900", icon: "✓" },
+};
 
 function useQuestionActions() {
   const { run } = useSession();
   return {
     answer: (q: Question, body: AnswerBody) =>
-      run(body.not_decided ? `${q.id}: not decided yet` : `${q.id} answered`, (id) =>
+      run(body.not_decided ? `Marked “not sure yet”` : `Answer saved`, (id) =>
         api.answer(id, q.id, body),
       ),
-    defer: (q: Question) =>
-      run(`${q.id} moved to later`, (id) => api.questionOp(id, { op: "defer", question_id: q.id })),
     remove: (q: Question) =>
-      run(`${q.id} removed`, (id) => api.questionOp(id, { op: "remove", question_id: q.id })),
+      run(`Question removed`, (id) => api.questionOp(id, { op: "remove", question_id: q.id })),
   };
 }
 
-function Why({ q }: { q: Question }) {
+function QuestionCard({
+  q,
+  status,
+  top,
+  onSelectItem,
+}: {
+  q: Question;
+  status: Status;
+  top: boolean;
+  onSelectItem: (id: string) => void;
+}) {
+  const { busy } = useSession();
+  const actions = useQuestionActions();
+  const style = GROUP_STYLE[status];
   return (
-    <details className="text-xs text-stone-600">
-      <summary className="cursor-pointer">Why this rank? (priority {q.priority ?? "–"})</summary>
-      <p className="mt-1">
-        Impact {q.impact}/5 × risk of guessing {q.risk}/5 × decisions depending on it{" "}
-        {Math.max(1, q.dependents_count)} ÷ effort to answer {q.effort}/5. Impact, risk and effort
-        are AI suggestions; the formula is fixed code.
-      </p>
-    </details>
+    <li>
+      <Card className="relative overflow-hidden p-5 pl-6">
+        <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${style.bar}`} />
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {top && <Chip tone="violet">★ Most important</Chip>}
+            {q.state === "deferred" && <Chip tone="amber">Not sure yet</Chip>}
+            {q.parent_question_id && <Chip tone="sky">Follow-up</Chip>}
+            {q.decision_area && <Chip>{humanize(q.decision_area)}</Chip>}
+            {q.linked_requirements.map((rid) => (
+              <button
+                key={rid}
+                type="button"
+                className="rounded font-mono text-xs text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
+                onClick={() => onSelectItem(rid)}
+                aria-label={`Show item ${rid}`}
+              >
+                {rid}
+              </button>
+            ))}
+          </div>
+          <MoreMenu
+            label={`More actions for question ${q.id}`}
+            disabled={busy}
+            items={[
+              { label: "Remove this question", danger: true, onSelect: () => actions.remove(q) },
+            ]}
+          />
+        </div>
+        <QuestionField
+          key={`${q.id}-${q.state}`}
+          question={q}
+          busy={busy}
+          onAnswer={(b) => actions.answer(q, b)}
+        />
+      </Card>
+    </li>
   );
 }
 
 export function QuestionQueue({ onSelectItem }: { onSelectItem: (id: string) => void }) {
-  const { session, queue, busy } = useSession();
-  const actions = useQuestionActions();
+  const { session, queue } = useSession();
   if (!session) return null;
-  const others = session.questions.filter((q) => !queue.some((x) => x.id === q.id));
+  const { groups, answered, skipped, openCount } = groupQuestions(
+    session.questions,
+    session.requirements,
+  );
+  const topIds = new Set(queue.map((q) => q.id));
 
   return (
-    <div className="space-y-6">
-      {queue.length === 0 ? (
-        <p className="rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-stone-200">
-          No open questions. Add one below if something still needs the client.
-        </p>
+    <div className="space-y-8">
+      {openCount === 0 ? (
+        <Card className="p-6 text-center">
+          <p className="text-lg font-bold">🎉 All questions are answered.</p>
+          <p className="mt-1 text-sm text-slate-600">
+            Press <strong>Submit & get my brief</strong> below to see your brief.
+          </p>
+        </Card>
       ) : (
-        <ol className="space-y-3" aria-label="Questions to ask next, most important first">
-          {queue.map((q, i) => (
-            <li key={q.id} className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-stone-200">
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-stone-600">
-                <span className="font-semibold text-stone-900">#{i + 1}</span>
-                <span className="font-mono">{q.id}</span>
-                {q.state === "deferred" && <Chip tone="amber">Asked later</Chip>}
-                {q.decision_area && <Chip>{humanize(q.decision_area)}</Chip>}
-                {q.parent_question_id && (
-                  <Chip tone="sky">Follow-up to {q.parent_question_id}</Chip>
-                )}
-                {q.linked_requirements.map((rid) => (
-                  <button
-                    key={rid}
-                    type="button"
-                    className="font-mono underline underline-offset-2"
-                    onClick={() => onSelectItem(rid)}
-                  >
-                    {rid}
-                  </button>
-                ))}
-              </div>
-              <QuestionField
-                key={`${q.id}-${q.state}`}
-                question={q}
-                busy={busy}
-                onAnswer={(b) => actions.answer(q, b)}
-                onDefer={q.state === "open" ? () => actions.defer(q) : undefined}
-              />
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <Why q={q} />
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => actions.remove(q)}>
-                  Remove question
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ol>
+        groups.map((g) => (
+          <section key={g.status} aria-labelledby={`group-${g.status}`} className="space-y-3">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h3
+                id={`group-${g.status}`}
+                className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-extrabold tracking-wide uppercase ${GROUP_STYLE[g.status].pill}`}
+              >
+                <span aria-hidden="true">{GROUP_STYLE[g.status].icon}</span>
+                {GROUP_COPY[g.status].title}
+                <span className="font-bold opacity-80">({g.questions.length})</span>
+              </h3>
+              <p className="text-sm text-slate-600">{GROUP_COPY[g.status].description}</p>
+            </div>
+            <ol className="space-y-4">
+              {g.questions.map((q) => (
+                <QuestionCard
+                  key={q.id}
+                  q={q}
+                  status={g.status}
+                  top={topIds.has(q.id)}
+                  onSelectItem={onSelectItem}
+                />
+              ))}
+            </ol>
+          </section>
+        ))
       )}
 
-      {others.length > 0 && (
-        <details className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-stone-200">
+      {answered.length > 0 && (
+        <section aria-labelledby="answered-title" className="space-y-3">
+          <h3 id="answered-title" className="text-lg font-bold">
+            ✓ Your answers ({answered.length})
+          </h3>
+          <Card>
+            <ul className="divide-y divide-slate-200">
+              {answered.map((q) => (
+                <AnsweredQuestion key={q.id} q={q} />
+              ))}
+            </ul>
+          </Card>
+        </section>
+      )}
+
+      {skipped.length > 0 && (
+        <details className="text-sm text-slate-600">
           <summary className="cursor-pointer font-medium">
-            All other questions ({others.length})
+            Not needed any more ({skipped.length})
           </summary>
-          <ul className="mt-3 divide-y divide-stone-200">
-            {others.map((q) => (
-              <OtherQuestion key={q.id} q={q} />
+          <ul className="mt-2 space-y-1 pl-4">
+            {skipped.map((q) => (
+              <li key={q.id}>
+                <span className={q.state === "removed" ? "line-through" : ""}>{q.text}</span>{" "}
+                <Chip>{QUESTION_STATE_LABEL[q.state]}</Chip>
+                {q.hidden_reason && <span className="block text-xs">{q.hidden_reason}</span>}
+              </li>
             ))}
           </ul>
         </details>
@@ -111,42 +172,37 @@ export function QuestionQueue({ onSelectItem }: { onSelectItem: (id: string) => 
   );
 }
 
-function OtherQuestion({ q }: { q: Question }) {
+function AnsweredQuestion({ q }: { q: Question }) {
   const { busy } = useSession();
   const actions = useQuestionActions();
   const [changing, setChanging] = useState(false);
   return (
-    <li className="py-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs">{q.id}</span>
-        <Chip tone={q.state === "hidden" ? "sky" : "stone"}>{QUESTION_STATE_LABEL[q.state]}</Chip>
-        <span className={q.state === "removed" ? "line-through text-stone-500" : ""}>{q.text}</span>
+    <li className="p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium text-slate-900">{q.text}</p>
+          <p className="mt-0.5 text-sm text-emerald-800">
+            <span aria-hidden="true">✓ </span>
+            <strong>{answerText(q)}</strong>
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setChanging(!changing)} aria-expanded={changing}>
+          {changing ? "Cancel" : "Change"}
+        </Button>
       </div>
-      {q.answer && (
-        <p className="mt-1 text-stone-700">
-          Answer: <strong>{answerText(q)}</strong>
-        </p>
-      )}
-      {q.hidden_reason && <p className="mt-1 text-xs text-stone-600">{q.hidden_reason}</p>}
-      {q.state === "answered" && (
-        <div className="mt-2">
-          <Button size="sm" onClick={() => setChanging(!changing)} aria-expanded={changing}>
-            Change answer
-          </Button>
-          {changing && (
-            <div className="mt-2 rounded-md bg-stone-50 p-3">
-              <p className="mb-2 text-xs text-stone-600">
-                Changing an answer flags items that depend on it for review. Nothing is deleted.
-              </p>
-              <QuestionField
-                question={q}
-                busy={busy}
-                onAnswer={async (b) => {
-                  if (await actions.answer(q, b)) setChanging(false);
-                }}
-              />
-            </div>
-          )}
+      {changing && (
+        <div className="mt-3 rounded-xl bg-slate-50 p-4">
+          <p className="mb-3 text-xs text-slate-600">
+            Changing an answer marks the items that depend on it for a re-check. Nothing is deleted.
+          </p>
+          <QuestionField
+            question={q}
+            busy={busy}
+            hideSuggestion
+            onAnswer={async (b) => {
+              if (await actions.answer(q, b)) setChanging(false);
+            }}
+          />
         </div>
       )}
     </li>
@@ -188,68 +244,71 @@ function AddQuestion({ requirements }: { requirements: RequirementRecord[] }) {
     }
   };
 
-  const field = "mt-1 w-full rounded-md border border-stone-300 px-2 py-1.5 text-sm";
+  const field = "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm";
   if (!open) {
     return (
-      <Button onClick={() => setOpen(true)} aria-expanded={false}>
-        Add a question
+      <Button variant="ghost" onClick={() => setOpen(true)} aria-expanded={false}>
+        + Add your own question
       </Button>
     );
   }
   return (
-    <form
-      onSubmit={submit}
-      className="space-y-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-stone-200"
-      aria-label="Add a question"
-    >
-      <label className="block text-sm font-medium">
-        Question
-        <input className={field} value={text} onChange={(e) => setText(e.target.value)} required />
-      </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-medium">
-          Answer type
-          <select
+    <Card className="p-5">
+      <form onSubmit={submit} className="space-y-3" aria-label="Add a question">
+        <label className="block text-sm font-semibold">
+          Question
+          <input
             className={field}
-            value={type}
-            onChange={(e) => setType(e.target.value as QuestionType)}
-          >
-            {QUESTION_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {humanize(t)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-medium">
-          About requirement (optional)
-          <select className={field} value={link} onChange={(e) => setLink(e.target.value)}>
-            <option value="">None</option>
-            {requirements.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.id}: {r.text.slice(0, 60)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {type === "multiple_choice" && (
-        <label className="block text-sm font-medium">
-          Options (one per line, at least two)
-          <textarea
-            className={field}
-            rows={3}
-            value={options}
-            onChange={(e) => setOptions(e.target.value)}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            required
           />
         </label>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={busy || !text.trim()}>
-          Add question
-        </Button>
-        <Button onClick={() => setOpen(false)}>Cancel</Button>
-      </div>
-    </form>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">
+            Answer type
+            <select
+              className={field}
+              value={type}
+              onChange={(e) => setType(e.target.value as QuestionType)}
+            >
+              {QUESTION_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {humanize(t)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            About an item (optional)
+            <select className={field} value={link} onChange={(e) => setLink(e.target.value)}>
+              <option value="">None</option>
+              {requirements.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.id}: {r.text.slice(0, 60)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {type === "multiple_choice" && (
+          <label className="block text-sm font-semibold">
+            Choices (one per line, at least two)
+            <textarea
+              className={field}
+              rows={3}
+              value={options}
+              onChange={(e) => setOptions(e.target.value)}
+            />
+          </label>
+        )}
+        <div className="flex gap-2">
+          <Button type="submit" variant="dark" disabled={busy || !text.trim()}>
+            Add question
+          </Button>
+          <Button onClick={() => setOpen(false)}>Cancel</Button>
+        </div>
+      </form>
+    </Card>
   );
 }

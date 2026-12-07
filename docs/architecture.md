@@ -95,7 +95,21 @@ proxies it to :8000), so keys never reach it. `state/SessionContext.tsx` holds t
 calls the API and replaces the local copy with the returned one. Nothing is decided in the browser.
 `lib/review.ts` mirrors a few server rules (approve needs evidence, undo order) only to explain them in advance.
 
-Screens: input page (privacy warning, 5,000-character limit, example request) → workspace: original request with
-highlighted exact quotes · ranked question queue (top 5) · Confirmed/Unclear/Missing table with approve/reject/
-defer/edit and "Meanings" (Parallel Reality) · Scenarios tab · Semantic Lock · editable brief with copy and JSON download · decision history with undo. Lock blockers,
-conflicts and impact flags are shown at the top. Saved responses are labelled (rule 10).
+Screens (redesign, 2026-12-07):
+
+- **Input page:** headline, three-step guide, request box with "Try the example", 5,000-character limit, privacy
+  warning.
+- **Workspace (step 2):** Confirmed/Unclear/Missing counts; conflicts and impact flags; questions grouped Missing →
+  Unclear → Confirmed (`lib/questions.ts`: a question takes the most serious status among its linked items; one
+  with no item counts as Missing), each with "Why this matters", a suggested answer with **Use this**, the choices,
+  **Save answer** and **Not sure yet**. Answered questions can be changed. The original request with highlighted
+  exact quotes stays beside the questions. A collapsed "Review all items & extras" area holds the grouped item
+  list (Approve, Approve all, and Edit / Possible meanings / Decide later / Not needed under **More**), what-if
+  scenarios, build rules (Semantic Lock) and history with undo.
+- **Brief (step 3):** the sticky **Submit & get my brief** bar opens a dialog: preview (`lib/markdown.tsx`, React
+  elements only, no HTML injection) or edit the Markdown, then copy, download `.md`, or **Download PDF**, which uses
+  the browser's print dialog with a print-only copy of the brief. JSON download stays as a small link.
+- **Help & guide:** a collapsible section at the bottom of every page, opened by the header's Help button.
+
+Saved responses are labelled (rule 10). Status is always shown as text and icon, not colour alone; every screen
+passes an automated axe WCAG 2.1 AA scan in `e2e/a11y.spec.ts`.

@@ -8,6 +8,9 @@
 #     question: "..."                          # optional: plain question that settles the
 #                                              # condition's decision (used by E03 to ask
 #                                              # prerequisites first)
+#     why: "..."                               # optional: one plain line on why the question matters
+#     suggested: <value>                       # optional: beginner default for the condition's
+#                                              # decision (shown as a suggestion, never an answer)
 #     signals: [phrase, ...]                   # optional: wording that says the condition HOLDS.
 #                                              # Used to detect contradictions (Improvement 3):
 #                                              # two items, or an answer and an item, pointing at
@@ -27,6 +30,8 @@ online_payment:
   condition: "payment_model == online"
   affects: [gateway_selection, digital_refund_policy, payment_confirmation]
   question: How should customers pay for their orders?
+  why: Online payment needs a payment provider, fees and a refund policy. Paying in person is simpler to start with.
+  suggested: in_person
   signals: [pay online, online payment, online payments, card payment, card payments, pay by card,
             checkout, stripe, paypal, apple pay, google pay]
 
@@ -42,6 +47,7 @@ online_ordering:
   condition: "ordering == online"
   affects: [payment_model, order_confirmation, stock_tracking, order_notifications]
   question: Should customers be able to order online through the website?
+  why: Online ordering adds an order form, notifications and someone to handle orders every day.
   signals: [order online, orders online, online orders, online ordering, online shop, online store,
             shopping cart, add to cart]
 
@@ -50,6 +56,7 @@ user_accounts:
   condition: "user_accounts == yes"
   affects: [login_method, password_reset, privacy_policy, data_retention]
   question: Should customers be able to create accounts on the site?
+  why: Accounts mean logins, password resets and storing personal data, which adds work and privacy rules.
   signals: [customer accounts, user accounts, client login, login area, log in, sign up,
             create an account, member area, members area]
 
@@ -58,6 +65,7 @@ multiple_languages:
   condition: "languages == multiple"
   affects: [translation_responsibility, language_switcher]
   question: Does the site need to be in more than one language?
+  why: Every extra language means translating and updating each page twice.
   signals: [multilingual, bilingual, two languages, several languages, translated, translations]
 
 client_edits_content:
@@ -65,6 +73,7 @@ client_edits_content:
   condition: "content_updates == client"
   affects: [cms_choice, client_training]
   question: Who will update the site's content after launch?
+  why: If you update it yourself, the site needs a simple editor and a short training session.
   signals: [update it ourselves, update the site ourselves, edit it ourselves, edit the content ourselves]
 
 booking:
@@ -72,6 +81,7 @@ booking:
   condition: "booking == yes"
   affects: [availability_rules, booking_confirmation, cancellation_policy]
   question: Should customers be able to book appointments or reservations online?
+  why: Online booking needs a calendar, reminders and rules for cancellations.
   signals: [book online, online booking, online bookings, book classes, book appointments,
             book apointments, book a table, reservations online]
 

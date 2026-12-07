@@ -157,7 +157,16 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
         ],
         "checklist": checklist,
         "acceptance_criteria": done_items,
-        "remaining_questions": [{"id": q.id, "text": q.text} for q in remaining],
+        # Suggested answers are listed as AI suggestions, never as decisions (rules 4 and 5).
+        "remaining_questions": [
+            {
+                "id": q.id,
+                "text": q.text,
+                "explanation": q.explanation,
+                "suggested_answer": q.suggested_answer,
+            }
+            for q in remaining
+        ],
         "lock": lock.model_dump(mode="json"),
         "tbc": TBC,
     }

@@ -5,15 +5,25 @@
 BriefReady turns one vague project request into an evidence-backed, editable brief for freelancers and small teams.
 **AI reads. Code checks. People decide.**
 
+**Live demo:** https://brief-ready-xl64.onrender.com. It runs on a free plan: the first visit after 15 idle minutes takes
+about a minute to wake up. Use synthetic requests only.
+
 You paste one client request. BriefReady:
 
 1. Keeps the original text unchanged and shows it next to the review.
 2. Splits it into small requirements. Each one gets a stable ID (`REQ-001`), an exact quote from the request, and a
    label: **Confirmed**, **Unclear** or **Missing**.
-3. Asks a short, ranked list of clarifying questions (top 5).
+3. Asks plain-language clarifying questions, grouped as **Missing**, **Unclear** and **Confirmed**, with the most
+   important ones marked. Each question says why it matters and offers a beginner-friendly suggested answer. The
+   suggestion counts only if you press **Use this**.
 4. Lets you approve, reject, defer or edit each item and record the client's answers. Every action can be undone.
-5. Exports an editable Markdown brief with a checklist, acceptance criteria and a **Semantic Lock**: Must implement,
-   Must not implement, Must not decide without approval.
+5. **Submit & get my brief** opens an editable brief with a checklist, acceptance criteria and a **Semantic Lock**
+   (Must implement, Must not implement, Must not decide without approval). Copy it, download it as Markdown, or save
+   it as a PDF from the browser's print dialog. Unanswered questions stay "To be confirmed", with the suggestion shown
+   as "AI suggestion, not agreed".
+
+A **Help & guide** section at the bottom of every page (or the **❓ Help** button in the header) explains each step and
+every button.
 
 ## Quick start
 
@@ -43,7 +53,8 @@ paste ─► EXTRACT (LLM) ─► VALIDATE (code) ─► REGISTER ─► CLARIFY
 - **Nothing is Confirmed without proof.** An item is Confirmed only with a validated exact quote or a recorded
   client answer. Vague words ("modern", "soon", "maybe") keep an item Unclear. Missing items never get a quote.
 - **AI suggestions are labelled.** Every record says where it came from: client quote, client answer, user edit or
-  AI suggestion. Only the first three can reach the brief.
+  AI suggestion. Only the first three can reach the brief. Suggested answers to questions are never filled in for
+  you: an unanswered question stays "To be confirmed" in the brief, with the suggestion labelled as not agreed.
 - **Changes never delete.** When an answer changes, the items that depend on it are flagged for review. History is kept.
 - **The request is untrusted data.** It is wrapped in delimiters in every prompt. The LLM has no tools and takes no
   actions. If the request contains text that looks like an instruction to the AI ("ignore all previous
@@ -123,6 +134,10 @@ the [Dockerfile](Dockerfile): one container serving the API and the app.
 3. When Render asks for `GROQ_API_KEY`, paste your Groq key. Keys are stored in Render, never in the repository.
    To use Gemini as well, add `GEMINI_API_KEY` later under the service's **Environment** settings.
 4. Click **Apply**. Render builds the image, and the app runs at `https://<service-name>.onrender.com`.
+
+If you create the service as a plain **Web Service** instead of a Blueprint, Render ignores `render.yaml`. Add
+`GROQ_API_KEY`, `GROQ_MODEL` and `GROQ_REASONING_EFFORT` under **Environment** yourself. The other settings are built
+into the image.
 
 Notes on the free plan:
 - The service sleeps after 15 minutes without visits, and the next visit takes about a minute to wake it.

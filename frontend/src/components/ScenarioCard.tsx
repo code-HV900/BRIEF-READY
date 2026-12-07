@@ -24,11 +24,11 @@ export function ScenarioCard({
   return (
     <article
       aria-labelledby={`${s.id}-title`}
-      className="space-y-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-stone-200"
+      className="space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
     >
-      <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
         <span className="font-mono">{s.id}</span>
-        <Chip tone={s.origin === "llm" ? "amber" : "stone"}>
+        <Chip tone={s.origin === "llm" ? "amber" : "slate"}>
           {s.origin === "llm" ? "Proposed by AI" : "Standard scenario"}
         </Chip>
         {s.decision_area && <Chip>{humanize(s.decision_area)}</Chip>}
@@ -54,7 +54,7 @@ export function ScenarioCard({
         <div className="rounded-md bg-emerald-50 p-3 text-sm ring-1 ring-emerald-300">
           <p className="font-medium">✓ Client chose: {chosen.label}</p>
           <p className="mt-1">Business rule: {chosen.rule}</p>
-          <p className="mt-1 text-xs text-stone-600">
+          <p className="mt-1 text-xs text-slate-600">
             Added to the Semantic Lock and the brief. Undo it from History to choose again.
           </p>
         </div>
@@ -85,7 +85,7 @@ export function ScenarioCard({
                 />
                 <span>
                   <span className="font-medium">{r.label}</span>
-                  <span className="block text-xs text-stone-600">Rule: {r.rule}</span>
+                  <span className="block text-xs text-slate-600">Rule: {r.rule}</span>
                 </span>
               </label>
             ))}
@@ -105,14 +105,14 @@ export function ScenarioList({ onSelectItem }: { onSelectItem: (id: string) => v
 
   if (session.scenarios.length === 0 && "scenarios" in session.prompt_versions) {
     return (
-      <p className="rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-stone-200">
+      <p className="rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-slate-200">
         No standard scenario fits this request, and the AI proposed none. Use the questions instead.
       </p>
     );
   }
   if (session.scenarios.length === 0) {
     return (
-      <div className="space-y-3 rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-stone-200">
+      <div className="space-y-3 rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-slate-200">
         <p>
           Ask the client about concrete situations, such as two customers ordering the last cake,
           instead of abstract rules. The cards come from a standard set that matches this request;
@@ -131,7 +131,7 @@ export function ScenarioList({ onSelectItem }: { onSelectItem: (id: string) => v
   }
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-slate-600">
         Read each situation to the client and record what they choose. Their choice becomes a
         business rule in the brief and adds one follow-up question.
       </p>

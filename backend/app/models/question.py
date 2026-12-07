@@ -10,6 +10,50 @@ from app.models.requirement import REQ_ID_PATTERN, ChangeEvent, utc_now
 
 Q_ID_PATTERN = r"^Q-\d{3,}$"
 SCORE_DEFAULT = 3
+EXPLANATION_MAX = 300
+SUGGESTION_MAX = 200
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def normalise_suggestion(qtype: QuestionType, options: list[str], raw: object) -> str | None:
+    """Turn an AI-proposed default answer into one the question can accept, or None.
+
+    multiple_choice -> the matching option's exact text; yes_no -> "Yes" / "No";
+    number -> a plain number; date -> YYYY-MM-DD; text -> trimmed text. Anything else is dropped,
+    so a suggestion can never be an answer the form could not record.
+    """
+    if raw is None or isinstance(raw, bool) and qtype is not QuestionType.YES_NO:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    if qtype is QuestionType.MULTIPLE_CHOICE:
+        wanted = _plain(text)
+        return next((o for o in options if _plain(o) == wanted), None)
+    if qtype is QuestionType.YES_NO:
+        word = _plain(text).split(" ")[0] if not isinstance(raw, bool) else ("yes" if raw else "no")
+        return {"yes": "Yes", "true": "Yes", "no": "No", "false": "No"}.get(word)
+    if qtype is QuestionType.NUMBER:
+        try:
+            number = float(text.replace(",", ""))
+        except ValueError:
+            return None
+        return str(int(number)) if number.is_integer() else str(number)
+    if qtype is QuestionType.DATE:
+        return text if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
+    return text[:SUGGESTION_MAX]
+
+
+def clean_explanation(raw: object) -> str | None:
+    text = " ".join(str(raw).split()) if raw is not None else ""
+    if not text:
+        return None
+    return text if len(text) <= EXPLANATION_MAX else text[: EXPLANATION_MAX - 1].rstrip() + "…"
+
+
 SCORE_MIN = 1
 SCORE_MAX = 5
 
@@ -74,6 +118,10 @@ class Question(_ScoredQuestion):
     linked_requirements: list[str] = Field(default_factory=list)
     decision_area: str | None = None
     decision_key: str | None = None  # key in knowledge/dependency_map.yaml, if any
+    # Plain-language "why this matters", and a beginner-friendly default answer. Both are AI or
+    # template suggestions: the default only becomes an answer when a person picks it (rule 4).
+    explanation: str | None = Field(default=None, max_length=EXPLANATION_MAX)
+    suggested_answer: str | None = Field(default=None, max_length=SUGGESTION_MAX)
     source_type: SourceType = SourceType.AI_SUGGESTION
     parent_question_id: str | None = Field(default=None, pattern=Q_ID_PATTERN)
     dependents_count: int = Field(default=0, ge=0)  # D in P(q), filled by E08
@@ -105,6 +153,11 @@ class Question(_ScoredQuestion):
             raise ValueError("an answered question needs an answer")
         if self.answer is not None:
             _check_answer_type(self.type, self.options, self.answer)
+        if self.suggested_answer is not None and (
+            normalise_suggestion(self.type, self.options, self.suggested_answer)
+            != self.suggested_answer
+        ):
+            raise ValueError("the suggested answer must be one the question can accept")
         return self
 
 
@@ -149,6 +202,8 @@ class QuestionCandidate(_ScoredQuestion):
                 "linked_requirements",
                 "decision_area",
                 "decision_key",
+                "explanation",
+                "suggested_answer",
                 "impact",
                 "risk",
                 "effort",
@@ -162,6 +217,8 @@ class QuestionCandidate(_ScoredQuestion):
     linked_requirements: list[str] = Field(default_factory=list)
     decision_area: str | None = None
     decision_key: str | None = None  # key in knowledge/dependency_map.yaml, if any
+    explanation: str | None = None
+    suggested_answer: str | int | float | bool | None = None
 
 
 class QuestionsOutput(BaseModel):

@@ -59,6 +59,10 @@ export interface Question {
   linked_requirements: string[];
   decision_area: string | null;
   decision_key: string | null; // key in knowledge/dependency_map.yaml
+  /** Plain-language "why this matters". */
+  explanation: string | null;
+  /** Beginner-friendly default. An AI suggestion: it is an answer only once the user picks it. */
+  suggested_answer: string | null;
   source_type: SourceType;
   parent_question_id: string | null;
   impact: number; // 1-5

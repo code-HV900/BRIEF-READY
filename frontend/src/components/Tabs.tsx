@@ -52,7 +52,7 @@ export function Tabs({ tabs, active, onChange, label }: Props) {
       <div
         role="tablist"
         aria-label={label}
-        className="flex flex-wrap gap-1 border-b border-stone-300"
+        className="flex flex-wrap gap-1 border-b border-slate-300"
         onKeyDown={onKey}
       >
         {tabs.map((t, i) => {
@@ -70,11 +70,11 @@ export function Tabs({ tabs, active, onChange, label }: Props) {
               aria-controls={`panel-${t.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(t.id)}
-              className={`-mb-px rounded-t-md border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-sky-600 ${selected ? "border-stone-300 border-b-stone-50 bg-stone-50" : "border-transparent text-stone-600 hover:text-stone-900"}`}
+              className={`-mb-px rounded-t-md border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-violet-600 ${selected ? "border-slate-300 border-b-slate-50 bg-slate-50" : "border-transparent text-slate-600 hover:text-slate-900"}`}
             >
               {t.label}
               {t.badge && (
-                <span className="ml-1.5 rounded-full bg-stone-200 px-1.5 text-xs text-stone-800">
+                <span className="ml-1.5 rounded-full bg-slate-200 px-1.5 text-xs text-slate-800">
                   {t.badge}
                 </span>
               )}
@@ -90,7 +90,7 @@ export function Tabs({ tabs, active, onChange, label }: Props) {
           aria-labelledby={`tab-${t.id}`}
           hidden={i !== index}
           tabIndex={0}
-          className="pt-4 focus-visible:outline-2 focus-visible:outline-sky-600"
+          className="pt-4 focus-visible:outline-2 focus-visible:outline-violet-600"
         >
           {i === index && t.content}
         </div>

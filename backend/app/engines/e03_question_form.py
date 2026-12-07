@@ -9,6 +9,10 @@ One LLM call drafts clarifying questions for Unclear and Missing items. Python t
 
 Every question also allows a custom answer and "Not decided yet" (the Answer model supports both).
 If the LLM step fails, deterministic fallback questions come from decision_areas.yaml.
+
+Each question can carry a plain "why this matters" (explanation) and a beginner-friendly
+suggested answer. Code checks the suggestion fits the question (an offered option, yes/no, a
+number...) and drops it otherwise. It stays a suggestion until a person picks it (rule 4).
 """
 
 import json
@@ -16,25 +20,43 @@ from collections.abc import Iterable
 
 from pydantic import ValidationError
 
-from app.engines.e01_extraction import load_areas, normalise_area
+from app.engines.e01_extraction import find_vague_terms, load_areas, normalise_area
 from app.engines.e02_evidence import next_id
 from app.engines.e08_dependencies import (
     decision_question,
+    decision_suggestion,
     decision_values,
+    decision_why,
     known_decisions,
     prerequisites,
 )
 from app.llm.base import LLMChain, LLMResult, load_prompt, render, wrap_untrusted
 from app.models.enums import QuestionType, ReviewState, SourceType, Status
-from app.models.question import Question, QuestionCandidate, QuestionsOutput
+from app.models.question import (
+    Question,
+    QuestionCandidate,
+    QuestionsOutput,
+    clean_explanation,
+    normalise_suggestion,
+)
 from app.models.requirement import RequirementRecord
 
-QUESTIONS_PROMPT = ("questions", "v2")
+QUESTIONS_PROMPT = ("questions", "v3")
 MAX_QUESTIONS = 12
 
 
 def value_label(value: str) -> str:
     return value.replace("_", " ").capitalize()
+
+
+def _map_suggestion(key: str | None, qtype: QuestionType, options: list[str]) -> str | None:
+    """The dependency map's beginner default for `key`, as the question would phrase it."""
+    value = decision_suggestion(key) if key else None
+    if value is None:
+        return None
+    if qtype is QuestionType.YES_NO:
+        return normalise_suggestion(qtype, options, "yes" if value == "yes" else "no")
+    return normalise_suggestion(qtype, options, value_label(value))
 
 
 def open_items(records: Iterable[RequirementRecord]) -> list[RequirementRecord]:
@@ -139,6 +161,10 @@ def build_questions(
         elif qtype is not QuestionType.MULTIPLE_CHOICE:
             options = []
         options = list(dict.fromkeys(options))
+        suggested = normalise_suggestion(qtype, options, cand.suggested_answer)
+        if suggested is None:
+            suggested = _map_suggestion(key, qtype, options)
+        explanation = clean_explanation(cand.explanation) or (decision_why(key) if key else None)
 
         qid = next_id("Q", ids)
         try:
@@ -150,6 +176,8 @@ def build_questions(
                 linked_requirements=links,
                 decision_area=area,
                 decision_key=key,
+                explanation=explanation,
+                suggested_answer=suggested,
                 source_type=SourceType.AI_SUGGESTION,
                 impact=cand.impact,
                 risk=cand.risk,
@@ -178,15 +206,18 @@ def _add_prerequisites(questions: list[Question], ids: list[str]) -> list[Questi
             qid = next_id("Q", ids)
             ids.append(qid)
             asked.add(pre)
+            options = [value_label(v) for v in values]
             out.append(
                 Question(
                     id=qid,
                     text=text,
                     type=QuestionType.MULTIPLE_CHOICE,
-                    options=[value_label(v) for v in values],
+                    options=options,
                     linked_requirements=q.linked_requirements,
                     decision_area=q.decision_area,
                     decision_key=pre,
+                    explanation=clean_explanation(decision_why(pre)),
+                    suggested_answer=_map_suggestion(pre, QuestionType.MULTIPLE_CHOICE, options),
                     source_type=SourceType.AI_SUGGESTION,
                     impact=max(q.impact, 4),
                     risk=max(q.risk, 4),
@@ -199,19 +230,41 @@ def _add_prerequisites(questions: list[Question], ids: list[str]) -> list[Questi
 def fallback_questions(
     records: Iterable[RequirementRecord], existing_ids: Iterable[str] = ()
 ) -> list[Question]:
-    """Deterministic questions when the LLM step fails: one per open item, in plain language."""
+    """Deterministic questions when the LLM step fails: one per open item, in plain language.
+
+    Missing areas use the beginner-friendly multiple-choice version from decision_areas.yaml
+    (options, a short "why" and a suggested default). Unclear items quote the client's words and
+    explain what is unclear about them.
+    """
     areas = {a.key: a for a in load_areas()}
     ids = list(existing_ids)
     asked_areas: set[str] = set()
     out: list[Question] = []
     for r in open_items(records):
+        qtype, options = QuestionType.TEXT, []
+        explanation: str | None = None
+        suggested: str | None = None
         if r.status is Status.MISSING:
             if r.decision_area in asked_areas or r.decision_area not in areas:
                 continue
             asked_areas.add(r.decision_area)
-            text = areas[r.decision_area].question
+            area = areas[r.decision_area]
+            text, explanation = area.question, area.why
+            if area.simple_question and len(area.options) >= 2:
+                text, qtype, options = (
+                    area.simple_question,
+                    QuestionType.MULTIPLE_CHOICE,
+                    list(area.options),
+                )
+                suggested = normalise_suggestion(qtype, options, area.suggested)
         elif r.quote:
-            text = f'What exactly do you mean by "{r.quote}"?'
+            text = f'The request says "{r.quote}". What exactly should that mean for this project?'
+            vague = find_vague_terms(r.quote)
+            explanation = (
+                f"{vague[0][1].reason} A concrete example or number makes it clear."
+                if vague
+                else "The request mentions this, but not in enough detail to build it."
+            )
         else:
             text = f"Can you confirm or correct this: {r.text}?"
         qid = next_id("Q", ids)
@@ -220,9 +273,12 @@ def fallback_questions(
             Question(
                 id=qid,
                 text=text,
-                type=QuestionType.TEXT,
+                type=qtype,
+                options=options,
                 linked_requirements=[r.id],
                 decision_area=r.decision_area,
+                explanation=clean_explanation(explanation),
+                suggested_answer=suggested,
                 source_type=SourceType.AI_SUGGESTION,
             )
         )

@@ -24,7 +24,7 @@ const GROUPS: { key: keyof SemanticLock; title: string; note: string; style: str
 ];
 
 export function SemanticLockPanel({ lock }: { lock: SemanticLock | null }) {
-  if (!lock) return <p className="text-sm text-stone-600">The lock is built after analysis.</p>;
+  if (!lock) return <p className="text-sm text-slate-600">The lock is built after analysis.</p>;
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       {GROUPS.map((g) => {
@@ -33,20 +33,20 @@ export function SemanticLockPanel({ lock }: { lock: SemanticLock | null }) {
           <section
             key={g.key}
             aria-labelledby={`lock-${g.key}`}
-            className={`rounded-lg bg-white p-4 shadow-sm ring-1 ${g.style}`}
+            className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ${g.style}`}
           >
             <h3 id={`lock-${g.key}`} className="font-semibold">
               {g.title} ({entries.length})
             </h3>
-            <p className="mb-2 text-xs text-stone-600">{g.note}</p>
+            <p className="mb-2 text-xs text-slate-600">{g.note}</p>
             {entries.length === 0 ? (
-              <p className="text-sm text-stone-500">Nothing yet.</p>
+              <p className="text-sm text-slate-500">Nothing yet.</p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {entries.map((e) => (
                   <li key={e.item_id}>
                     <span className="font-mono text-xs">{e.item_id}</span> {e.text}
-                    <span className="block text-xs text-stone-500">{e.reason}</span>
+                    <span className="block text-xs text-slate-500">{e.reason}</span>
                   </li>
                 ))}
               </ul>

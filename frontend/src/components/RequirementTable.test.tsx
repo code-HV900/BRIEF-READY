@@ -35,7 +35,7 @@ describe("evidenceText", () => {
 });
 
 describe("RequirementTable", () => {
-  it("shows status as text and disables approve without evidence", () => {
+  const renderTable = () =>
     render(
       <SessionProvider>
         <RequirementTable
@@ -45,11 +45,33 @@ describe("RequirementTable", () => {
         />
       </SessionProvider>,
     );
+
+  it("groups items as Confirmed, Unclear and Missing, with the status as text", () => {
+    renderTable();
+    for (const status of ["Confirmed", "Unclear", "Missing"]) {
+      const n = SESSION.requirements.filter((r) => r.status === status.toLowerCase()).length;
+      expect(screen.getByRole("heading", { name: `${status} (${n})` })).toBeInTheDocument();
+    }
+  });
+
+  it("offers no Approve button without evidence, and says why", () => {
+    renderTable();
     const missing = SESSION.requirements.find((r) => r.status === "missing")!;
-    const row = screen.getByRole("button", { name: missing.id }).closest("tr")!;
-    expect(within(row).getByText("Missing")).toBeInTheDocument();
-    expect(within(row).getByRole("button", { name: "Approve" })).toBeDisabled();
-    expect(within(row).getByText(/No evidence yet/)).toBeInTheDocument();
-    expect(req("REQ-001").id).toBe("REQ-001");
+    const item = screen.getByRole("button", { name: `Select ${missing.id}` }).closest("li")!;
+    expect(within(item).getByText("Missing")).toBeInTheDocument();
+    expect(within(item).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(within(item).getByText(/No evidence yet/)).toBeInTheDocument();
+  });
+
+  it("offers Approve all only for items that can be approved", () => {
+    renderTable();
+    const n = SESSION.requirements.filter(
+      (r) =>
+        r.status === "confirmed" && approveBlocker(r) === null && r.review_state !== "rejected",
+    ).length;
+    expect(screen.getByRole("button", { name: `✓ Approve all ${n}` })).toBeEnabled();
+    const confirmed = req("REQ-001");
+    const item = screen.getByRole("button", { name: `Select ${confirmed.id}` }).closest("li")!;
+    expect(within(item).getByRole("button", { name: "Approve" })).toBeEnabled();
   });
 });

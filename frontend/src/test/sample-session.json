@@ -20,7 +20,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794542Z",
+            "timestamp": "2026-12-07T10:43:33.998981Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -46,7 +46,7 @@
         "linked_questions": ["Q-004"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794632Z",
+            "timestamp": "2026-12-07T10:43:33.999040Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -72,7 +72,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794666Z",
+            "timestamp": "2026-12-07T10:43:33.999071Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -98,7 +98,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794698Z",
+            "timestamp": "2026-12-07T10:43:33.999102Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -124,7 +124,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794723Z",
+            "timestamp": "2026-12-07T10:43:33.999126Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -150,7 +150,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794754Z",
+            "timestamp": "2026-12-07T10:43:33.999156Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -176,7 +176,7 @@
         "linked_questions": ["Q-003"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794785Z",
+            "timestamp": "2026-12-07T10:43:33.999185Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -202,7 +202,7 @@
         "linked_questions": ["Q-001"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794815Z",
+            "timestamp": "2026-12-07T10:43:33.999214Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -228,7 +228,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794851Z",
+            "timestamp": "2026-12-07T10:43:33.999248Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -254,7 +254,7 @@
         "linked_questions": [],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794893Z",
+            "timestamp": "2026-12-07T10:43:33.999291Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -280,7 +280,7 @@
         "linked_questions": ["Q-001"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794939Z",
+            "timestamp": "2026-12-07T10:43:33.999333Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -306,7 +306,7 @@
         "linked_questions": ["Q-010", "Q-002"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794946Z",
+            "timestamp": "2026-12-07T10:43:33.999340Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -332,7 +332,7 @@
         "linked_questions": ["Q-005"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794990Z",
+            "timestamp": "2026-12-07T10:43:34.004676Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -358,7 +358,7 @@
         "linked_questions": ["Q-006"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.794997Z",
+            "timestamp": "2026-12-07T10:43:34.004691Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -384,7 +384,7 @@
         "linked_questions": ["Q-007"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.795167Z",
+            "timestamp": "2026-12-07T10:43:34.004855Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -410,7 +410,7 @@
         "linked_questions": ["Q-006"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.795173Z",
+            "timestamp": "2026-12-07T10:43:34.004861Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -436,7 +436,7 @@
         "linked_questions": ["Q-008"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.795178Z",
+            "timestamp": "2026-12-07T10:43:34.004867Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -462,7 +462,7 @@
         "linked_questions": ["Q-009"],
         "history": [
           {
-            "timestamp": "2026-12-06T10:51:12.795183Z",
+            "timestamp": "2026-12-07T10:43:34.004872Z",
             "actor": "system",
             "action": "created",
             "source_type": "ai_suggestion",
@@ -486,6 +486,8 @@
         "linked_requirements": ["REQ-012"],
         "decision_area": "functions_and_content",
         "decision_key": "payment_model",
+        "explanation": "Online payment needs a payment provider, fees and a refund policy. Paying in person is simpler to start with.",
+        "suggested_answer": "In person",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 5,
@@ -506,6 +508,8 @@
         "linked_requirements": ["REQ-008", "REQ-011"],
         "decision_area": "timeline",
         "decision_key": "launch_date",
+        "explanation": "The request gives two different dates. One clear launch date lets the work be planned backwards from it.",
+        "suggested_answer": "March 10",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 2,
@@ -526,6 +530,8 @@
         "linked_requirements": ["REQ-013"],
         "decision_area": "deliverables",
         "decision_key": null,
+        "explanation": "This lists exactly what you receive at the end, so nothing is forgotten.",
+        "suggested_answer": "A working website with the pages above, plus logins and short instructions",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -546,6 +552,8 @@
         "linked_requirements": ["REQ-007"],
         "decision_area": "scope",
         "decision_key": null,
+        "explanation": "A blog needs regular new posts. Adding it later keeps the first version smaller and on time.",
+        "suggested_answer": "Add in a later phase",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -566,6 +574,8 @@
         "linked_requirements": ["REQ-012"],
         "decision_area": "functions_and_content",
         "decision_key": "gateway_selection",
+        "explanation": "Card payments are what most customers expect. Each extra payment method adds setup work and fees.",
+        "suggested_answer": "Credit card",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -586,6 +596,8 @@
         "linked_requirements": ["REQ-015"],
         "decision_area": "budget_and_resources",
         "decision_key": "budget",
+        "explanation": "The budget decides how much can be built in the first version. A range is enough.",
+        "suggested_answer": "$1,000 - $3,000",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -606,6 +618,8 @@
         "linked_requirements": ["REQ-002"],
         "decision_area": "quality_needs",
         "decision_key": null,
+        "explanation": "\"Modern\" means different things to different people. Describing the look, or naming sites you like, makes it clear.",
+        "suggested_answer": "A clean, simple look using our logo colours",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -626,6 +640,8 @@
         "linked_requirements": ["REQ-017"],
         "decision_area": "process_revisions_and_approvals",
         "decision_key": "revision_rounds",
+        "explanation": "Agreeing the number of change rounds up front avoids extra costs and delays.",
+        "suggested_answer": "2 rounds",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -646,6 +662,8 @@
         "linked_requirements": ["REQ-018"],
         "decision_area": "definition_of_done",
         "decision_key": null,
+        "explanation": "A clear finish line makes sign-off and final payment simple.",
+        "suggested_answer": "All pages work on phone and computer, and I have approved them",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -666,6 +684,8 @@
         "linked_requirements": ["REQ-014", "REQ-016"],
         "decision_area": "users_and_stakeholders",
         "decision_key": null,
+        "explanation": "Knowing who gives feedback and final approval avoids mixed messages and delays.",
+        "suggested_answer": "Just me, the owner",
         "source_type": "ai_suggestion",
         "parent_question_id": null,
         "dependents_count": 0,
@@ -802,11 +822,11 @@
         }
       ]
     },
-    "created_at": "2026-12-06T10:51:12.787105Z",
+    "created_at": "2026-12-07T10:43:33.991114Z",
     "prompt_versions": {
       "system": "system_v1",
       "extract": "extract_v1",
-      "questions": "questions_v1"
+      "questions": "questions_v3"
     },
     "model_used": "fixture/saved-responses",
     "used_saved_responses": true,
@@ -824,6 +844,8 @@
       "linked_requirements": ["REQ-012"],
       "decision_area": "functions_and_content",
       "decision_key": "payment_model",
+      "explanation": "Online payment needs a payment provider, fees and a refund policy. Paying in person is simpler to start with.",
+      "suggested_answer": "In person",
       "source_type": "ai_suggestion",
       "parent_question_id": null,
       "dependents_count": 5,
@@ -844,6 +866,8 @@
       "linked_requirements": ["REQ-008", "REQ-011"],
       "decision_area": "timeline",
       "decision_key": "launch_date",
+      "explanation": "The request gives two different dates. One clear launch date lets the work be planned backwards from it.",
+      "suggested_answer": "March 10",
       "source_type": "ai_suggestion",
       "parent_question_id": null,
       "dependents_count": 2,
@@ -864,6 +888,8 @@
       "linked_requirements": ["REQ-013"],
       "decision_area": "deliverables",
       "decision_key": null,
+      "explanation": "This lists exactly what you receive at the end, so nothing is forgotten.",
+      "suggested_answer": "A working website with the pages above, plus logins and short instructions",
       "source_type": "ai_suggestion",
       "parent_question_id": null,
       "dependents_count": 0,
@@ -884,6 +910,8 @@
       "linked_requirements": ["REQ-007"],
       "decision_area": "scope",
       "decision_key": null,
+      "explanation": "A blog needs regular new posts. Adding it later keeps the first version smaller and on time.",
+      "suggested_answer": "Add in a later phase",
       "source_type": "ai_suggestion",
       "parent_question_id": null,
       "dependents_count": 0,
@@ -904,6 +932,8 @@
       "linked_requirements": ["REQ-012"],
       "decision_area": "functions_and_content",
       "decision_key": "gateway_selection",
+      "explanation": "Card payments are what most customers expect. Each extra payment method adds setup work and fees.",
+      "suggested_answer": "Credit card",
       "source_type": "ai_suggestion",
       "parent_question_id": null,
       "dependents_count": 0,

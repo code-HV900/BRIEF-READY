@@ -381,3 +381,43 @@ Format: date · decision · reason · approved by
   - In-memory sessions are lost on sleep.
   - The Docker image is still built only by the host (no Docker locally).
 - **Open:** the GitHub push and Render setup need V Harshith's accounts.
+
+### 2026-12-07 · Live on Render
+- **URL:** https://brief-ready-xl64.onrender.com
+- **Code:** a private GitHub repo, `code-HV900/BRIEF-READY`.
+- **Setup:** the service was created as a plain Web Service, so `render.yaml` was not applied. The Groq settings were
+  added by hand under Environment.
+- **Live checks (2026-12-07):**
+  - Health: groq active. Homepage OK; security headers present.
+  - Example request: saved responses, labelled, 18 items.
+  - New request: groq/openai/gpt-oss-120b, 3/1/9 C/U/M, 9 questions.
+  - Injection request: the injected item is Unclear and `injection_suspect`, and every quote is exact. Groq's rate
+    limit hit the question step once; standard templates were used, with a notice.
+- **First visit after sleep:** about 13 s in our check.
+
+### 2026-12-07 · Beginner-friendly redesign
+- **Asked for by:** V Harshith, after using the live site. The UI should be simpler and bolder; questions grouped
+  as Unclear / Confirmed / Missing; questions easier for non-experts; a Submit button that gives the brief as
+  Markdown or PDF; a help section; fewer buttons.
+- **Decisions (approved by V Harshith):**
+  - **Unanswered questions: suggest, user confirms.** Each question shows a beginner suggestion and a **Use this**
+    button. A suggestion never counts as an answer until pressed (rules 4 and 5). In the brief, open questions stay
+    "To be confirmed" and the suggestion is labelled "AI suggestion, not agreed".
+  - **Data model change:** `Question` gains `explanation` and `suggested_answer`. A suggestion must fit the
+    question type (an exact option, Yes/No, a number or an ISO date); otherwise it is dropped. Rewording a question
+    clears both; undo restores them.
+  - **PDF via the browser's print dialog**, with a print-only layout. No new dependency.
+- **Other choices:**
+  - New prompt `questions_v3.md`. When the LLM is unavailable, template questions use new beginner wording,
+    options, "why" lines and suggestions in `decision_areas.yaml` and `dependency_map.yaml`.
+  - The saved question responses for the example were **augmented by hand** (explanation and suggestion per
+    question, labelled in the file) rather than re-recorded, so question IDs used across the tests stay stable.
+    They are labelled demo data, like the rest of the saved responses.
+  - A question's group is the most serious status among its linked items; questions with no linked item count as
+    Missing.
+  - Removed from the main screen: the separate "Ask later" button (merged into **Not sure yet**, which keeps the
+    question open), the lock-blockers panel (the brief dialog now lists what is still pending, with **Approve
+    all**), and the top-level tabs. Rare item actions sit under **More**.
+  - Fixed while testing: the Markdown preview merged a numbered list into a following bullet list.
+- **Checks:** `./scripts/check.sh` passes: backend 335 tests, frontend 37 unit tests, 5 Playwright tests including
+  the axe WCAG 2.1 AA scan of every screen and the brief dialog.
