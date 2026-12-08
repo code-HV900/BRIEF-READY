@@ -8,16 +8,22 @@ client quote, a client answer, or an approved user edit. No LLM is used here yet
 The output is Markdown text, not HTML. The UI must escape it when rendering (CLAUDE.md §8).
 """
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from app.engines.e01_extraction import DecisionArea, load_areas
-from app.engines.e03_question_form import covering_question, detect_project_types
+from app.engines.e01_extraction import DecisionArea, load_areas, load_vague_groups
+from app.engines.e03_question_form import (
+    covering_question,
+    detect_project_types,
+    load_project_types,
+)
 from app.engines.e04_ranking import rank
 from app.engines.e07_decisions import answer_label
+from app.engines.e08_dependencies import load_opposites, one_typo
 from app.engines.e09_semantic_lock import build_lock
 from app.models.enums import (
     Category,
@@ -28,6 +34,7 @@ from app.models.enums import (
     SourceType,
     Status,
 )
+from app.models.question import Question
 from app.models.requirement import RequirementRecord
 from app.models.session import ProjectSession
 
@@ -147,8 +154,31 @@ def _summary_value(r: RequirementRecord, area_label: str) -> str:
     text = r.text.strip().rstrip(".")
     if r.source_type is SourceType.CLIENT_ANSWER and r.quote and ANSWER_MARK in text:
         return f'{text.split(ANSWER_MARK, 1)[1]} (the request said "{r.quote}")'
-    prefix = f"{area_label}: "
-    return text[len(prefix) :] if text.startswith(prefix) else text
+    return _drop_topic(text, area_label)
+
+
+def _drop_topic(text: str, row_label: str) -> str:
+    """ "Budget: $3,000" in the "Budget & resources" row reads as "$3,000": the row already
+    names the topic. A topic the row does not name is kept ("Number of pages: 5" under Scope)."""
+    topic, sep, rest = text.partition(": ")
+    if not sep or not rest:
+        return text
+    row_words = set(re.findall(r"[a-z]+", row_label.lower()))
+    first = (re.findall(r"[a-z]+", topic.lower()) or [""])[0]
+    named = topic.lower() == row_label.lower() or first.rstrip("s") in {
+        w.rstrip("s") for w in row_words
+    }
+    return rest if named else text
+
+
+# Input hints that help on the form but read as noise in a brief: "(YYYY-MM-DD)", "(e.g., ...)".
+_HINT_RE = re.compile(
+    r"\s*\((?:YYYY-MM-DD|DD/MM/YYYY|MM/DD/YYYY|e\.g\.[^)]*|for example[^)]*)\)", re.I
+)
+
+
+def brief_question_text(text: str) -> str:
+    return _HINT_RE.sub("", text).strip()
 
 
 def _open_question_for(r: RequirementRecord, areas: dict[str, DecisionArea]) -> str:
@@ -162,10 +192,12 @@ def _open_question_for(r: RequirementRecord, areas: dict[str, DecisionArea]) -> 
 
 def _type_parts(
     session: ProjectSession,
-) -> tuple[list[str], list[str], list[dict[str, str]], list[str]]:
+) -> tuple[list[str], list[str], list[dict[str, str]], list[str], set[str]]:
     """Checklist lines, "not included" lines and still-open parts for the request's project
-    type(s), plus the type labels. Only answered questions add to the checklist (rule 4)."""
+    type(s), the type labels, and the ids of the answers used. Only answered questions add to
+    the checklist (rule 4)."""
     types = detect_project_types(session.original_text)
+    used: set[str] = set()
     included: list[str] = []
     excluded: list[str] = []
     to_confirm: list[dict[str, str]] = []
@@ -184,6 +216,7 @@ def _type_parts(
                 to_confirm.append({"label": p.checklist, "where": f"{q.id}: not decided yet"})
                 continue
             said = answer_label(q.answer)
+            used.add(q.id)
             negative = said.lower() == "no" or said.lower().startswith("no ")
             if negative and (p.no_means_excluded or q.type is not QuestionType.YES_NO):
                 excluded.append(f"{p.checklist} (client answer to {q.id}: {said})")
@@ -191,7 +224,65 @@ def _type_parts(
                 included.append(f"{p.checklist} (client answer to {q.id})")
             else:
                 included.append(f"{p.checklist}: {said} (client answer to {q.id})")
-    return included, excluded, to_confirm, [t.label for t in types]
+    return included, excluded, to_confirm, [t.label for t in types], used
+
+
+_WORD_RE = re.compile(r"[a-z]+")
+
+
+def _vocabulary(session: ProjectSession) -> set[str]:
+    """Words BriefReady knows for this session: the request, the questions and their options,
+    and the knowledge files. Used only to spot likely typos, never to change an answer."""
+    texts = [session.original_text]
+    for q in session.questions:
+        texts.append(q.text)
+        texts.extend(q.options)
+    for a in load_areas():
+        texts.extend(a.options)
+    for g in load_vague_groups():
+        texts.extend(g.terms)
+    for pair in load_opposites():
+        texts.extend(pair.a + pair.b)
+    for t in load_project_types():
+        for p in t.parts:
+            texts.append(p.checklist)
+            texts.extend(p.options)
+    return {w for t in texts for w in _WORD_RE.findall(t.lower())}
+
+
+def _plural_pair(a: str, b: str) -> bool:
+    return a in (b + "s", b + "es") or b in (a + "s", a + "es")
+
+
+def possible_typos(session: ProjectSession) -> list[dict[str, str]]:
+    """Words in typed answers that are one letter away from a known word ("clasic" ->
+    "classic"). Shown as a hint so the person can fix the answer; the answer itself is the
+    client's words and is never corrected here."""
+    vocab = _vocabulary(session)
+    long_vocab = sorted(w for w in vocab if len(w) >= 5)
+    hints: list[dict[str, str]] = []
+    for q in session.questions:
+        a = q.answer
+        if q.state is not QuestionState.ANSWERED or a is None or a.not_decided:
+            continue
+        if not (a.custom or q.type is QuestionType.TEXT) or not isinstance(a.value, str):
+            continue
+        for word in dict.fromkeys(_WORD_RE.findall(a.value.lower())):
+            if len(word) < 5 or word in vocab:
+                continue
+            near = [v for v in long_vocab if one_typo(word, v) and not _plural_pair(word, v)]
+            if near:
+                hints.append({"question_id": q.id, "word": word, "suggestion": near[0]})
+    return hints
+
+
+def _shown_elsewhere(q: Question, reqs: list[RequirementRecord], used_by_parts: set[str]) -> bool:
+    """Is this answer already visible in the Requirements table or the checklist?"""
+    if q.id in used_by_parts:
+        return True
+    return any(
+        q.id in r.linked_questions and r.source_type is SourceType.CLIENT_ANSWER for r in reqs
+    )
 
 
 def brief_data(session: ProjectSession) -> dict[str, Any]:
@@ -237,7 +328,7 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
         and r.review_state is not ReviewState.REJECTED
         and not any(i in live_q for i in r.linked_questions)
     ]
-    included, excluded, to_confirm, type_labels = _type_parts(session)
+    included, excluded, to_confirm, type_labels, used_by_parts = _type_parts(session)
     checklist = [
         _summary_value(r, areas.get(r.decision_area, ""))
         for r in confirmed
@@ -247,6 +338,16 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
         )
         and r.review_state is ReviewState.APPROVED
     ] + included
+    deliverables = areas.get("deliverables", "Deliverables")
+    if included:
+        n = len(included)
+        agreed = f"{n} more part{'s' if n != 1 else ''} agreed with the client"
+        current = fields.get(deliverables, TBC)
+        fields[deliverables] = (
+            f"{current}; {agreed} (see Deliverables checklist)"
+            if current != TBC
+            else f"{agreed} (see Deliverables checklist)"
+        )
     done_items = [
         _summary_value(r, areas["definition_of_done"])
         for r in confirmed
@@ -283,9 +384,22 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
             {"id": r.id, "text": r.text, "evidence": evidence_of(r), "review": r.review_state.value}
             for r in confirmed
         ],
+        # every answer, for JSON consumers
         "decisions": [
             {"id": q.id, "question": q.text, "answer": answer_label(q.answer)} for q in answered
         ],
+        # answers the Requirements table and the checklist don't already show (no repeats)
+        "other_decisions": [
+            {
+                "id": q.id,
+                "question": brief_question_text(q.text),
+                "answer": answer_label(q.answer),
+            }
+            for q in answered
+            if not _shown_elsewhere(q, reqs, used_by_parts)
+        ],
+        "answered_count": len(answered),
+        "typo_hints": possible_typos(session),
         "rules": [
             {"title": s.title, "rule": r.rule, "id": s.id}
             for s in session.scenarios
@@ -307,7 +421,7 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
         "remaining_questions": [
             {
                 "id": q.id,
-                "text": q.text,
+                "text": brief_question_text(q.text),
                 "explanation": q.explanation,
                 "suggested_answer": q.suggested_answer,
             }

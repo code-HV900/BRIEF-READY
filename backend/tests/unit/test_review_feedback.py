@@ -349,3 +349,108 @@ def test_unrelated_questions_do_not_cover_store_parts(text: str) -> None:
     ]
     added = {q.decision_key for q in e03.type_questions(STORE, asked, ["Q-001"])}
     assert {"payment_model", "stock_tracking", "product_variants", "returns_policy"} <= added
+
+
+# --- second pass on the same review (2026-12-08) -------------------------------------------
+
+
+def test_open_conflict_is_listed_as_a_remaining_question() -> None:
+    s = store_session()
+    for q in list(s.questions):
+        if q.state.value == "open":
+            s = e07.answer(s, q.id, "Not sure", not_decided=True).session
+    s = e07.answer(s, qid(s, "style"), "Elegant and classic", custom=True).session
+    md = render_brief(s).markdown
+    remaining = md.split("## Remaining questions for the client", 1)[1].split("## Semantic Lock")[0]
+    assert "Settle CNF-" in remaining and "- None" not in remaining
+
+
+def test_no_remaining_questions_only_when_nothing_is_open() -> None:
+    s = store_session()
+    for q in list(s.questions):
+        if q.state.value == "open":
+            value: object = True if q.type is QuestionType.YES_NO else (q.options or ["Yes"])[0]
+            s = e07.answer(s, q.id, value).session
+    md = render_brief(s).markdown
+    assert not [c for c in s.conflicts if not c.resolved]
+    remaining = md.split("## Remaining questions for the client", 1)[1].split("## Semantic Lock")[0]
+    assert remaining.strip() == "- None"
+    assert "nothing left to settle" in md
+
+
+def test_answers_are_not_repeated_in_the_decisions_section() -> None:
+    s = store_session()
+    cart = next(q.id for q in s.questions if q.decision_key == "shopping_cart")
+    s = e07.answer(s, cart, True).session  # shown in the checklist
+    s = e07.answer(s, qid(s, "style"), "Clean and simple", custom=True).session  # in REQ-002
+    data = brief_data(s)
+    assert {d["id"] for d in data["decisions"]} >= {cart}  # JSON keeps every answer
+    assert data["other_decisions"] == []
+    md = render_brief(s).markdown
+    decisions = md.split("## Decisions made with the client", 1)[1].split("## Phased plan")[0]
+    assert "All 2 client answer(s) are shown" in decisions
+    body = md.split("## Semantic Lock")[0]  # the lock names each item it binds, by design
+    assert body.count("Clean and simple") == 1  # once, in the Requirements table
+
+
+def test_brief_drops_input_hints_from_question_text() -> None:
+    s = store_session(
+        [
+            {
+                "text": "When should it launch? (YYYY-MM-DD)",
+                "type": "date",
+                "decision_area": "timeline",
+                "linked_requirements": [],
+            },
+            {
+                "text": "What does done mean? (e.g., site live and orders working)",
+                "type": "text",
+                "decision_area": "definition_of_done",
+                "linked_requirements": [],
+            },
+        ]
+    )
+    md = render_brief(s).markdown
+    assert "When should it launch?" in md and "YYYY-MM-DD)" not in md
+    assert "What does done mean?" in md and "e.g., site live" not in md
+
+
+def test_summary_rows_do_not_repeat_their_topic() -> None:
+    s = store_session()
+    budget = next(q for q in s.questions if q.decision_area == "budget_and_resources")
+    s = e07.answer(s, budget.id, budget.options[0]).session
+    data = brief_data(s)
+    assert data["fields"]["Budget & resources"] == budget.options[0]
+
+
+def test_summary_deliverables_points_to_agreed_store_parts() -> None:
+    s = store_session()
+    cart = next(q.id for q in s.questions if q.decision_key == "shopping_cart")
+    s = e07.answer(s, cart, True).session
+    assert "1 more part agreed with the client" in brief_data(s)["fields"]["Deliverables"]
+
+
+def test_template_options_name_who_acts() -> None:
+    from app.engines.e01_extraction import load_areas
+
+    for area in load_areas():
+        for option in area.options:
+            words = option.lower().replace(",", " ").split()
+            assert not {"i", "we", "you", "your"} & set(words), (area.key, option)
+
+
+def test_typo_hint_points_at_the_answer_but_never_changes_it() -> None:
+    s = store_session()
+    s = e07.answer(s, qid(s, "style"), "Elegant and clasic", custom=True).session
+    data = brief_data(s)
+    assert {"question_id": qid(s, "style"), "word": "clasic", "suggestion": "classic"} in data[
+        "typo_hints"
+    ]
+    assert "Elegant and clasic" in render_brief(s).markdown  # the client's words, as typed
+
+
+@pytest.mark.parametrize("answer", ["Elegant shirts and dresses", "Classic", "Bold colours"])
+def test_known_words_and_plurals_are_not_typos(answer: str) -> None:
+    s = store_session()
+    s = e07.answer(s, qid(s, "style"), answer, custom=True).session
+    assert brief_data(s)["typo_hints"] == []

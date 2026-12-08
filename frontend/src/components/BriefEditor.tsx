@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { api, ApiError } from "../api/client";
+import { typoHints } from "../lib/brief";
 import { MarkdownView } from "../lib/markdown";
 import { approveBlocker } from "../lib/review";
 import { useSession } from "../state/SessionContext";
@@ -71,6 +72,7 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
   ).length;
   const openConflicts = session.conflicts.filter((c) => !c.resolved).length;
   const edited = brief !== null && text !== brief.markdown;
+  const typos = typoHints(brief?.data);
 
   const copy = async () => {
     try {
@@ -107,7 +109,10 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="space-y-4 p-5 sm:p-6">
-          {(approvable.length > 0 || openQuestions > 0 || openConflicts > 0) && (
+          {(approvable.length > 0 ||
+            openQuestions > 0 ||
+            openConflicts > 0 ||
+            typos.length > 0) && (
             <div className="space-y-2 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200">
               {approvable.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -140,6 +145,22 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
                   <strong>{openQuestions} questions</strong> are still open. They are listed as “To
                   be confirmed”, with the suggested answer shown as a suggestion, not a decision.
                 </p>
+              )}
+              {typos.length > 0 && (
+                <div>
+                  <p>
+                    <strong>Possible spelling mistakes</strong> in typed answers. The brief shows
+                    answers exactly as typed, so fix them with <strong>Change</strong> under “Your
+                    answers”:
+                  </p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {typos.map((t) => (
+                      <li key={`${t.question_id}-${t.word}`}>
+                        “{t.word}” in {t.question_id}: did you mean “{t.suggestion}”?
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           )}

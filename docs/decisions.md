@@ -456,3 +456,30 @@ Format: date · decision · reason · approved by
 - **Checks:** `./scripts/check.sh` passes (backend 356 tests, including 21 new ones in
   `tests/unit/test_review_feedback.py`; frontend 37 unit tests; 5 Playwright tests with the axe scan). A live run on a
   synthetic clothing-store request reproduced the problems before the fix and showed them fixed after.
+
+### 2026-12-08 · Second pass on the same brief review
+- **Asked for by:** V Harshith, who sent the same five-point review again. A live re-run (synthetic clothing-store
+  request, Groq) showed points 1–4 fixed by the 2026-12-07 work. Some presentation problems remained, plus one gap in
+  point 2.
+- **Changes:**
+  - **Open conflicts count as remaining questions.** The brief's "Remaining questions for the client" now lists each
+    unresolved conflict first ("Settle CNF-001: …"). Before, it could say "None" while a conflict was still open. The
+    phased plan reads "settle 1 conflict with the client" (no more "0 open question(s)").
+  - **No repeated answers.** "Decisions made with the client" lists only answers that the Requirements table and the
+    Deliverables checklist don't already show. When all are shown, it says so in one line. The JSON keeps the full list
+    (`decisions`), with the new list as `other_decisions`.
+  - **No input hints in the brief.** "(YYYY-MM-DD)" and "(e.g., …)" are dropped from question text in the brief. The
+    form still shows them.
+  - **Summary rows don't repeat their topic.** For example "Budget & resources | $3,000-$5,000", not
+    "Budget: $3,000-$5,000". The Deliverables row points to the store parts the client agreed to.
+  - **Options name who acts.** Template options say "The client provides them" / "The builder …" instead of
+    "I will provide them" (and three more first-person options). New prompt `questions_v4.md` asks the LLM for
+    the same, and for no format hints in question text.
+  - **Possible typos are pointed out, never corrected.** Brief data gets `typo_hints`: words in typed answers that
+    are one letter away from a word the session or the knowledge files use ("clasic" → "classic"). Plurals are not
+    counted. The brief dialog lists them and says to fix the answer with **Change**. The answer itself stays
+    exactly as typed, because it is the client's words (evidence).
+- **Not changed:** the Semantic Lock's "Must implement" list still names each item's text. It is the build
+  contract, so it stays self-contained. Sessions analysed before this change keep their old question wording.
+- **Checks:** `./scripts/check.sh` passes (backend 373 tests, 17 of them new in `tests/unit/test_review_feedback.py`;
+  frontend 38 unit tests; 5 Playwright tests with the axe scan).

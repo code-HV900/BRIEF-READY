@@ -53,7 +53,7 @@ from app.models.question import (
 )
 from app.models.requirement import RequirementRecord
 
-QUESTIONS_PROMPT = ("questions", "v3")
+QUESTIONS_PROMPT = ("questions", "v4")
 MAX_QUESTIONS = 12
 TYPES_PATH = Path(__file__).resolve().parent.parent / "knowledge" / "project_types.yaml"
 TYPE_AREA = "functions_and_content"

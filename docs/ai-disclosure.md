@@ -6,6 +6,7 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 
 | Date | Tool | What it produced | Reviewed by |
 |---|---|---|---|
+| 2026-12-08 | Claude Code (Anthropic, Claude Opus 5.5) | Second pass on the brief review: conflicts in remaining questions, no repeated answers, typo hints, third-person options, `questions_v4.md`, tests | V Harshith |
 | 2026-12-07 | Claude Code (Anthropic, Claude Opus 5.5) | Fixes from the brief review: opposite-wording conflicts, question coverage, online-store project type (`opposite_terms.yaml`, `project_types.yaml`, drafts for Tvisha to review), brief restructure, tests | V Harshith |
 | 2026-12-07 | Claude Code (Anthropic, Claude Opus 5.5) | UI redesign (grouped questions, suggested answers, Submit dialog with Markdown/PDF, help section), `questions_v3.md`, beginner question wording and suggestions in the knowledge YAML, hand-written explanations and suggestions in the saved question responses, tests | V Harshith |
 | 2026-12-06 | Claude Code (Anthropic, Claude Opus 5.5) | Phase 9 docs: README rewrite, limitations, this file, architecture update | V Harshith |

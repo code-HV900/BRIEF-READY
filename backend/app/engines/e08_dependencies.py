@@ -259,7 +259,7 @@ def load_opposites(path: Path = OPPOSITES_PATH) -> tuple[OppositePair, ...]:
     )
 
 
-def _one_typo(a: str, b: str) -> bool:
+def one_typo(a: str, b: str) -> bool:
     """True if a and b differ by exactly one inserted, deleted or changed letter."""
     if a == b or abs(len(a) - len(b)) > 1:
         return False
@@ -283,7 +283,7 @@ def _plain_terms(text: str, terms: tuple[str, ...]) -> list[str]:
     for term in terms:
         starts = [m.start() for m in re.finditer(rf"(?<![\w-]){re.escape(term)}(?![\w-])", lowered)]
         if not starts and " " not in term and len(term) >= 6:
-            starts = [pos for word, pos in words if len(word) >= 6 and _one_typo(word, term)]
+            starts = [pos for word, pos in words if len(word) >= 6 and one_typo(word, term)]
         for start in starts:
             before = re.findall(r"[\w']+", lowered[:start])[-NEGATION_WINDOW:]
             if not any(w in NEGATIONS for w in before):

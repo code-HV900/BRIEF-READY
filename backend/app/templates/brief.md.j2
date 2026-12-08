@@ -44,11 +44,14 @@ Nothing below is decided until these are settled with the client.
 
 ## Decisions made with the client
 
-{% for d in decisions %}
+{% for d in other_decisions %}
 - {{ d.question }} → **{{ d.answer }}** ({{ d.id }})
-{% else %}
-- None yet
 {% endfor %}
+{% if answered_count and other_decisions | length < answered_count %}
+- {% if other_decisions %}The other {{ answered_count - other_decisions | length }}{% else %}All {{ answered_count }}{% endif %} client answer(s) are shown in the Requirements table{% if checklist or not_included %} and the Deliverables checklist{% endif %}, so they are not repeated here.
+{% elif not answered_count %}
+- None yet
+{% endif %}
 {% if rules %}
 
 ### Business rules chosen by the client
@@ -68,7 +71,8 @@ Nothing below is decided until these are settled with the client.
 
 ## Phased plan
 
-1. **Clarify:** settle {{ remaining_questions | length + unasked | length }} open question(s){% if conflicts %} and {{ conflicts | length }} conflict(s){% endif %}.
+{% set open_count = remaining_questions | length + unasked | length %}
+1. **Clarify:** {% if open_count or conflicts %}settle {% if open_count %}{{ open_count }} open question{{ "s" if open_count != 1 }}{% endif %}{% if open_count and conflicts %} and {% endif %}{% if conflicts %}{{ conflicts | length }} conflict{{ "s" if conflicts | length != 1 }}{% endif %} with the client{% else %}nothing left to settle{% endif %}.
 2. **Build:** implement the approved items in the checklist below.
 3. **Review and accept:** check the work against the acceptance criteria.
 
@@ -112,8 +116,11 @@ Typical parts of this kind of project. The request does not settle them and the 
 
 ## Remaining questions for the client
 
+{% for c in conflicts %}
+{{ loop.index }}. Settle {{ c.id }}: {{ c.description }} **{{ tbc }}.**
+{% endfor %}
 {% for q in remaining_questions %}
-{{ loop.index }}. {{ q.text }} **{{ tbc }}.**
+{{ conflicts | length + loop.index }}. {{ q.text }} **{{ tbc }}.**
 {% if q.explanation %}
    - Why it matters: {{ q.explanation }}
 {% endif %}
@@ -122,9 +129,9 @@ Typical parts of this kind of project. The request does not settle them and the 
 {% endif %}
 {% endfor %}
 {% for u in unasked %}
-{{ remaining_questions | length + loop.index }}. {{ u.question }} **{{ tbc }}.** ({{ u.id }} is still {{ u.status }}.)
+{{ conflicts | length + remaining_questions | length + loop.index }}. {{ u.question }} **{{ tbc }}.** ({{ u.id }} is still {{ u.status }}.)
 {% endfor %}
-{% if not remaining_questions and not unasked %}
+{% if not remaining_questions and not unasked and not conflicts %}
 - None
 {% endif %}
 

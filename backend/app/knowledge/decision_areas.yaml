@@ -78,10 +78,10 @@ functions_and_content:
   simple_question: What is the most important thing visitors must be able to do?
   why: This is the feature everything else is built around.
   options:
-    - "Read information and contact you"
+    - "Read information and contact the business"
     - "Book or order something"
     - "Buy and pay online"
-  suggested: "Read information and contact you"
+  suggested: "Read information and contact the business"
 
 inputs_and_dependencies:
   label: Inputs & dependencies
@@ -92,10 +92,10 @@ inputs_and_dependencies:
   simple_question: Who will provide the text and photos?
   why: Missing text and photos are the most common reason projects run late.
   options:
-    - "I will provide them"
-    - "The builder should write and source them"
-    - "A mix of both"
-  suggested: "I will provide them"
+    - "The client provides them"
+    - "The builder writes and sources them"
+    - "Shared between client and builder"
+  suggested: "The client provides them"
 
 constraints:
   label: Constraints
@@ -108,7 +108,7 @@ constraints:
   why: Fixed rules, like a required platform or brand colours, change how it is built.
   options:
     - "No special rules"
-    - "Must match our existing brand"
+    - "Must match the client's existing brand"
     - "Must use a specific platform"
   suggested: "No special rules"
 
@@ -165,9 +165,9 @@ responsibilities:
   simple_question: Who should look after it after launch?
   why: Someone has to keep it updated, secure and online after it goes live.
   options:
-    - "I will, with simple instructions"
+    - "The client, with simple instructions"
     - "The builder, for a monthly fee"
-  suggested: "I will, with simple instructions"
+  suggested: "The client, with simple instructions"
 
 process_revisions_and_approvals:
   label: Process (revisions & approvals)
@@ -193,6 +193,6 @@ definition_of_done:
   why: A clear finish line makes sign-off and final payment simple.
   options:
     - "When all agreed pages work on phone and computer"
-    - "When I have tested and approved it"
+    - "When the client has tested and approved it"
     - "When it is live online"
-  suggested: "When I have tested and approved it"
+  suggested: "When the client has tested and approved it"
