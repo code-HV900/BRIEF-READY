@@ -341,8 +341,9 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
     deliverables = areas.get("deliverables", "Deliverables")
     if included:
         n = len(included)
-        agreed = f"{n} more part{'s' if n != 1 else ''} agreed with the client"
         current = fields.get(deliverables, TBC)
+        more = " more" if current != TBC else ""  # "more" only when the row already says something
+        agreed = f"{n}{more} part{'s' if n != 1 else ''} agreed with the client"
         fields[deliverables] = (
             f"{current}; {agreed} (see Deliverables checklist)"
             if current != TBC

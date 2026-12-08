@@ -388,7 +388,8 @@ def test_answers_are_not_repeated_in_the_decisions_section() -> None:
     assert data["other_decisions"] == []
     md = render_brief(s).markdown
     decisions = md.split("## Decisions made with the client", 1)[1].split("## Phased plan")[0]
-    assert "All 2 client answer(s) are shown" in decisions
+    assert "All 2 client answers are shown" in decisions
+    assert "(s)" not in decisions
     body = md.split("## Semantic Lock")[0]  # the lock names each item it binds, by design
     assert body.count("Clean and simple") == 1  # once, in the Requirements table
 
@@ -427,7 +428,25 @@ def test_summary_deliverables_points_to_agreed_store_parts() -> None:
     s = store_session()
     cart = next(q.id for q in s.questions if q.decision_key == "shopping_cart")
     s = e07.answer(s, cart, True).session
-    assert "1 more part agreed with the client" in brief_data(s)["fields"]["Deliverables"]
+    row = brief_data(s)["fields"]["Deliverables"]
+    assert row.endswith("; 1 more part agreed with the client (see Deliverables checklist)")
+    # with nothing else in the row, "more" would point at nothing
+    bare = s.model_copy(
+        update={"requirements": [r for r in s.requirements if r.decision_area != "deliverables"]}
+    )
+    row = brief_data(bare)["fields"]["Deliverables"]
+    assert row == "1 part agreed with the client (see Deliverables checklist)"
+
+
+def test_decisions_note_reads_well_for_a_single_answer() -> None:
+    s = store_session()
+    s = e07.answer(s, qid(s, "style"), "Clean and simple", custom=True).session
+    md = render_brief(s).markdown
+    decisions = md.split("## Decisions made with the client", 1)[1].split("## Phased plan")[0]
+    assert (
+        "The client's answer is shown in the Requirements table, so it is not repeated here."
+        in decisions
+    )
 
 
 def test_template_options_name_who_acts() -> None:
