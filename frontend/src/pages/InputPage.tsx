@@ -405,7 +405,7 @@ export function InputPage({
                   ref={box}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder="e.g. “Hi! We’d like a modern website for our bakery, quickly…”"
+                  placeholder="e.g. “We want an online platform for our college tech fest…”"
                   aria-describedby="request-count privacy"
                   aria-invalid={tooLong}
                   className="min-h-[190px] w-full resize-y rounded-2xl border-[1.5px] border-slate-300 bg-white px-5 py-[18px] font-sans text-base leading-[1.65] text-slate-900 transition-[border-color,box-shadow] duration-300 placeholder:text-slate-500 focus:border-brand-link focus:shadow-[0_0_0_4px_rgba(69,123,157,0.18)] focus:outline-none"

@@ -35,8 +35,9 @@ cp .env.example backend/.env    # optional: add a free Gemini or Groq key (see C
 ./scripts/dev.sh                # installs frontend packages on first run; open http://localhost:5173
 ```
 
-You don't need a key to try it. Click **Use the example request** and the app runs on saved model responses. The
-app says so on screen. Any other request needs a live provider.
+You don't need a key to try it. Click **Try the example** (a synthetic request for a college tech fest platform) and,
+without a working key, the app runs on saved model responses. The app says so on screen. Any other request needs a
+live provider.
 
 To run every check (lint, types, unit, API and browser tests, and an accessibility scan): `./scripts/check.sh`.
 

@@ -569,7 +569,26 @@ Format: date · decision · reason · approved by
 - **Asked for by:** V Harshith, after the live test asked "It should look modern and professional" at step 20 of 20.
 - **Cause:** the guided flow asked every Missing question before any Unclear one. A store request has about 13
   missing areas plus the store parts, so the client's own vague words always came last.
-- **Change (`lib/flow.ts`):** after follow-ups, Missing and Unclear questions alternate (Missing first), each list
-  by priority; Confirmed checks stay last; skipped and deferred items still return at the end. Step 1 is unchanged.
+- **Change (`lib/flow.ts`):** after follow-ups, Missing and Unclear questions alternate, each list by priority;
+  Confirmed checks stay last; skipped and deferred items still return at the end. Step 1 is unchanged.
+- **Correction (same day):** the first version (commit 427aaa9) always started each round with Missing. The flow
+  shows the first step and rebuilds the list after every answer or skip, so a Missing question stayed first until
+  all were done and nothing changed in practice (the live check still found the style question at step 17). Its
+  unit test checked one list, not a walk. Now whose turn it is comes from how many questions are already handled
+  (even: Missing, odd: Unclear), and the test walks the flow by answering and by "Not sure yet".
 - **Not changed:** the E04 priority formula, the "Most important" queue, the grouped "All questions" list and the
   order of remaining questions in the brief.
+
+### 2026-12-12 · New example request: college tech fest
+- **Asked for by:** V Harshith. "Try the example" now fills a synthetic request for a college technical fest
+  platform (registration, teams, paid and free events, approvals, coordinator dashboard, leaderboard, on-the-day
+  verification) instead of the bakery.
+- **Saved responses:** recorded live with `scripts/record_fixture.py` (Groq `openai/gpt-oss-120b`; the Gemini key was
+  rejected) as `tech_fest_*.json`, labelled as saved demo responses, so the offline demo still answers the example.
+  Reviewed: 8 Confirmed, 4 Unclear, 9 Missing; every quote matches the request exactly; 12 questions, 4 scenario
+  cards, readings for 4 items.
+- **Kept:** the bakery request and its saved responses stay as the backend test fixture (many tests use its ids).
+  The browser tests paste the bakery text; a new browser test covers "Try the example".
+- **Seen in the recording, not changed (for Tvisha, `vague_terms.yaml`):** "a large number of students", "refunds
+  ... if necessary" and "a proper approval system" came out Confirmed because those phrases are not in the vague
+  word list.

@@ -1,10 +1,23 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-/** Paste the example request and analyse it (saved responses backend). */
+/** The bakery request the backend tests and these flows are written against. Its saved
+ *  responses live in backend/tests/fixtures/llm_responses/sample_bakery_*.json. */
+export const BAKERY_REQUEST = readFileSync(
+  fileURLToPath(
+    new URL("../../backend/tests/fixtures/requests/sample_bakery.txt", import.meta.url),
+  ),
+  "utf-8",
+);
+
+/** Paste the bakery request and analyse it (saved responses backend). The "Try the example"
+ *  button (the tech fest request) has its own test. */
 export async function analyseExample(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /Try the example/ }).click();
+  await page.getByRole("textbox").first().fill(BAKERY_REQUEST);
   await page.getByRole("button", { name: /Analyse request/ }).click();
   await expect(page.getByRole("heading", { name: "Here’s what we found" })).toBeVisible();
 }

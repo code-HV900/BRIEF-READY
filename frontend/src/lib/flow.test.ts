@@ -56,9 +56,23 @@ describe("buildSteps", () => {
     const confirmed = q("Q-300", confirmedReq.id, 99);
     const ids = buildSteps(withQuestions([...missing, style, date, confirmed])).map((s) => s.id);
     expect(ids.slice(0, 4)).toEqual(["Q-100", "Q-201", "Q-101", "Q-200"]);
-    expect(ids.indexOf("Q-200")).toBeLessThan(5);
     expect(ids.at(-1)).toBe("Q-300"); // Confirmed checks still come last
     expect(ids).toHaveLength(22); // nothing dropped
+
+    // The flow shows the first step and rebuilds after each action, so walk it the same way:
+    // answering, or pressing "Not sure yet", must still reach the style question early.
+    for (const action of ["answered", "deferred"] as const) {
+      let qs = [...missing, style, date, confirmed];
+      const order: string[] = [];
+      for (let i = 0; i < qs.length; i++) {
+        const next = buildSteps(withQuestions(qs)).find((s) => s.kind === "question");
+        if (!next) break;
+        order.push(next.id);
+        qs = qs.map((x) => (x.id === next.id ? { ...x, state: action } : x));
+      }
+      expect(order.slice(0, 4)).toEqual(["Q-100", "Q-201", "Q-101", "Q-200"]);
+      expect(order).toHaveLength(22);
+    }
   });
 
   it("slots a scenario in after every few questions, and none that are already chosen", () => {

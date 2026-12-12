@@ -32,25 +32,17 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   await expect(page.getByRole("status").filter({ hasText: "Answer saved" })).toBeVisible();
   await expect(page.getByText(/^1 of \d+ answered/)).toBeVisible();
 
-  // The next question slides in. "Use this" takes the suggestion in one click.
+  // The next question slides in. Missing and Unclear take turns, so step 2 is about the
+  // client's own vague words. A vague typed answer gets an easier follow-up instead of being
+  // accepted.
   const form = page.locator("main").getByRole("form");
   await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
   await expect(form).not.toContainText("How should customers pay"); // the old card has left
-  const second = (await form.locator("p").first().textContent()) ?? "";
-  await page
-    .getByRole("button", { name: /^Use this suggestion:/ })
-    .first()
-    .click();
-  await expect(page.getByText(/^2 of \d+ answered/)).toBeVisible();
-
-  // A vague typed answer gets an easier follow-up, linked to it, instead of being accepted.
-  await expect(page.getByText(/^Step 3 of \d+$/)).toBeVisible();
-  await expect(form).not.toContainText(second); // the old card has left
-  const third = form.first();
-  const custom = third.getByRole("radio", { name: /Something else/ });
+  const second = form.first();
+  const custom = second.getByRole("radio", { name: /Something else/ });
   if (await custom.count()) await custom.check();
-  await third.getByPlaceholder("Type your answer").fill("not sure, maybe later");
-  await third.getByRole("button", { name: "Save answer" }).click();
+  await second.getByPlaceholder("Type your answer").fill("not sure, maybe later");
+  await second.getByRole("button", { name: "Save answer" }).click();
   await expect(page.getByText(/Let’s pin that down/)).toBeVisible();
   await expect(page.getByText(/Easier question 1 of 3/)).toBeVisible();
   await page.screenshot({ path: "test-results/screens/3-follow-up.png", fullPage: true });
@@ -61,8 +53,13 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   await page.getByRole("button", { name: "Back to where I was →" }).click();
   await expect(page.getByText(/Let’s pin that down/)).toBeVisible();
 
-  // The list view shows every answer so far; the payment-methods question is gone.
+  // The list view shows every question. "Use this" takes a suggestion in one click; the
+  // payment-methods question is gone after "In person".
   await page.getByRole("button", { name: "All questions" }).click();
+  await page
+    .getByRole("button", { name: /^Use this suggestion:/ })
+    .first()
+    .click();
   const yours = page.getByRole("region", { name: /Your answers \(3\)/ });
   await expect(yours).toContainText("How should customers pay");
   await expect(page.getByText(/Which payment methods/)).toBeHidden();
@@ -102,6 +99,28 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   expect(copied).toContain("# Project brief (draft)");
   await page.getByRole("button", { name: "Back to review" }).click();
   await expect(page.getByRole("heading", { name: "Here’s what we found" })).toBeVisible();
+});
+
+test("Try the example loads the tech fest request, answered from saved responses", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Try the example/ }).click();
+  await expect(page.getByRole("textbox").first()).toHaveValue(/college technical fest/);
+  await page.getByRole("button", { name: /Analyse request/ }).click();
+  await expect(page.getByRole("heading", { name: "Here’s what we found" })).toBeVisible();
+  await expect(page.getByText(/responses recorded earlier/)).toBeVisible(); // rule 10 label
+  await expect(page.getByTestId("original-text")).toContainText("leaderboard");
+  await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  // Missing and Unclear take turns: after the top Missing question comes the top Unclear one,
+  // about the client's own words "Some events might be paid".
+  await page
+    .getByRole("button", { name: /Not sure yet/ })
+    .first()
+    .click();
+  await expect(page.locator("main").getByRole("form").first()).toContainText(
+    "Will any events require payment?",
+  );
 });
 
 test("keyboard: tabs move with arrow keys", async ({ page }) => {

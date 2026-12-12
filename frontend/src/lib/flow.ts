@@ -49,8 +49,21 @@ export function buildSteps(
   const main = open.filter((q) => !q.parent_question_id);
   const inGroup = (status: Status) =>
     main.filter((q) => questionGroup(q, byId) === status).sort(byPriority);
+  // The flow shows the first step and rebuilds this list after every answer or skip, so whose
+  // turn it is comes from how many questions are already handled: even → Missing, odd → Unclear.
+  const handled = session.questions.filter(
+    (q) =>
+      !q.parent_question_id &&
+      (q.state === "answered" ||
+        q.state === "deferred" ||
+        (q.state === "open" && skipped.has(q.id))),
+  ).length;
+  const [first, second] =
+    handled % 2 === 0
+      ? [inGroup("missing"), inGroup("unclear")]
+      : [inGroup("unclear"), inGroup("missing")];
   const rest = [
-    ...alternate(inGroup("missing"), inGroup("unclear")),
+    ...alternate(first, second),
     ...GROUP_ORDER.filter((g) => g !== "missing" && g !== "unclear").flatMap(inGroup),
   ];
   const later = session.questions
