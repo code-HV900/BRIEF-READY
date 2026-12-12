@@ -1,7 +1,16 @@
 // Pure helpers that mirror server rules so the UI can explain them up front. The server
 // still enforces every rule; these only decide what to show.
 
+import { REVIEW_LABEL } from "./labels";
 import type { Decision, Question, RequirementRecord } from "../types";
+
+/** Mirrors E10 sign_off_of: an item in an open conflict is not signed off, whatever its review
+ *  state says. The Semantic Lock keeps it out of "Must implement" until the conflict is settled. */
+export function signOff(r: RequirementRecord): { label: string; conflict: boolean } {
+  if (r.flags.includes("conflict") && r.review_state !== "rejected")
+    return { label: "Conflict: needs a decision", conflict: true };
+  return { label: REVIEW_LABEL[r.review_state], conflict: false };
+}
 
 /** Mirrors E07 approve: evidence is a validated quote or a client answer. */
 export function approveBlocker(r: RequirementRecord): string | null {

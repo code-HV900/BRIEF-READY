@@ -22,7 +22,7 @@ interface BriefData {
   confirmed?: { id: string; text: string; evidence: string; review: string }[];
   checklist?: string[];
   not_included?: string[];
-  to_confirm?: string[];
+  to_confirm?: { label: string; where: string }[];
   acceptance_criteria?: string[];
   fields?: Record<string, string>;
   conflicts?: { id: string; description: string }[];
@@ -406,7 +406,7 @@ export function BriefPage({ onBack, onHome }: { onBack: () => void; onHome: () =
                   {(d.to_confirm ?? []).length > 0 && (
                     <p className="m-0 text-sm text-slate-600">
                       Usually part of this kind of project, not confirmed yet:{" "}
-                      {(d.to_confirm ?? []).join(", ")}.
+                      {(d.to_confirm ?? []).map((p) => `${p.label} (${p.where})`).join(", ")}.
                     </p>
                   )}
                   {(d.not_included ?? []).length > 0 && (

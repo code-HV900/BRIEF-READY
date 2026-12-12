@@ -94,7 +94,14 @@ describe("App", () => {
     mockApi({
       [`GET /api/sessions/${SESSION.session_id}/brief`]: {
         markdown: "# Project brief (draft)\n\n## Summary\n\n- Goal: **To be confirmed**",
-        data: { fields: { Goal: "To be confirmed" } },
+        data: {
+          fields: { Goal: "To be confirmed" },
+          checklist: ["Shopping cart and checkout (client answer to Q-015)"],
+          to_confirm: [
+            { label: "Product catalogue", where: "ask Q-013" },
+            { label: "Order confirmation emails", where: "not asked yet" },
+          ],
+        },
       },
     });
     render(<App />);
@@ -108,6 +115,13 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: "Copy Markdown" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Must implement/ })).toBeInTheDocument();
+    // Store parts not agreed yet are named, never "[object Object]" (live review, 2026-12-12).
+    expect(
+      screen.getByText(
+        /Product catalogue \(ask Q-013\), Order confirmation emails \(not asked yet\)/,
+      ),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("[object Object]");
     await userEvent.keyboard("{Escape}");
     expect(
       await screen.findByRole("heading", { name: "Here’s what we found" }),

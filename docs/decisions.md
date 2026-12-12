@@ -549,3 +549,18 @@ Format: date · decision · reason · approved by
   the axe scan on every screen). The scan found and we fixed: pale help text on the navy footer, a low-contrast
   Missing label in the summary band, and requirement rows whose accessible name did not start with their
   visible text.
+
+### 2026-12-12 · Fixes from a full-flow test on the live site
+- **Found by:** running the whole flow on Render with a synthetic clothing-store request and the live AI (V Harshith
+  asked for the test and the fixes).
+- **Brief screen printed "[object Object]"** for store parts not confirmed yet. The page treated the server's
+  `{label, where}` records as strings; it now shows "Product catalogue (ask Q-013)". The Markdown was already right.
+- **Checklist repeated an answer.** When one answer settled both a Missing item and a store part, the checklist showed
+  "Payment model: Online" and "Payment: Online (client answer to Q-002)". An item that is only a client answer
+  already shown as a store part is no longer listed again; it stays in the Requirements table. Items with the
+  client's own quote keep their line.
+- **Workspace said "Approved" for an item in an open conflict**, while the brief said "Conflict: needs a decision"
+  and the Semantic Lock held it back. The card now uses the same sign-off rule as the brief (`signOff` in
+  `lib/review.ts` mirrors E10 `sign_off_of`).
+- **Not changed (noted for the team):** the style question can rank last (step 20 of 20), and an off-topic answer
+  is accepted as given; nothing checks that an answer fits its question.

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 
 import { SessionProvider } from "../state/SessionContext";
 import { req, SESSION } from "../test/fixtures";
-import { approveBlocker, evidenceText } from "../lib/review";
+import { approveBlocker, evidenceText, signOff } from "../lib/review";
 import { RequirementTable } from "./RequirementTable";
 
 describe("approveBlocker", () => {
@@ -15,6 +15,40 @@ describe("approveBlocker", () => {
     const conflict = SESSION.requirements.find((r) => r.flags.includes("conflict"))!;
     expect(approveBlocker(conflict)).toMatch(/conflict/);
     expect(approveBlocker({ ...confirmed, review_state: "approved" })).toMatch(/Already/);
+  });
+});
+
+describe("signOff", () => {
+  it("mirrors the brief: an open conflict outranks Approved", () => {
+    const confirmed = SESSION.requirements.find((r) => r.status === "confirmed")!;
+    const approved = { ...confirmed, review_state: "approved" as const };
+    expect(signOff(approved)).toEqual({ label: "Approved", conflict: false });
+    expect(signOff({ ...approved, flags: ["conflict"] })).toEqual({
+      label: "Conflict: needs a decision",
+      conflict: true,
+    });
+    expect(signOff({ ...approved, flags: ["conflict"], review_state: "rejected" }).label).toBe(
+      "Rejected",
+    );
+  });
+
+  it("never shows Approved on an item in a conflict (live review, 2026-12-12)", () => {
+    const base = SESSION.requirements.find((r) => r.status === "confirmed")!;
+    const r = {
+      ...base,
+      source_type: "client_answer" as const,
+      review_state: "approved" as const,
+      flags: ["conflict"],
+    };
+    render(
+      <SessionProvider>
+        <RequirementTable requirements={[r]} selectedId={r.id} onSelect={() => {}} />
+      </SessionProvider>,
+    );
+    const row = screen.getByRole("button", { name: new RegExp(`^Select ${r.id}`) });
+    expect(row).toHaveTextContent("Conflict: needs a decision");
+    expect(row).not.toHaveTextContent("Approved");
+    expect(screen.queryByText("✓ Approved")).not.toBeInTheDocument();
   });
 });
 

@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { api } from "../api/client";
-import { flagLabel, humanize, REVIEW_LABEL, SOURCE_LABEL } from "../lib/labels";
+import { flagLabel, humanize, SOURCE_LABEL } from "../lib/labels";
 import { GROUP_COPY } from "../lib/questions";
-import { approveBlocker, canInterpret, evidenceText } from "../lib/review";
+import { approveBlocker, canInterpret, evidenceText, signOff } from "../lib/review";
 import { useSession } from "../state/SessionContext";
 import { CATEGORIES } from "../types";
 import type {
@@ -148,7 +148,8 @@ function Item({
   const ref = useRef<HTMLLIElement>(null);
   const blocker = approveBlocker(r);
   const rejected = r.review_state === "rejected";
-  const approved = r.review_state === "approved";
+  const sign = signOff(r);
+  const approved = r.review_state === "approved" && !sign.conflict;
   const showReview = r.review_state !== "pending" || r.status === "confirmed";
 
   useEffect(() => {
@@ -180,12 +181,14 @@ function Item({
           </span>
           <StatusBadge status={r.status} />
         </span>
-        <span className={`text-[15px] leading-snug font-semibold ${rejected ? "line-through" : ""}`}>
+        <span
+          className={`text-[15px] leading-snug font-semibold ${rejected ? "line-through" : ""}`}
+        >
           {r.text}
         </span>
         <span className="truncate text-[13px] text-slate-600">
           {r.open_detail ?? evidenceText(r)}
-          {showReview && ` · ${REVIEW_LABEL[r.review_state]}`}
+          {showReview && ` · ${sign.label}`}
         </span>
       </button>
 
@@ -204,7 +207,7 @@ function Item({
                 tone={
                   approved
                     ? "emerald"
-                    : rejected
+                    : rejected || sign.conflict
                       ? "rose"
                       : r.review_state === "pending"
                         ? "slate"
@@ -212,7 +215,7 @@ function Item({
                 }
               >
                 {approved ? "✓ " : ""}
-                {REVIEW_LABEL[r.review_state]}
+                {sign.label}
               </Chip>
             )}
             {r.flags.map((f) => (

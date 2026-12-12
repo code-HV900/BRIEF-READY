@@ -285,6 +285,21 @@ def _shown_elsewhere(q: Question, reqs: list[RequirementRecord], used_by_parts: 
     )
 
 
+def _part_repeats(r: RequirementRecord, questions: list[Question], used_by_parts: set[str]) -> bool:
+    """Is this item only an answer that a project-type part already lists in the checklist?
+    ("Payment model: Online" next to "Payment: Online (client answer to Q-002)".) Items with
+    the client's own words keep their line: the quote is not in the part line."""
+    if r.quote or r.source_type is not SourceType.CLIENT_ANSWER:
+        return False
+    by_id = {q.id: q for q in questions}
+    answered = [
+        i
+        for i in r.linked_questions
+        if i in by_id and by_id[i].state is QuestionState.ANSWERED and by_id[i].answer is not None
+    ]
+    return bool(answered) and all(i in used_by_parts for i in answered)
+
+
 def brief_data(session: ProjectSession) -> dict[str, Any]:
     reqs = session.requirements
     by_id = {r.id: r for r in reqs}
@@ -337,6 +352,7 @@ def brief_data(session: ProjectSession) -> dict[str, Any]:
             or r.decision_area == "deliverables"
         )
         and r.review_state is ReviewState.APPROVED
+        and not _part_repeats(r, session.questions, used_by_parts)
     ] + included
     deliverables = areas.get("deliverables", "Deliverables")
     if included:

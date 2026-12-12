@@ -483,3 +483,50 @@ def test_known_words_and_plurals_are_not_typos(answer: str) -> None:
     s = store_session()
     s = e07.answer(s, qid(s, "style"), answer, custom=True).session
     assert brief_data(s)["typo_hints"] == []
+
+
+def test_an_answer_listed_as_a_store_part_is_not_repeated_in_the_checklist() -> None:
+    """Live review (2026-12-12): "Payment model: Online" and "Payment: Online (client answer to
+    Q-002)" both appeared. The AI's payment question settled a Missing item and the store's
+    payment part; the checklist keeps one line, the Requirements table still shows the item."""
+    chain, _ = scripted_chain(
+        {
+            "extract": {
+                "requirements": [
+                    cand(
+                        text="An online store",
+                        quote="an online store",
+                        category="deliverable",
+                        decision_area="deliverables",
+                    ),
+                    cand(
+                        text="Determine the payment methods for online purchases.",
+                        quote=None,
+                        category="feature",
+                        proposed_status="missing",
+                        decision_area="functions_and_content",
+                    ),
+                ]
+            },
+            "questions": {
+                "questions": [
+                    {
+                        "text": "How should customers pay for their purchases?",
+                        "type": "multiple_choice",
+                        "options": ["Online", "In person"],
+                        "decision_area": "functions_and_content",
+                        "decision_key": "payment_model",
+                        "linked_requirements": ["REQ-002"],
+                    }
+                ]
+            },
+        }
+    )
+    s = analyze(STORE, chain, "s1", 5000)
+    pay = next(q for q in s.questions if q.decision_key == "payment_model")
+    s = e07.answer(s, pay.id, "Online").session
+    data = brief_data(s)
+    assert [x for x in data["checklist"] if "Online" in x] == [
+        f"Payment: Online (client answer to {pay.id})"
+    ]
+    assert any(r["id"] == "REQ-002" and "Online" in r["text"] for r in data["requirements"])
