@@ -29,18 +29,20 @@
 online_payment:
   label: Online payment
   condition: "payment_model == online"
-  note: "Paid at checkout; needs a payment provider, fees and a refund policy."
+  note: "Paid online when people order or register; needs a payment provider, fees and a refund policy."
   affects: [gateway_selection, digital_refund_policy, payment_confirmation]
-  question: How should customers pay for their orders?
+  # Neutral wording: this is asked for shops, event registrations, bookings... The online store
+  # question set (project_types.yaml) keeps its own "customers ... orders" wording.
+  question: "How should people pay: online or in person?"
   why: Online payment needs a payment provider, fees and a refund policy. Paying in person is simpler to start with.
   suggested: in_person
   signals: [pay online, online payment, online payments, card payment, card payments, pay by card,
             checkout, stripe, paypal, apple pay, google pay]
 
 in_person_payment:
-  label: Pay at pickup / in person
+  label: Pay in person
   condition: "payment_model == in_person"
-  note: "Simplest to start: no fees or provider, but no payment until pickup."
+  note: "Simplest to start: no fees or provider; payment is collected face to face."
   affects: [pickup_process, no_show_policy]
   signals: [pay at pickup, pay on pickup, pay in person, pay in store, pay in the shop,
             pay at the shop, pay on collection, pay at collection, cash on delivery, pay cash]

@@ -592,3 +592,10 @@ Format: date · decision · reason · approved by
 - **Seen in the recording, not changed (for Tvisha, `vague_terms.yaml`):** "a large number of students", "refunds
   ... if necessary" and "a proper approval system" came out Confirmed because those phrases are not in the vague
   word list.
+
+### 2026-12-12 · Neutral wording for the built-in payment question
+- **Asked for by:** V Harshith, after the live tech fest run asked "How should customers pay for their orders?".
+- **Change (`knowledge/dependency_map.yaml`):** the generic payment question is asked for shops, event registrations
+  and bookings alike, so it now reads "How should people pay: online or in person?", with option notes that don't
+  assume checkout or pickup. The label "Pay at pickup / in person" is now "Pay in person". The online store
+  question set (`project_types.yaml`) keeps its "customers ... orders" wording, which fits stores.

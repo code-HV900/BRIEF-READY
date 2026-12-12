@@ -14,7 +14,7 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   // Guided flow: one question at a time, the most important Missing one first.
   const card = page.locator("main").getByRole("form").first();
   await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
-  await expect(card).toContainText("How should customers pay");
+  await expect(card).toContainText("How should people pay");
   await expect(page.getByText("★ Most important")).toBeVisible();
   await expect(card).toContainText("Why this matters");
   await expect(card).toContainText("Suggested for beginners");
@@ -37,7 +37,7 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   // accepted.
   const form = page.locator("main").getByRole("form");
   await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
-  await expect(form).not.toContainText("How should customers pay"); // the old card has left
+  await expect(form).not.toContainText("How should people pay"); // the old card has left
   const second = form.first();
   const custom = second.getByRole("radio", { name: /Something else/ });
   if (await custom.count()) await custom.check();
@@ -61,7 +61,7 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
     .first()
     .click();
   const yours = page.getByRole("region", { name: /Your answers \(3\)/ });
-  await expect(yours).toContainText("How should customers pay");
+  await expect(yours).toContainText("How should people pay");
   await expect(page.getByText(/Which payment methods/)).toBeHidden();
   await page.getByRole("button", { name: "One at a time" }).click();
 
