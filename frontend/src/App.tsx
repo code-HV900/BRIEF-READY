@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { api } from "./api/client";
@@ -43,33 +44,40 @@ function Notice() {
       aria-live="polite"
       className="fixed bottom-24 left-1/2 z-50 w-[min(92vw,36rem)] -translate-x-1/2"
     >
-      {notice && (
-        <div
-          className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-xl ${notice.kind === "error" ? "bg-rose-800" : "bg-slate-900"}`}
-        >
-          <span className="flex-1">
-            {notice.kind === "error" ? "Not done: " : "✓ "}
-            {notice.text}
-          </span>
-          {notice.decisionId && (
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() => notice.decisionId && undo(notice.decisionId)}
-            >
-              Undo
-            </Button>
-          )}
-          <button
-            type="button"
-            className="rounded p-1 text-white/80 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
-            onClick={dismissNotice}
-            aria-label="Dismiss"
+      <AnimatePresence mode="popLayout">
+        {notice && (
+          <motion.div
+            key={notice.id}
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15 } }}
+            transition={{ type: "spring", stiffness: 420, damping: 30 }}
+            className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-xl ${notice.kind === "error" ? "bg-rose-800" : "bg-slate-900"}`}
           >
-            ✕
-          </button>
-        </div>
-      )}
+            <span className="flex-1">
+              {notice.kind === "error" ? "Not done: " : "✓ "}
+              {notice.text}
+            </span>
+            {notice.decisionId && (
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() => notice.decisionId && undo(notice.decisionId)}
+              >
+                Undo
+              </Button>
+            )}
+            <button
+              type="button"
+              className="rounded p-1 text-white/80 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+              onClick={dismissNotice}
+              aria-label="Dismiss"
+            >
+              ✕
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -91,12 +99,14 @@ function Shell() {
             onClick={reset}
             className="flex items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-violet-400"
           >
-            <span
+            <motion.span
               aria-hidden="true"
-              className="grid size-10 place-items-center rounded-xl bg-violet-600 text-xl font-black"
+              whileHover={{ rotate: -8, scale: 1.06 }}
+              transition={{ type: "spring", stiffness: 400, damping: 15 }}
+              className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 text-xl font-black shadow-lg shadow-violet-900/40"
             >
               B
-            </span>
+            </motion.span>
             <span>
               <span className="block text-xl font-black tracking-tight">
                 Brief<span className="text-violet-400">Ready</span>
@@ -120,7 +130,17 @@ function Shell() {
         </div>
       </header>
       <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
-        {session ? <WorkspacePage /> : <InputPage />}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={session ? "workspace" : "input"}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12, transition: { duration: 0.18 } }}
+            transition={{ type: "spring", stiffness: 260, damping: 28 }}
+          >
+            {session ? <WorkspacePage /> : <InputPage />}
+          </motion.div>
+        </AnimatePresence>
       </main>
       <div className="mx-auto max-w-7xl px-4 pb-8">
         <HelpSection />
@@ -138,8 +158,10 @@ function Shell() {
 
 export default function App() {
   return (
-    <SessionProvider>
-      <Shell />
-    </SessionProvider>
+    <MotionConfig reducedMotion="user">
+      <SessionProvider>
+        <Shell />
+      </SessionProvider>
+    </MotionConfig>
   );
 }

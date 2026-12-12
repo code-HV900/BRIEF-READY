@@ -78,3 +78,43 @@ export interface Health {
   active_provider: string | null;
   fixture_mode: boolean;
 }
+
+// --- What-if explorer (E12): previews only, nothing is recorded ----------------------------
+
+export interface WhatIfChange {
+  id: string;
+  text: string;
+  detail: string | null;
+}
+
+/** What one possible answer would change, computed on a copy of the session. */
+export interface WhatIfOutcome {
+  label: string;
+  value: string | number | boolean | null;
+  custom: boolean;
+  current: boolean; // the answer already recorded
+  note: string | null; // one-line trade-off (a suggestion)
+  suggested: boolean;
+  error: string | null;
+  summary: string[];
+  settles: WhatIfChange[];
+  reopens: WhatIfChange[];
+  hides: WhatIfChange[];
+  shows: WhatIfChange[];
+  asks: WhatIfChange[];
+  easier_follow_up: boolean;
+  flags: WhatIfChange[];
+  conflicts: string[];
+  clears_conflicts: string[];
+  builds: string[];
+  excludes: string[];
+  must_implement: WhatIfChange[];
+  open_before: number;
+  open_after: number;
+}
+
+export interface WhatIf {
+  target_id: string; // Q-... or SCN-...
+  title: string;
+  outcomes: WhatIfOutcome[];
+}

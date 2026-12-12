@@ -67,6 +67,12 @@ Three extra features build on this core. Each one is a reversible decision:
   one follow-up question.
 - **Contradictions and change impact:** an answer that conflicts with the request is flagged. Changing a key decision,
   such as online payment versus paying in person, flags the items that depend on it.
+- **What-if previews:** "Compare answers" shows what each possible answer would change (items settled, questions
+  no longer needed, conflicts, checklist lines) before anything is recorded.
+- **Easier follow-ups:** when an answer is too vague ("not sure", "maybe in summer"), code asks an easier follow-up:
+  choices, then two choices, then a yes/no proposal. After three rounds the point stays open.
+
+The workspace walks through all of this one step at a time; "All questions" shows the full list instead.
 
 The 11 components, the API and the production setup are described in [docs/architecture.md](docs/architecture.md).
 
@@ -174,6 +180,9 @@ Known gaps, so nobody assumes more than is built:
   browser's spell-check, and the brief can be edited before export.
 - **Two different dates are always flagged as a conflict**, even legitimate milestones (soft launch vs launch). Asking
   is the intended behaviour.
+- **"Vague answer" detection is a word list** (`backend/app/knowledge/answer_checks.yaml`). It catches "not sure",
+  "maybe" and date or number questions answered without one, not every unhelpful answer.
+- **What-if previews show direct effects only** (one level of dependencies, the same as the rest of the app).
 - **Answers are type-checked but not sense-checked.** For example, a client can answer with a date in the past.
   (Suggested dates in the past are dropped.)
 - **The copied Markdown brief keeps the request text unescaped**, so quotes stay exact. A Markdown viewer that renders
@@ -187,7 +196,7 @@ Reasons and dates for every decision are in [docs/decisions.md](docs/decisions.m
 ## Project layout
 
 ```
-backend/app/engines/      E01–E10, one file per component
+backend/app/engines/      E01–E10 and E12 (what-if), one file per component
 backend/app/orchestrator/ E11 state machine
 backend/app/llm/          provider adapter (Gemini → Groq → saved responses) and versioned prompts
 backend/app/knowledge/    hand-written YAML: decision areas, vague words, dependencies, scenarios, injection phrases

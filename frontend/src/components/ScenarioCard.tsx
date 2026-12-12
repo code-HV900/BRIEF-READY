@@ -100,8 +100,19 @@ export function ScenarioCard({
 }
 
 export function ScenarioList({ onSelectItem }: { onSelectItem: (id: string) => void }) {
-  const { session, run, busy } = useSession();
+  const { session, run, busy, scenariosLoading } = useSession();
   if (!session) return null;
+
+  if (session.scenarios.length === 0 && scenariosLoading) {
+    return (
+      <p
+        role="status"
+        className="animate-pulse rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-slate-200"
+      >
+        Preparing real-life situations for this request…
+      </p>
+    );
+  }
 
   if (session.scenarios.length === 0 && "scenarios" in session.prompt_versions) {
     return (
@@ -114,9 +125,9 @@ export function ScenarioList({ onSelectItem }: { onSelectItem: (id: string) => v
     return (
       <div className="space-y-3 rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-slate-200">
         <p>
-          Ask the client about concrete situations, such as two customers ordering the last cake,
-          instead of abstract rules. The cards come from a standard set that matches this request;
-          one AI call rewords them for this client and may suggest one more.
+          The situation cards could not be prepared automatically. They ask the client about
+          concrete situations, such as two customers ordering the last cake, instead of abstract
+          rules. One AI call rewords a standard set for this client.
         </p>
         <Button
           variant="primary"
@@ -124,7 +135,7 @@ export function ScenarioList({ onSelectItem }: { onSelectItem: (id: string) => v
           aria-busy={busy}
           onClick={() => run("Scenario cards added", (id) => api.offerScenarios(id))}
         >
-          {busy ? "Asking the AI…" : "Suggest scenarios"}
+          {busy ? "Asking the AI…" : "Try again: suggest scenarios"}
         </Button>
       </div>
     );

@@ -30,6 +30,26 @@ const BUTTONS: { name: string; what: ReactNode }[] = [
   },
   { name: "Save answer", what: "Saves the choice you picked or the answer you typed." },
   {
+    name: "One at a time / All questions",
+    what: "One at a time walks you through each question and situation in order. All questions shows the full list at once.",
+  },
+  {
+    name: "🔮 Compare answers",
+    what: "Before you pick, shows what each answer would change: which items it settles, which questions it makes unnecessary, what it adds to the build, and its trade-off. Nothing is saved until you choose.",
+  },
+  {
+    name: "🔮 What would this change?",
+    what: "Previews a typed answer the same way, before you save it.",
+  },
+  {
+    name: "Easier follow-up",
+    what: "If a typed answer is too vague to build from (like “soon” or “not sure”), you get a simpler question next: a few choices, then two, then one yes/no. At most three.",
+  },
+  {
+    name: "← Previous",
+    what: "Goes back to the last question you answered, so you can change it.",
+  },
+  {
     name: "Something else…",
     what: "Lets you type your own answer when none of the choices fit.",
   },
@@ -68,8 +88,8 @@ const BUTTONS: { name: string; what: ReactNode }[] = [
     what: "Marks an item as not wanted. It moves to “Must not implement”.",
   },
   {
-    name: "What-if scenarios",
-    what: "Short real-life situations (like two customers ordering the last cake). The choice becomes a business rule.",
+    name: "🎬 Picture this",
+    what: "Short real-life situations (like two customers ordering the last cake), shown between questions. The client's choice becomes a business rule. Skip for now brings it back at the end.",
   },
   {
     name: "Undo",
@@ -119,8 +139,10 @@ export function HelpSection() {
               <em>Analyse request</em>.
             </li>
             <li>
-              <strong>Answer</strong> the questions. Each one says why it matters and offers a
-              suggested answer for beginners. Skip anything with <em>Not sure yet</em>.
+              <strong>Answer</strong> the questions, one at a time. Each one says why it matters,
+              offers a suggested answer and shows each choice's trade-off. Not sure? Press{" "}
+              <em>Compare answers</em> to see what each one changes, or skip with{" "}
+              <em>Not sure yet</em>.
             </li>
             <li>
               <strong>Submit</strong> to get your brief, then copy it or download it as Markdown or

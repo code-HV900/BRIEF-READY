@@ -284,12 +284,22 @@ def test_past_dates_are_never_suggested() -> None:
                 "type": "date",
                 "decision_area": "timeline",
                 "suggested_answer": "2999-06-01",
+                "suggestion_quote": "a small clothing label",  # words that are in the request
+            },
+            {
+                "text": "When is the press preview?",
+                "type": "date",
+                "decision_area": "timeline",
+                "suggested_answer": "2999-06-01",  # a future date, but nothing in the request
             },
         ]
     )
     launch = next(q for q in s.questions if q.text == "When should it launch?")
     soft = next(q for q in s.questions if "soft" in q.text)
+    preview = next(q for q in s.questions if "preview" in q.text)
     assert launch.suggested_answer is None and soft.suggested_answer == "2999-06-01"
+    assert soft.suggestion_basis == "a small clothing label"
+    assert preview.suggested_answer is None  # dates are the client's to say, not ours to guess
 
 
 def test_a_part_asked_by_the_ai_counts_as_asked() -> None:

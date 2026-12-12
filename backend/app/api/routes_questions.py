@@ -3,17 +3,22 @@
 GET  /api/sessions/{id}/questions               ranked queue (top 5), all questions, blockers
 POST /api/sessions/{id}/questions/{qid}/answer  answer, or "Not decided yet"
 POST /api/sessions/{id}/questions               add / edit / remove / defer a question
+GET  /api/sessions/{id}/questions/{qid}/what-if what each offered answer would change (preview)
+POST /api/sessions/{id}/questions/{qid}/what-if what one typed answer would change (preview)
 """
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.routes_analyze import get_store
-from app.api.routes_review import NOT_FOUND, ReviewResult, apply_change
+from app.api.routes_analyze import RateLimiter, check_rate, get_limiter, get_store
+from app.api.routes_review import NOT_FOUND, ReviewResult, apply_change, http_error
+from app.engines import e03_question_form as e03
 from app.engines import e04_ranking as e04
 from app.engines import e07_decisions as e07
+from app.engines import e12_what_if as e12
+from app.llm.base import LLMChain, default_chain
 from app.models.question import Question
 from app.models.session import ProjectSession
 from app.orchestrator.state_machine import blockers
@@ -64,14 +69,47 @@ def answer_question(
     session_id: str,
     question_id: str,
     body: AnswerBody,
+    request: Request,
+    chain: Annotated[LLMChain, Depends(default_chain)],
     sessions: Annotated[SessionStore, Depends(get_store)],
+    rate: Annotated[RateLimiter, Depends(get_limiter)],
 ) -> ReviewResult:
-    return apply_change(
+    """Record the answer. If code finds it too vague, the answer also asks an easier follow-up;
+    the AI may then reword that follow-up (one call, outside the store lock). The answer is
+    stored first, so a slow or failing AI never loses it."""
+    result = apply_change(
         sessions,
         session_id,
         lambda s: e07.answer(
             s, question_id, body.value, not_decided=body.not_decided, custom=body.custom
         ),
+    )
+    drafts = e07.new_clarifying_follow_ups(result.session, result.decision_id)
+    if not drafts:
+        return result
+    try:
+        check_rate(request, rate)
+    except HTTPException:
+        return result  # over the AI limit: keep the code-written follow-up
+    draft = drafts[0]
+    parent = next(q for q in result.session.questions if q.id == draft.parent_question_id)
+    reworded, saved = e03.reword_follow_up(chain, result.session.original_text, parent, draft)
+
+    def swap(s: ProjectSession) -> tuple[ProjectSession, None]:
+        out = e07.reword_follow_up(s, draft, reworded)
+        if saved and out is not s:
+            out = out.model_copy(update={"used_saved_responses": True})
+        return out, None
+
+    updated = sessions.update(session_id, swap)
+    if updated is None:
+        return result
+    session = updated[0]
+    return ReviewResult(
+        session=session,
+        decision_id=result.decision_id,
+        blockers=blockers(session),
+        queue=e04.queue(session.questions),
     )
 
 
@@ -99,3 +137,41 @@ def change_questions(
         return e07.defer_question(s, qid)
 
     return apply_change(sessions, session_id, change)
+
+
+def _session(sessions: SessionStore, session_id: str) -> ProjectSession:
+    session = sessions.get(session_id)
+    if session is None:
+        raise HTTPException(404, NOT_FOUND)
+    return session
+
+
+@router.get("/sessions/{session_id}/questions/{question_id}/what-if", response_model=e12.WhatIf)
+def what_if(
+    session_id: str, question_id: str, sessions: Annotated[SessionStore, Depends(get_store)]
+) -> e12.WhatIf:
+    """Preview what each offered answer would change. Nothing is recorded (no LLM call)."""
+    try:
+        return e12.question_what_if(_session(sessions, session_id), question_id)
+    except e07.DecisionError as exc:
+        raise http_error(exc) from exc
+
+
+@router.post(
+    "/sessions/{session_id}/questions/{question_id}/what-if", response_model=e12.WhatIfOutcome
+)
+def what_if_answer(
+    session_id: str,
+    question_id: str,
+    body: AnswerBody,
+    sessions: Annotated[SessionStore, Depends(get_store)],
+) -> e12.WhatIfOutcome:
+    """Preview one typed answer. Nothing is recorded (no LLM call)."""
+    if body.not_decided or body.value is None:
+        raise HTTPException(422, "Give an answer to preview.")
+    try:
+        return e12.one_answer(
+            _session(sessions, session_id), question_id, body.value, custom=body.custom
+        )
+    except e07.DecisionError as exc:
+        raise http_error(exc) from exc

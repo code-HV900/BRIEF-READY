@@ -49,6 +49,10 @@ class Settings:
         default_factory=lambda: Path(_env("FIXTURE_DIR") or str(BACKEND_DIR / DEFAULT_FIXTURE_DIR))
     )
     max_input_chars: int = field(default_factory=lambda: int(_env("MAX_INPUT_CHARS", "5000")))
+    # AI routes per client IP per minute (raise only for local test runs from one machine).
+    rate_limit_per_minute: int = field(
+        default_factory=lambda: int(_env("RATE_LIMIT_PER_MINUTE", "10"))
+    )
     session_ttl_minutes: int = field(
         default_factory=lambda: int(_env("SESSION_TTL_MINUTES", "120"))
     )

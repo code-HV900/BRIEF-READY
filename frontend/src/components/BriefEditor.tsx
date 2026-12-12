@@ -3,6 +3,7 @@
 // print-only copy of the preview. Edits stay in this tab; the server copy is regenerated after
 // every review change.
 
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -84,11 +85,20 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-950/60 p-2 sm:p-6">
-      <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.15 } }}
+      className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-950/60 p-2 backdrop-blur-sm sm:p-6"
+    >
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="brief-title"
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 16, scale: 0.98, transition: { duration: 0.15 } }}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
         className="w-full max-w-4xl rounded-3xl bg-white shadow-2xl"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-5 sm:p-6">
@@ -253,7 +263,7 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
         </div>
-      </div>
+      </motion.div>
       {brief &&
         createPortal(
           <div className="print-only" aria-hidden="true">
@@ -261,6 +271,6 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
           </div>,
           document.body,
         )}
-    </div>
+    </motion.div>
   );
 }

@@ -36,6 +36,19 @@ blocks. No LLM call happens in the review loop.
 | GET | `/api/sessions/{id}/questions` | ranked queue (top 5), all questions, blockers |
 | POST | `/api/sessions/{id}/questions/{qid}/answer` | answer or "Not decided yet" |
 | POST | `/api/sessions/{id}/questions` | add / edit / remove / defer a question |
+| GET | `/api/sessions/{id}/questions/{qid}/what-if` | preview every answer option (nothing stored) |
+| POST | `/api/sessions/{id}/questions/{qid}/what-if` | preview one typed answer (nothing stored) |
+| GET | `/api/sessions/{id}/scenarios/{sid}/what-if` | preview every scenario response (nothing stored) |
+
+**Follow-up loop (2026-12-12):** after an answer, E03 `answer_gap` checks it with `knowledge/answer_checks.yaml`
+(unsure words, hedges, a date or number question answered without one). If it is not enough, E07 adds an easier
+follow-up (round 1: up to 4 choices, round 2: 2 choices, round 3: yes/no on one proposal; max 3 rounds). The answer
+route may then make one `followup_v1` call, outside the store lock, to reword it; the rewrite is kept only if it
+keeps the type, option count and length limits. Items are confirmed by answers only when no answer is still vague.
+
+**What-if (E12):** applies each candidate answer to a deep copy of the session with the normal E07/E06 code and
+diffs the result (items settled/reopened, questions hidden/shown, follow-ups, flags, conflicts, checklist, lock).
+It stores nothing and calls no LLM.
 
 Every change returns `{session, decision_id, blockers, queue}`. Refusals return 404 (unknown item), 409 (not
 allowed in the current state) or 422 (bad input, or the change would break the evidence contract), and
@@ -56,6 +69,7 @@ nothing is stored.
 | E09 | Semantic Lock | `e09_semantic_lock.py` | Deterministic |
 | E10 | Brief generator | `e10_brief_generator.py` | Jinja2 |
 | E11 | Orchestrator | `backend/app/orchestrator/state_machine.py` | Python state machine |
+| E12 | What-if previews (impact explorer) | `e12_what_if.py` | Deterministic (runs E07/E06 on a copy) |
 
 LLM access goes only through `backend/app/llm/base.py` (Gemini → Groq → Fixture fallback chain).
 
@@ -111,6 +125,11 @@ Screens (redesign, 2026-12-07):
 - **Brief (step 3):** the sticky **Submit & get my brief** bar opens a dialog: preview (`lib/markdown.tsx`, React
   elements only, no HTML injection) or edit the Markdown, then copy, download `.md`, or **Download PDF**, which uses
   the browser's print dialog with a print-only copy of the brief. JSON download stays as a small link.
+- **Guided flow (2026-12-12):** the workspace opens in "One at a time" mode (`components/GuidedFlow.tsx`,
+  `lib/flow.ts`): follow-ups first, then questions by status and priority, a scenario card every third step.
+  Each step offers the suggestion with its request basis and trade-off, **Compare answers** (E12), and
+  **What could … mean?** (E05). Previous / Skip / progress bar; "All questions" switches to the list.
+  Animations use `motion` and follow the OS reduced-motion setting.
 - **Help & guide:** a collapsible section at the bottom of every page, opened by the header's Help button.
 
 Saved responses are labelled (rule 10). Status is always shown as text and icon, not colour alone; every screen

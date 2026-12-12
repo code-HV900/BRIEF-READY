@@ -16,10 +16,11 @@ from app.store.session_store import SessionStore, store
 
 router = APIRouter(prefix="/api")
 
-# On the routes that call the LLM (analyze, readings, scenarios): per client IP, plus an overall cap
-# that protects the free-tier quota even if client IPs are spoofed behind a proxy.
-RATE_LIMIT_PER_MINUTE = 10
-GLOBAL_LIMIT_PER_MINUTE = 30
+# On the routes that call the LLM (analyze, readings, scenarios, follow-up rewording): per client
+# IP, plus an overall cap that protects the free-tier quota even if client IPs are spoofed behind
+# a proxy. The per-IP limit comes from RATE_LIMIT_PER_MINUTE (default 10).
+RATE_LIMIT_PER_MINUTE = settings.rate_limit_per_minute
+GLOBAL_LIMIT_PER_MINUTE = max(30, RATE_LIMIT_PER_MINUTE)
 
 
 class AnalyzeBody(BaseModel):

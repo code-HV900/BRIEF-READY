@@ -63,8 +63,16 @@ export interface Question {
   explanation: string | null;
   /** Beginner-friendly default. An AI suggestion: it is an answer only once the user picks it. */
   suggested_answer: string | null;
+  /** The request's own words the suggestion rests on (an exact slice, checked on the server). */
+  suggestion_basis: string | null;
+  /** One line per answer (option, or "Yes"/"No") on what it gives and costs. Suggestions only. */
+  option_notes: Record<string, string>;
   source_type: SourceType;
   parent_question_id: string | null;
+  /** 1-3 for an easier follow-up to a vague answer; 0 otherwise. */
+  follow_up_round: number;
+  /** A yes/no follow-up that offers one concrete answer: "Yes" means this value. */
+  proposes: string | null;
   impact: number; // 1-5
   risk: number; // 1-5
   effort: number; // 1-5

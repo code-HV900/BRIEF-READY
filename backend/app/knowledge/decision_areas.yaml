@@ -26,6 +26,10 @@ goal:
     - "Show information about the business"
     - "Save time on bookings or orders"
   suggested: "Get more customers or sales"
+  option_notes:
+    "Get more customers or sales": "Pages are built to turn visitors into enquiries or orders."
+    "Show information about the business": "Simplest: clear pages, no ordering or booking to run."
+    "Save time on bookings or orders": "Less admin later, but online forms and rules take more work now."
 
 deliverables:
   label: Deliverables
@@ -40,6 +44,10 @@ deliverables:
     - "A website plus logins and short instructions"
     - "Design files only"
   suggested: "A website plus logins and short instructions"
+  option_notes:
+    "A working website": "The site only: the client gets no accounts or how-to guide."
+    "A website plus logins and short instructions": "The client owns everything and can find their way around."
+    "Design files only": "Cheapest, but someone else still has to build it."
 
 scope:
   label: Scope
@@ -54,6 +62,10 @@ scope:
     - "Medium: 4–8 pages"
     - "Large: more than 8 pages"
   suggested: "Small: 1–3 pages"
+  option_notes:
+    "Small: 1–3 pages": "Fastest and cheapest; room to grow later."
+    "Medium: 4–8 pages": "Space for services, about, gallery and contact."
+    "Large: more than 8 pages": "More to write, design and check: plan extra time."
 
 users_and_stakeholders:
   label: Users & stakeholders
@@ -64,10 +76,14 @@ users_and_stakeholders:
   simple_question: Who on your side will approve the work?
   why: One clear decision-maker avoids mixed feedback and delays.
   options:
-    - "Just me"
-    - "Me and a partner"
+    - "One owner"
+    - "Two partners"
     - "A small team"
-  suggested: "Just me"
+  suggested: "One owner"
+  option_notes:
+    "One owner": "Fastest feedback: one person signs off."
+    "Two partners": "Agree who has the final say, or feedback can clash."
+    "A small team": "Collect feedback in one place, or rounds get slow."
 
 functions_and_content:
   label: Functions & content
@@ -82,6 +98,10 @@ functions_and_content:
     - "Book or order something"
     - "Buy and pay online"
   suggested: "Read information and contact the business"
+  option_notes:
+    "Read information and contact the business": "Simplest to build and run."
+    "Book or order something": "Needs forms, notifications and someone to handle requests."
+    "Buy and pay online": "Needs a shop, payment provider, fees and a returns policy."
 
 inputs_and_dependencies:
   label: Inputs & dependencies
@@ -96,6 +116,10 @@ inputs_and_dependencies:
     - "The builder writes and sources them"
     - "Shared between client and builder"
   suggested: "The client provides them"
+  option_notes:
+    "The client provides them": "Cheapest; the launch waits until the content arrives."
+    "The builder writes and sources them": "Faster start, but adds writing and photo costs."
+    "Shared between client and builder": "Agree who sends what, and by when."
 
 constraints:
   label: Constraints
@@ -111,6 +135,10 @@ constraints:
     - "Must match the client's existing brand"
     - "Must use a specific platform"
   suggested: "No special rules"
+  option_notes:
+    "No special rules": "The builder picks the simplest tools that fit."
+    "Must match the client's existing brand": "Needs the logo, colours and fonts before design starts."
+    "Must use a specific platform": "Fewer choices, but easier if the client already knows it."
 
 quality_needs:
   label: Quality needs
@@ -125,6 +153,10 @@ quality_needs:
     - "Mostly on computers"
     - "Both equally"
   suggested: "Both equally"
+  option_notes:
+    "Mostly on phones": "Design for small screens first."
+    "Mostly on computers": "Design for big screens first; phones still need to work."
+    "Both equally": "Every page is checked on both."
 
 timeline:
   label: Timeline
@@ -140,6 +172,11 @@ timeline:
     - "Within 3 months"
     - "No fixed date"
   suggested: "Within 1 month"
+  option_notes:
+    "Within 2 weeks": "Only a small site fits; content must be ready now."
+    "Within 1 month": "Fits a small to medium site with content ready early."
+    "Within 3 months": "Room for more pages, feedback rounds and testing."
+    "No fixed date": "Flexible, but projects without a date tend to drift."
 
 budget_and_resources:
   label: Budget & resources
@@ -155,6 +192,11 @@ budget_and_resources:
     - "$2,000–$5,000"
     - "More than $5,000"
   suggested: "$500–$2,000"
+  option_notes:
+    "Under $500": "A template-based site with few pages."
+    "$500–$2,000": "A small custom site."
+    "$2,000–$5,000": "A larger site, or online booking or ordering."
+    "More than $5,000": "Custom features such as a full online shop."
 
 responsibilities:
   label: Responsibilities
@@ -168,6 +210,9 @@ responsibilities:
     - "The client, with simple instructions"
     - "The builder, for a monthly fee"
   suggested: "The client, with simple instructions"
+  option_notes:
+    "The client, with simple instructions": "No monthly cost; the client keeps it updated."
+    "The builder, for a monthly fee": "Less work for the client, but an ongoing cost."
 
 process_revisions_and_approvals:
   label: Process (revisions & approvals)
@@ -182,6 +227,10 @@ process_revisions_and_approvals:
     - "2 rounds"
     - "3 rounds"
   suggested: "2 rounds"
+  option_notes:
+    "1 round": "Quickest; feedback must be complete in one go."
+    "2 rounds": "A common balance of time and changes."
+    "3 rounds": "More chances to adjust, but a longer project."
 
 definition_of_done:
   label: Definition of done
@@ -196,3 +245,7 @@ definition_of_done:
     - "When the client has tested and approved it"
     - "When it is live online"
   suggested: "When the client has tested and approved it"
+  option_notes:
+    "When all agreed pages work on phone and computer": "Clear and checkable: a page list and a test on both."
+    "When the client has tested and approved it": "The client's sign-off is the finish line."
+    "When it is live online": "Done at launch: problems found later are new work."

@@ -28,6 +28,7 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.engines import e03_question_form as e03
 from app.engines import e04_ranking as e04
 from app.engines import e08_dependencies as e08
 from app.engines import e09_semantic_lock as e09
@@ -52,7 +53,13 @@ from app.models.enums import (
     SourceType,
     Status,
 )
-from app.models.question import Answer, Question, normalise_suggestion
+from app.models.question import (
+    MAX_FOLLOW_UP_ROUND,
+    Answer,
+    Question,
+    normalise_suggestion,
+    note_keys,
+)
 from app.models.requirement import ChangeEvent, RequirementRecord
 from app.models.session import ProjectSession
 
@@ -505,14 +512,35 @@ def answer(
         ),
     )
     session = _swap_q(session, new_q)
+    session, stale = _drop_stale_follow_ups(session, new_q)
 
     follow_ups = _follow_ups(session, new_q)
+    easier = e03.easier_follow_up(
+        new_q, [x.id for x in session.questions] + [f.id for f in follow_ups]
+    )
+    if easier is not None:
+        easier = log_event(
+            easier,
+            make_event(
+                "follow_up",
+                SourceType.AI_SUGGESTION,
+                actor=Actor.SYSTEM,
+                note=(
+                    f"Asked because the answer to {q.id} ({answer_label(new_answer)!r}) is not "
+                    f"specific enough. Easier question, round {easier.follow_up_round} of "
+                    f"{MAX_FOLLOW_UP_ROUND}."
+                ),
+            ),
+        )
+        follow_ups.append(easier)
     session = session.model_copy(update={"questions": [*session.questions, *follow_ups]})
     if _answer_changed(prev, new_answer) and q.decision_key:
         session = _flag_impact(session, q.decision_key, qid)
 
     after = json.loads(snap(new_q, Q_FIELDS))
     after["follow_ups"] = [f.id for f in follow_ups]
+    if stale:
+        after["stale_follow_ups"] = stale
     session, did = record_decision(
         session,
         A.ANSWER,
@@ -522,6 +550,97 @@ def answer(
         after=json.dumps(after, sort_keys=True),
     )
     return Outcome(refresh(session, did), did)
+
+
+def _clarifying_children(session: ProjectSession, qid: str) -> list[Question]:
+    """The easier follow-ups asked about `qid`'s answer, and theirs in turn."""
+    out: list[Question] = []
+    frontier = [qid]
+    while frontier:
+        parent = frontier.pop()
+        for x in session.questions:
+            if x.parent_question_id == parent and x.follow_up_round > 0:
+                out.append(x)
+                frontier.append(x.id)
+    return out
+
+
+def _drop_stale_follow_ups(
+    session: ProjectSession, q: Question
+) -> tuple[ProjectSession, list[str]]:
+    """A new answer replaces the one an easier follow-up was asking about: unanswered follow-ups
+    to the old answer are removed (kept in history, restored if this answer is reverted)."""
+    stale = [
+        x.id
+        for x in _clarifying_children(session, q.id)
+        if x.state in (QS.OPEN, QS.DEFERRED) and x.answer is None
+    ]
+    if not stale:
+        return session, []
+    note = f"The answer to {q.id} changed, so this follow-up is no longer needed."
+    qs = [
+        (
+            log_event(
+                rebuild(x, state=QS.REMOVED, hidden_reason=None),
+                make_event("remove", SourceType.CLIENT_ANSWER, actor=Actor.SYSTEM, note=note),
+            )
+            if x.id in stale
+            else x
+        )
+        for x in session.questions
+    ]
+    return session.model_copy(update={"questions": qs}), stale
+
+
+def _reopen(session: ProjectSession, ids: Iterable[str], note: str) -> ProjectSession:
+    wanted = set(ids)
+    qs = [
+        (
+            log_event(
+                rebuild(x, state=QS.OPEN), make_event("restore", SourceType.USER_EDIT, note=note)
+            )
+            if x.id in wanted and x.state is QS.REMOVED
+            else x
+        )
+        for x in session.questions
+    ]
+    return session.model_copy(update={"questions": qs})
+
+
+def new_clarifying_follow_ups(session: ProjectSession, decision_id: str | None) -> list[Question]:
+    """The easier follow-ups a decision just asked that are still untouched (open, unanswered)."""
+    d = next((x for x in session.decisions if x.id == decision_id), None)
+    if d is None:
+        return []
+    ids = set(_after(d).get("follow_ups", []))
+    return [
+        q
+        for q in session.questions
+        if q.id in ids and q.follow_up_round > 0 and q.state is QS.OPEN and q.answer is None
+    ]
+
+
+def reword_follow_up(
+    session: ProjectSession, draft: Question, reworded: Question
+) -> ProjectSession:
+    """Swap a code-written follow-up for the AI's clearer wording, but only if nobody touched it
+    meanwhile. Wording only: not a decision, so it is logged on the question, not as a Decision."""
+    current = next((q for q in session.questions if q.id == draft.id), None)
+    if current is None or snap(current, Q_FIELDS) != snap(draft, Q_FIELDS) or reworded == draft:
+        return session
+    new = log_event(
+        rebuild(reworded, history=current.history),
+        make_event(
+            "reworded",
+            SourceType.AI_SUGGESTION,
+            actor=Actor.SYSTEM,
+            field="text",
+            before=current.text,
+            after=reworded.text,
+            note="The AI reworded the easier follow-up that code decided to ask.",
+        ),
+    )
+    return refresh(_swap_q(session, new))
 
 
 def _answer_changed(prev: Answer | None, new: Answer | None) -> bool:
@@ -654,13 +773,18 @@ def edit_question(session: ProjectSession, qid: str, changes: QuestionChanges) -
     if "decision_area" in upd:
         upd["decision_area"] = _area(upd["decision_area"])
     if "text" in upd and upd["text"] != q.text:
-        # A reworded question: the AI's explanation and suggestion may no longer fit it.
-        upd["explanation"] = None
-        upd["suggested_answer"] = None
-    elif {"type", "options"} & set(upd) and q.suggested_answer is not None:
-        upd["suggested_answer"] = normalise_suggestion(
-            upd.get("type", q.type), upd.get("options", q.options), q.suggested_answer
-        )
+        # A reworded question: the AI's explanation, suggestion and notes may no longer fit it.
+        upd.update(explanation=None, suggested_answer=None, suggestion_basis=None, option_notes={})
+    elif {"type", "options"} & set(upd):
+        qtype, options = upd.get("type", q.type), upd.get("options", q.options)
+        if q.suggested_answer is not None:
+            upd["suggested_answer"] = normalise_suggestion(qtype, options, q.suggested_answer)
+            if upd["suggested_answer"] is None:
+                upd["suggestion_basis"] = None
+        keep = note_keys(qtype, options)
+        upd["option_notes"] = {k: v for k, v in q.option_notes.items() if k in keep}
+    if upd.get("type", q.type) is not QuestionType.YES_NO:
+        upd["proposes"] = None
     new = rebuild(q, **upd)
     if snap(new, Q_FIELDS) == snap(q, Q_FIELDS):
         raise InvalidChange("Nothing changed.")
@@ -803,6 +927,8 @@ def revert(session: ProjectSession, decision_id: str) -> Outcome:
             }
         )
     session = _remove_follow_ups(session, d)
+    if after.get("stale_follow_ups"):
+        session = _reopen(session, after["stale_follow_ups"], f"Its answer ({d.id}) was reverted.")
 
     session, did = record_decision(
         session,
@@ -950,6 +1076,15 @@ def _pre_answer(r: RequirementRecord) -> dict[str, Any] | None:
     return None
 
 
+def shown_answer(q: Question) -> str:
+    """The answer as the brief should read it. A yes/no follow-up that proposed a value reads as
+    that value ("Yes" to 'Shall we go with "Pickup only"?' is "Pickup only")."""
+    a = q.answer
+    if q.proposes and a is not None and not a.not_decided and not a.custom:
+        return q.proposes if a.value is True else f"Not {q.proposes}"
+    return answer_label(a)
+
+
 def answer_topic(q: Question) -> str | None:
     """A short name for what a question settles, e.g. "Payment model" or "Timeline"."""
     if q.decision_key:
@@ -973,7 +1108,7 @@ def answer_text(base: str | None, answered: Sequence[Question], area: str) -> st
         label = answer_topic(answered[0]) or label  # "Payment model: Online", not the area
     parts = []
     for q in answered:
-        value = answer_label(q.answer)
+        value = shown_answer(q)
         topic = answer_topic(q)
         several = len(answered) > 1
         parts.append(
@@ -1004,8 +1139,10 @@ def _apply_to(r: RequirementRecord, by_id: dict[str, Question]) -> RequirementRe
     answered = [q for q in live if _real_answer(q)]
     by_answer = r.status is Status.CONFIRMED and r.source_type is SourceType.CLIENT_ANSWER
     pre = _pre_answer(r) if by_answer else None
+    pool = list(by_id.values())
+    vague = [q for q in answered if not e03.settled(q, pool)]
 
-    if live and len(answered) == len(live):
+    if live and len(answered) == len(live) and not vague:
         if by_answer:
             base = pre["text"] if pre and r.quote else None
             text = answer_text(base, answered, r.decision_area)

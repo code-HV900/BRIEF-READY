@@ -483,3 +483,41 @@ Format: date · decision · reason · approved by
   contract, so it stays self-contained. Sessions analysed before this change keep their old question wording.
 - **Checks:** `./scripts/check.sh` passes (backend 373 tests, 17 of them new in `tests/unit/test_review_feedback.py`;
   frontend 38 unit tests; 5 Playwright tests with the axe scan).
+
+### 2026-12-12 · Guided flow, easier follow-ups, what-if previews, refined suggestions
+
+- **Asked for by:** V Harshith (six points: one integrated flow, a follow-up loop for answers that are not enough,
+  better suggested answers, an impact explorer, polished animations, scenario clarification in the main flow).
+  Choices made with him: one seamless flow; code decides, AI only rewords; add Motion; all four suggestion changes.
+- **Follow-up loop (E03 + E07).** Python decides when an answer is not enough (`answer_gap`): an unsure answer
+  ("not sure", "tbd"), a hedge ("maybe", "around") or a date/number question answered without a date or number.
+  Word lists and choice ladders live in the new `knowledge/answer_checks.yaml`. Each round is easier: round 1 picks
+  from up to 4 choices, round 2 from 2, round 3 is a yes/no on one proposal ("Shall we go with … for now?").
+  It stops after 3 rounds; the item then stays open ("To be confirmed"), never guessed. The AI may reword a
+  follow-up (`followup_v1.md`, one call per follow-up, rate-limited), but only within the same type and option
+  count and length limits; otherwise the code's wording is kept. An item is confirmed by answers only when none of
+  them is still vague. Changing the parent answer closes stale follow-ups (state REMOVED, kept in history) and
+  undo reopens them.
+- **What-if engine (new component file `engines/e12_what_if.py`, not in CLAUDE.md §5).** For a question or a
+  scenario card, it applies each possible answer to a copy of the session with the normal E07/E06 code, then
+  compares before and after: items settled or reopened, questions hidden or shown, follow-ups asked, impact flags,
+  conflicts, new checklist and "not included" lines, and the Semantic Lock count. Nothing is stored and no LLM is
+  called. Routes: `GET/POST /api/sessions/{id}/questions/{qid}/what-if`, `GET /api/sessions/{id}/scenarios/{sid}/what-if`.
+- **Data model change (Question).** New fields `suggestion_basis` (exact request slice behind a suggestion,
+  checked with E02), `option_notes` (one trade-off line per option), `follow_up_round` (0–3) and `proposes`
+  (yes/no proposals only). Mirrored in `frontend/src/types/models.ts`.
+- **Suggestions refined.** `questions_v5.md` asks for distinct, concrete options with a trade-off note each, and
+  for the request quote a suggestion is based on. Code then keeps a suggestion only if it is safe: never for
+  personal facts (name, email, phone, address, domain, slogan), dates, money, or business counts unless the request
+  points at them; process counts (e.g. rounds of changes) and yes/no defaults are allowed. Notes the AI leaves out
+  come from the knowledge files (`option_notes` in `decision_areas.yaml`, `notes` in `project_types.yaml` and
+  `dependency_map.yaml`; drafts for Tvisha to review).
+- **Scenarios in the main flow.** Scenario cards are prepared automatically after analysis (the same single E06 call
+  as before, now made without a click) and appear every third step of the guided flow.
+- **Frontend.** New guided "one at a time" flow (`GuidedFlow.tsx`, `lib/flow.ts`) with progress, Previous, Skip,
+  follow-up banner, "Compare answers" (what-if) and "What could … mean?" (E05) inside each step; the full list stays
+  available. **New dependency: `motion`** (approved by V Harshith) for transitions; it respects the OS
+  reduced-motion setting and is switched off in tests.
+- **Configurable rate limit.** `RATE_LIMIT_PER_MINUTE` (default 10 AI calls per IP per minute). The Playwright run
+  sets 200 because the automatic scenario call made the e2e suite hit the limit.
+- **Checks:** `./scripts/check.sh` passes (backend 409 tests; frontend 46 unit tests; 5 Playwright tests with the axe scan, which now waits for every animation to settle and found one real issue: the what-if "Choose" buttons had a name that did not contain their visible text, now fixed).

@@ -180,7 +180,9 @@ def _clarify(session: ProjectSession, ctx: RunContext) -> ProjectSession:
         result = e03.request_questions(ctx.chain, session.original_text, records)
         session = _note_llm(session, result, "questions")
         if result.data is not None:
-            questions = e03.build_questions(result.data.questions, records, existing)
+            questions = e03.build_questions(
+                result.data.questions, records, existing, session.original_text
+            )
         if not questions:
             questions = e03.fallback_questions(records, existing)
             notices.append(
@@ -193,6 +195,7 @@ def _clarify(session: ProjectSession, ctx: RunContext) -> ProjectSession:
         *e03.type_questions(session.original_text, [*session.questions, *questions], ids),
     ]
     questions = e03.apply_type_suggestions(session.original_text, questions)
+    questions = e03.refine_suggestions(session.original_text, questions)
     questions = e04.rank(e04.with_dependents([*session.questions, *questions], e08.dependents))
     records = e03.link_questions(records, questions)
     return session.model_copy(

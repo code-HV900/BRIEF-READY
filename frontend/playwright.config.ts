@@ -21,7 +21,8 @@ export default defineConfig({
       command: `../backend/.venv/bin/uvicorn app.main:app --port ${API_PORT}`,
       cwd: "../backend",
       url: `http://localhost:${API_PORT}/api/health`,
-      env: { LLM_PROVIDER_ORDER: "fixture" },
+      // Every test runs from one machine, so the per-IP AI limit is raised for this run only.
+      env: { LLM_PROVIDER_ORDER: "fixture", RATE_LIMIT_PER_MINUTE: "200" },
       reuseExistingServer: false,
     },
     {

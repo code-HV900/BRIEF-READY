@@ -17,6 +17,7 @@ from app.engines import e04_ranking as e04
 from app.engines import e05_parallel_reality as e05
 from app.engines import e06_scenarios as e06
 from app.engines import e07_decisions as e07
+from app.engines import e12_what_if as e12
 from app.llm.base import LLMChain, default_chain
 from app.models.session import ProjectSession
 from app.orchestrator.state_machine import blockers
@@ -155,3 +156,17 @@ def dismiss_conflict(
     return apply_change(
         sessions, session_id, lambda s: e07.dismiss_conflict(s, conflict_id, body.note)
     )
+
+
+@router.get("/sessions/{session_id}/scenarios/{scenario_id}/what-if", response_model=e12.WhatIf)
+def scenario_what_if(
+    session_id: str, scenario_id: str, sessions: Annotated[SessionStore, Depends(get_store)]
+) -> e12.WhatIf:
+    """Preview what each response to a scenario would change. Nothing is recorded."""
+    session = sessions.get(session_id)
+    if session is None:
+        raise HTTPException(404, NOT_FOUND)
+    try:
+        return e12.scenario_what_if(session, scenario_id)
+    except e07.DecisionError as exc:
+        raise http_error(exc) from exc

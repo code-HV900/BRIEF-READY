@@ -25,6 +25,10 @@ const base: Question = {
   history: [],
   explanation: "Online payment needs a payment provider and fees.",
   suggested_answer: "In person",
+  suggestion_basis: null,
+  option_notes: {},
+  follow_up_round: 0,
+  proposes: null,
 };
 
 describe("QuestionField", () => {
@@ -98,5 +102,67 @@ describe("QuestionField", () => {
     await userEvent.click(screen.getByLabelText("No"));
     await userEvent.click(screen.getByRole("button", { name: "Save answer" }));
     expect(onAnswer).toHaveBeenCalledWith({ value: false });
+  });
+});
+
+describe("QuestionField: trade-offs, grounded suggestions and previews", () => {
+  it("shows each answer's trade-off and the request words behind the suggestion", () => {
+    render(
+      <QuestionField
+        question={{
+          ...base,
+          option_notes: { Online: "Paid at checkout; needs a provider.", "In person": "No fees." },
+          suggestion_basis: "pay when they pick up",
+        }}
+        busy={false}
+        onAnswer={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: /Online Paid at checkout/ })).toBeInTheDocument();
+    expect(screen.getByText(/Based on your request:/)).toHaveTextContent("pay when they pick up");
+    expect(screen.getByText("Trade-off: No fees.")).toBeInTheDocument(); // the suggestion's note
+  });
+
+  it("previews a typed answer before saving it, and saves nothing", async () => {
+    const onAnswer = vi.fn();
+    const onPreview = vi.fn(async () => ({
+      label: "soon",
+      value: "soon",
+      custom: false,
+      current: false,
+      note: null,
+      suggested: false,
+      error: null,
+      summary: ["Not specific enough yet: an easier follow-up question would come next."],
+      settles: [],
+      reopens: [],
+      hides: [],
+      shows: [],
+      asks: [],
+      easier_follow_up: true,
+      flags: [],
+      conflicts: [],
+      clears_conflicts: [],
+      builds: [],
+      excludes: [],
+      must_implement: [],
+      open_before: 3,
+      open_after: 4,
+    }));
+    render(
+      <QuestionField
+        question={{ ...base, type: "text", options: [], suggested_answer: null }}
+        busy={false}
+        onAnswer={onAnswer}
+        onPreview={onPreview}
+      />,
+    );
+    const preview = screen.getByRole("button", { name: /What would this change/ });
+    expect(preview).toBeDisabled();
+    await userEvent.type(screen.getByPlaceholderText("Type your answer"), "soon");
+    await userEvent.click(preview);
+    expect(onPreview).toHaveBeenCalledWith({ value: "soon", custom: false });
+    expect(await screen.findByText(/an easier follow-up question would come next/)).toBeVisible();
+    expect(onAnswer).not.toHaveBeenCalled();
   });
 });

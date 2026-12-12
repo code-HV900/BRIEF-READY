@@ -115,3 +115,58 @@ def test_dismiss_conflict(client: TestClient, sid: str) -> None:
     assert res.json()["session"]["conflicts"][0]["resolved"]
     assert client.post(f"/api/sessions/{sid}/conflicts/{cid}/dismiss", json={}).status_code == 409
     assert client.post(f"/api/sessions/{sid}/conflicts/CNF-999/dismiss", json={}).status_code == 404
+
+
+# --- what-if explorer and the follow-up loop (2026-12-12) ---------------------------------
+
+
+def test_what_if_previews_every_option_without_recording(client: TestClient, sid: str) -> None:
+    session = client.get(f"/api/sessions/{sid}").json()
+    q = next(x for x in session["questions"] if x["type"] == "multiple_choice")
+    res = client.get(f"/api/sessions/{sid}/questions/{q['id']}/what-if")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert [o["label"] for o in body["outcomes"]] == q["options"]
+    assert all(o["summary"] for o in body["outcomes"])
+    assert client.get(f"/api/sessions/{sid}").json()["decisions"] == session["decisions"]
+
+
+def test_what_if_for_one_typed_answer(client: TestClient, sid: str) -> None:
+    session = client.get(f"/api/sessions/{sid}").json()
+    q = next(x for x in session["questions"] if x["state"] == "open")
+    res = client.post(
+        f"/api/sessions/{sid}/questions/{q['id']}/what-if",
+        json={"value": "not sure", "custom": True},
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["easier_follow_up"] is True
+    assert (
+        client.post(
+            f"/api/sessions/{sid}/questions/{q['id']}/what-if", json={"not_decided": True}
+        ).status_code
+        == 422
+    )
+
+
+def test_vague_answer_returns_an_easier_follow_up(client: TestClient, sid: str) -> None:
+    session = client.get(f"/api/sessions/{sid}").json()
+    q = next(x for x in session["questions"] if x["state"] == "open")
+    res = client.post(
+        f"/api/sessions/{sid}/questions/{q['id']}/answer", json={"value": "idk", "custom": True}
+    )
+    assert res.status_code == 200, res.text
+    follow = [x for x in res.json()["session"]["questions"] if x["parent_question_id"] == q["id"]]
+    assert len(follow) == 1 and follow[0]["follow_up_round"] == 1
+    assert follow[0]["state"] == "open"
+
+
+def test_scenario_what_if(client: TestClient, sid: str) -> None:
+    res = client.post(f"/api/sessions/{sid}/scenarios")
+    assert res.status_code == 200, res.text
+    scn = res.json()["session"]["scenarios"][0]
+    w = client.get(f"/api/sessions/{sid}/scenarios/{scn['id']}/what-if")
+    assert w.status_code == 200, w.text
+    outcomes = w.json()["outcomes"]
+    assert len(outcomes) == len(scn["responses"])
+    assert all(o["must_implement"] for o in outcomes)  # each response becomes a rule
+    assert client.get(f"/api/sessions/{sid}/scenarios/{scn['id']}/what-if").json() == w.json()

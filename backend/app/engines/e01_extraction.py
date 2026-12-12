@@ -68,6 +68,7 @@ class DecisionArea:
     why: str | None = None
     options: tuple[str, ...] = ()
     suggested: str | None = None
+    option_notes: dict[str, str] = field(default_factory=dict)  # option -> one-line trade-off
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,7 @@ def load_areas() -> tuple[DecisionArea, ...]:
             why=v.get("why"),
             options=tuple(str(o) for o in v.get("options", [])),
             suggested=v.get("suggested"),
+            option_notes={str(o): str(n) for o, n in (v.get("option_notes") or {}).items()},
         )
         for k, v in raw.items()
     )

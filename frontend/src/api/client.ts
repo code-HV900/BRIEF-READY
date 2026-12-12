@@ -10,6 +10,8 @@ import type {
   QuestionOp,
   QuestionQueue,
   ReviewResult,
+  WhatIf,
+  WhatIfOutcome,
 } from "../types";
 
 const BASE: string = import.meta.env.VITE_API_BASE ?? "";
@@ -88,6 +90,13 @@ export const api = {
     post<ReviewResult>(`/api/sessions/${enc(id)}/scenarios/${enc(scenarioId)}/choose`, {
       response_id: responseId,
     }),
+  // What-if explorer: previews only. Nothing is recorded and no AI is called.
+  whatIf: (id: string, questionId: string) =>
+    request<WhatIf>(`/api/sessions/${enc(id)}/questions/${enc(questionId)}/what-if`),
+  whatIfAnswer: (id: string, questionId: string, body: AnswerBody) =>
+    post<WhatIfOutcome>(`/api/sessions/${enc(id)}/questions/${enc(questionId)}/what-if`, body),
+  scenarioWhatIf: (id: string, scenarioId: string) =>
+    request<WhatIf>(`/api/sessions/${enc(id)}/scenarios/${enc(scenarioId)}/what-if`),
   dismissConflict: (id: string, conflictId: string, note?: string) =>
     post<ReviewResult>(`/api/sessions/${enc(id)}/conflicts/${enc(conflictId)}/dismiss`, { note }),
 };

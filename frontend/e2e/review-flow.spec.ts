@@ -11,30 +11,59 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   await expect(page.getByText(/responses recorded earlier/)).toBeVisible(); // rule 10 label
   await page.screenshot({ path: "test-results/screens/1-workspace.png", fullPage: true });
 
-  // Questions are grouped, Missing first, and the most important one is marked.
-  const missing = page.getByRole("region", { name: /^Missing \(\d+\)/ });
-  await expect(missing).toBeVisible();
-  await expect(page.getByRole("region", { name: /^Unclear \(\d+\)/ })).toBeVisible();
-  const top = missing.getByRole("listitem").first();
-  await expect(top).toContainText("How should customers pay");
-  await expect(top).toContainText("Most important");
-  await expect(top).toContainText("Why this matters");
-  await expect(top).toContainText("Suggested for beginners");
+  // Guided flow: one question at a time, the most important Missing one first.
+  const card = page.locator("main").getByRole("form").first();
+  await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  await expect(card).toContainText("How should customers pay");
+  await expect(page.getByText("★ Most important")).toBeVisible();
+  await expect(card).toContainText("Why this matters");
+  await expect(card).toContainText("Suggested for beginners");
 
-  // Answer it: pay in person. The payment-methods question is no longer needed.
-  await top.getByRole("radio", { name: "In person" }).check();
-  await top.getByRole("button", { name: "Save answer" }).click();
+  // Compare answers before choosing: "In person" makes the payment-methods question unnecessary.
+  // Nothing is saved by the preview.
+  await page.getByRole("button", { name: /Compare answers/ }).click();
+  const inPerson = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "In person", exact: true }) });
+  await expect(inPerson).toContainText(/no longer needed/);
+  await expect(page.getByText(/0 of \d+ answered/)).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/2-compare.png", fullPage: true });
+  await inPerson.getByRole("button", { name: "Choose “In person”" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Answer saved" })).toBeVisible();
-  const yours = page.getByRole("region", { name: /Your answers \(1\)/ });
+  await expect(page.getByText(/^1 of \d+ answered/)).toBeVisible();
+
+  // The next question slides in. "Use this" takes the suggestion in one click.
+  const form = page.locator("main").getByRole("form");
+  await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
+  await expect(form).not.toContainText("How should customers pay"); // the old card has left
+  const second = (await form.locator("p").first().textContent()) ?? "";
+  await page.getByRole("button", { name: /^Use this suggestion:/ }).first().click();
+  await expect(page.getByText(/^2 of \d+ answered/)).toBeVisible();
+
+  // A vague typed answer gets an easier follow-up, linked to it, instead of being accepted.
+  await expect(page.getByText(/^Step 3 of \d+$/)).toBeVisible();
+  await expect(form).not.toContainText(second); // the old card has left
+  const third = form.first();
+  const custom = third.getByRole("radio", { name: /Something else/ });
+  if (await custom.count()) await custom.check();
+  await third.getByPlaceholder("Type your answer").fill("not sure, maybe later");
+  await third.getByRole("button", { name: "Save answer" }).click();
+  await expect(page.getByText(/Let’s pin that down/)).toBeVisible();
+  await expect(page.getByText(/Easier question 1 of 3/)).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/3-follow-up.png", fullPage: true });
+
+  // "Previous" goes back to change the last answer.
+  await page.getByRole("button", { name: "← Previous" }).click();
+  await expect(page.getByText("Changing an earlier answer")).toBeVisible();
+  await page.getByRole("button", { name: "Back to where I was →" }).click();
+  await expect(page.getByText(/Let’s pin that down/)).toBeVisible();
+
+  // The list view shows every answer so far; the payment-methods question is gone.
+  await page.getByRole("button", { name: "All questions" }).click();
+  const yours = page.getByRole("region", { name: /Your answers \(3\)/ });
   await expect(yours).toContainText("How should customers pay");
   await expect(page.getByText(/Which payment methods/)).toBeHidden();
-
-  // "Use this" takes the suggestion in one click; until then nothing is answered.
-  const suggestion = page.getByRole("button", { name: /^Use this suggestion:/ }).first();
-  await suggestion.click();
-  await expect(page.getByRole("region", { name: /Your answers \(2\)/ })).toBeVisible();
-  await expect(page.getByText(/2 of \d+ questions answered/)).toBeVisible();
-  await page.screenshot({ path: "test-results/screens/2-answered.png", fullPage: true });
+  await page.getByRole("button", { name: "One at a time" }).click();
 
   // Approve a confirmed item.
   await openDetails(page);
@@ -79,7 +108,7 @@ test("keyboard: tabs move with arrow keys", async ({ page }) => {
   await openDetails(page);
   await page.getByRole("tab", { name: /All items/ }).focus();
   await page.keyboard.press("ArrowRight");
-  const next = page.getByRole("tab", { name: /What-if scenarios/ });
+  const next = page.getByRole("tab", { name: /Scenarios/ });
   await expect(next).toBeFocused();
   await expect(next).toHaveAttribute("aria-selected", "true");
 });
@@ -111,10 +140,10 @@ test("readings and scenarios become client decisions in the brief", async ({ pag
   await expect(readings.getByText("✓ Chosen")).toBeVisible();
   await expect(item).toContainText("Approved");
 
-  // Scenario: two customers order the last cake. The choice is stored as a business rule.
-  await page.getByRole("tab", { name: /What-if scenarios/ }).click();
-  await page.getByRole("button", { name: "Suggest scenarios" }).click();
-  const card = page.getByRole("article").filter({ hasText: "the last item" });
+  // Scenario: two customers order the last cake. The cards are prepared automatically; the
+  // choice is stored as a business rule.
+  await page.getByRole("tab", { name: /Scenarios/ }).click();
+  const card = page.getByRole("article").filter({ hasText: "the last item" }).last();
   await expect(card).toContainText("cake");
   await card.getByRole("radio").first().check();
   await card.getByRole("button", { name: "Record the client’s choice" }).click();

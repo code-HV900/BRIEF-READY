@@ -26,6 +26,7 @@ class DepNode:
     signals: tuple[str, ...] = ()  # wording that says the condition holds (contradictions)
     why: str | None = None  # plain words: why the question matters (shown under it)
     suggested: str | None = None  # beginner default: this node's condition value (suggestion only)
+    note: str | None = None  # one line on what choosing this node's value gives and costs
 
 
 def normalise_value(value: object) -> str:
@@ -54,6 +55,7 @@ def parse_map(raw: dict[str, Any]) -> tuple[DepNode, ...]:
                 tuple(str(x).lower() for x in body.get("signals", [])),
                 body.get("why"),
                 body.get("suggested"),
+                body.get("note"),
             )
         )
     return tuple(nodes)
@@ -104,6 +106,16 @@ def decision_why(decision: str, nodes: tuple[DepNode, ...] | None = None) -> str
     for n in _nodes(nodes):
         if n.condition and n.condition[0] == decision and n.why:
             return n.why
+    return None
+
+
+def decision_note(
+    decision: str, value: str, nodes: tuple[DepNode, ...] | None = None
+) -> str | None:
+    """What choosing `value` for `decision` gives and costs, in one line, if the map says."""
+    for n in _nodes(nodes):
+        if n.condition == (decision, value) and n.note:
+            return n.note
     return None
 
 

@@ -21,6 +21,8 @@ interface SessionState {
   blockers: string[];
   queue: Question[];
   busy: boolean;
+  /** Scenario cards are being prepared in the background (one AI call per session). */
+  scenariosLoading: boolean;
   notice: Notice | null;
   /** Bumped after every change so views like the brief can refetch. */
   version: number;
@@ -46,6 +48,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     blockers: [],
     queue: [],
     busy: false,
+    scenariosLoading: false,
     notice: null,
     version: 0,
   });
@@ -55,17 +58,51 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, notice: { id: noticeSeq, kind, text, decisionId } }));
   }, []);
 
-  const load = useCallback(async (session: ProjectSession) => {
-    const q = await api.questions(session.session_id);
-    sessionStorage.setItem(STORAGE_KEY, session.session_id);
-    setState((s) => ({
-      ...s,
-      session,
-      blockers: q.blockers,
-      queue: q.queue,
-      version: s.version + 1,
-    }));
+  // Scenario cards are part of the guided flow, so they are prepared right after the analysis,
+  // in the background: the questions are usable at once. Only scenario fields are merged in, so
+  // an answer given meanwhile is never overwritten. Failing quietly is fine: cards are optional.
+  const prepareScenarios = useCallback(async (session: ProjectSession) => {
+    if (session.scenarios.length > 0 || "scenarios" in session.prompt_versions) return;
+    setState((s) => ({ ...s, scenariosLoading: true }));
+    try {
+      const r = await api.offerScenarios(session.session_id);
+      setState((s) =>
+        s.session?.session_id === r.session.session_id
+          ? {
+              ...s,
+              session: {
+                ...s.session,
+                scenarios: r.session.scenarios,
+                prompt_versions: { ...s.session.prompt_versions, ...r.session.prompt_versions },
+                notices: r.session.notices,
+                used_saved_responses:
+                  s.session.used_saved_responses || r.session.used_saved_responses,
+              },
+            }
+          : s,
+      );
+    } catch {
+      // optional step: the questions work without it
+    } finally {
+      setState((s) => ({ ...s, scenariosLoading: false }));
+    }
   }, []);
+
+  const load = useCallback(
+    async (session: ProjectSession) => {
+      const q = await api.questions(session.session_id);
+      sessionStorage.setItem(STORAGE_KEY, session.session_id);
+      setState((s) => ({
+        ...s,
+        session,
+        blockers: q.blockers,
+        queue: q.queue,
+        version: s.version + 1,
+      }));
+      void prepareScenarios(session);
+    },
+    [prepareScenarios],
+  );
 
   // Restore the session after a page reload (in-memory on the server; it may have expired).
   useEffect(() => {

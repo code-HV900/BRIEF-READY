@@ -12,6 +12,9 @@ Q_ID_PATTERN = r"^Q-\d{3,}$"
 SCORE_DEFAULT = 3
 EXPLANATION_MAX = 300
 SUGGESTION_MAX = 200
+NOTE_MAX = 160  # one line on what an option gives and costs
+BASIS_MAX = 200  # the request's own words a suggestion rests on
+MAX_FOLLOW_UP_ROUND = 3  # a vague answer gets at most three easier follow-ups
 
 
 def _plain(text: str) -> str:
@@ -45,6 +48,22 @@ def normalise_suggestion(qtype: QuestionType, options: list[str], raw: object) -
     if qtype is QuestionType.DATE:
         return text if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
     return text[:SUGGESTION_MAX]
+
+
+def clean_note(raw: object) -> str | None:
+    text = " ".join(str(raw).split()) if raw is not None else ""
+    if not text:
+        return None
+    return text if len(text) <= NOTE_MAX else text[: NOTE_MAX - 1].rstrip() + "…"
+
+
+def note_keys(qtype: QuestionType, options: list[str]) -> list[str]:
+    """The answers a question's trade-off notes can be about: its options, or Yes and No."""
+    if qtype is QuestionType.MULTIPLE_CHOICE:
+        return list(options)
+    if qtype is QuestionType.YES_NO:
+        return ["Yes", "No"]
+    return []
 
 
 def clean_explanation(raw: object) -> str | None:
@@ -122,8 +141,18 @@ class Question(_ScoredQuestion):
     # template suggestions: the default only becomes an answer when a person picks it (rule 4).
     explanation: str | None = Field(default=None, max_length=EXPLANATION_MAX)
     suggested_answer: str | None = Field(default=None, max_length=SUGGESTION_MAX)
+    # The request's own words the suggestion rests on: an exact slice of the original text,
+    # checked in Python (E03). None when the suggestion is a general beginner default.
+    suggestion_basis: str | None = Field(default=None, max_length=BASIS_MAX)
+    # One line per answer on what it gives and what it costs ("Simplest, but no online sales").
+    # Keys are the options (or "Yes"/"No"). Suggestions, never decisions.
+    option_notes: dict[str, str] = Field(default_factory=dict)
     source_type: SourceType = SourceType.AI_SUGGESTION
     parent_question_id: str | None = Field(default=None, pattern=Q_ID_PATTERN)
+    # 1-3 when this is an easier follow-up to a vague answer (the parent); 0 otherwise.
+    follow_up_round: int = Field(default=0, ge=0, le=MAX_FOLLOW_UP_ROUND)
+    # A yes/no follow-up that offers one concrete answer: "Yes" means this value.
+    proposes: str | None = Field(default=None, max_length=SUGGESTION_MAX)
     dependents_count: int = Field(default=0, ge=0)  # D in P(q), filled by E08
     priority: float | None = Field(default=None, ge=0)  # filled by E04
     state: QuestionState = QuestionState.OPEN
@@ -158,6 +187,17 @@ class Question(_ScoredQuestion):
             != self.suggested_answer
         ):
             raise ValueError("the suggested answer must be one the question can accept")
+        allowed = note_keys(self.type, self.options)
+        if any(k not in allowed for k in self.option_notes):
+            raise ValueError("trade-off notes must be about the question's own answers")
+        if any(not v.strip() or len(v) > NOTE_MAX for v in self.option_notes.values()):
+            raise ValueError("a trade-off note is one short line")
+        if self.suggestion_basis is not None and self.suggested_answer is None:
+            raise ValueError("a suggestion basis needs a suggestion")
+        if self.follow_up_round and not self.parent_question_id:
+            raise ValueError("a follow-up round needs the question it follows")
+        if self.proposes is not None and self.type is not QuestionType.YES_NO:
+            raise ValueError("only a yes/no follow-up can propose an answer")
         return self
 
 
@@ -185,6 +225,15 @@ def _check_answer_type(qtype: QuestionType, options: list[str], answer: Answer) 
         date.fromisoformat(value)
 
 
+class OptionNote(BaseModel):
+    """One answer's trade-off, as the LLM proposes it. Untrusted: matched to real options."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    option: str
+    note: str
+
+
 class QuestionCandidate(_ScoredQuestion):
     """One question as proposed by the LLM in E03. Untrusted until checked.
 
@@ -204,6 +253,8 @@ class QuestionCandidate(_ScoredQuestion):
                 "decision_key",
                 "explanation",
                 "suggested_answer",
+                "suggestion_quote",
+                "option_notes",
                 "impact",
                 "risk",
                 "effort",
@@ -219,6 +270,9 @@ class QuestionCandidate(_ScoredQuestion):
     decision_key: str | None = None  # key in knowledge/dependency_map.yaml, if any
     explanation: str | None = None
     suggested_answer: str | int | float | bool | None = None
+    # Exact words from the request that the suggestion is based on, or null. Checked in Python.
+    suggestion_quote: str | None = None
+    option_notes: list[OptionNote] = Field(default_factory=list)
 
 
 class QuestionsOutput(BaseModel):
