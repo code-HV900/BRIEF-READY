@@ -37,6 +37,30 @@ describe("buildSteps", () => {
     expect(steps[0]!.id).toBe("Q-099");
   });
 
+  it("lets Missing and Unclear take turns, so the client's vague words come up early", () => {
+    // Live review (2026-12-12): with 19 Missing questions first, "It should look modern" was
+    // asked at step 20 of 20.
+    const missingReq = SESSION.requirements.find((r) => r.status === "missing")!;
+    const unclearReqs = SESSION.requirements.filter((r) => r.status === "unclear");
+    const confirmedReq = SESSION.requirements.find((r) => r.status === "confirmed")!;
+    const q = (id: string, link: string, priority: number): Question => ({
+      ...open[0]!,
+      id,
+      linked_requirements: [link],
+      parent_question_id: null,
+      priority,
+    });
+    const missing = Array.from({ length: 19 }, (_, i) => q(`Q-${100 + i}`, missingReq.id, 90 - i));
+    const style = q("Q-200", unclearReqs[0]!.id, 2); // lowest priority of all
+    const date = q("Q-201", unclearReqs[1]!.id, 8);
+    const confirmed = q("Q-300", confirmedReq.id, 99);
+    const ids = buildSteps(withQuestions([...missing, style, date, confirmed])).map((s) => s.id);
+    expect(ids.slice(0, 4)).toEqual(["Q-100", "Q-201", "Q-101", "Q-200"]);
+    expect(ids.indexOf("Q-200")).toBeLessThan(5);
+    expect(ids.at(-1)).toBe("Q-300"); // Confirmed checks still come last
+    expect(ids).toHaveLength(22); // nothing dropped
+  });
+
   it("slots a scenario in after every few questions, and none that are already chosen", () => {
     const steps = buildSteps(
       withQuestions(open, [scenario("SCN-001"), scenario("SCN-002", "r1"), scenario("SCN-003")]),

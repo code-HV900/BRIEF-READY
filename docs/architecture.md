@@ -126,7 +126,8 @@ Screens (redesign, 2026-12-07):
   elements only, no HTML injection) or edit the Markdown, then copy, download `.md`, or **Download PDF**, which uses
   the browser's print dialog with a print-only copy of the brief. JSON download stays as a small link.
 - **Guided flow (2026-12-12):** the workspace opens in "One at a time" mode (`components/GuidedFlow.tsx`,
-  `lib/flow.ts`): follow-ups first, then questions by status and priority, a scenario card every third step.
+  `lib/flow.ts`): follow-ups first, then Missing and Unclear questions taking turns (each by priority, so the
+  client's own vague words are clarified early), Confirmed checks last, a scenario card every third step.
   Each step offers the suggestion with its request basis and trade-off, **Compare answers** (E12), and
   **What could … mean?** (E05). Previous / Skip / progress bar; "All questions" switches to the list.
   Animations use `motion` and follow the OS reduced-motion setting.

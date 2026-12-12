@@ -2,7 +2,9 @@
 //
 // 1. Follow-ups first: an easier question about the answer just given, or a question that answer
 //    opened, continues the conversation instead of jumping elsewhere.
-// 2. Then open questions: Missing before Unclear before Confirmed, most important first.
+// 2. Then open questions, most important first within each status. Missing and Unclear take
+//    turns (Missing first), so the client's own vague words ("modern", "before our summer sale")
+//    are clarified early instead of after every gap the request never mentions. Confirmed last.
 // 3. A scenario card ("Picture this...") after every few questions keeps it concrete.
 // 4. Anything put off ("Not sure yet", "Skip for now") comes back at the end.
 
@@ -17,6 +19,16 @@ export type Step =
 
 function byPriority(a: Question, b: Question): number {
   return (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id);
+}
+
+/** a1, b1, a2, b2, ... then whatever is left of the longer list. */
+function alternate<T>(a: T[], b: T[]): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (i < a.length) out.push(a[i]!);
+    if (i < b.length) out.push(b[i]!);
+  }
+  return out;
 }
 
 export function buildSteps(
@@ -34,13 +46,13 @@ export function buildSteps(
   const followUps = open
     .filter((q) => q.parent_question_id)
     .sort((a, b) => a.id.localeCompare(b.id));
-  const rest = open
-    .filter((q) => !q.parent_question_id)
-    .sort(
-      (a, b) =>
-        GROUP_ORDER.indexOf(questionGroup(a, byId)) - GROUP_ORDER.indexOf(questionGroup(b, byId)) ||
-        byPriority(a, b),
-    );
+  const main = open.filter((q) => !q.parent_question_id);
+  const inGroup = (status: Status) =>
+    main.filter((q) => questionGroup(q, byId) === status).sort(byPriority);
+  const rest = [
+    ...alternate(inGroup("missing"), inGroup("unclear")),
+    ...GROUP_ORDER.filter((g) => g !== "missing" && g !== "unclear").flatMap(inGroup),
+  ];
   const later = session.questions
     .filter((q) => q.state === "deferred" || (q.state === "open" && skipped.has(q.id)))
     .sort(byPriority);

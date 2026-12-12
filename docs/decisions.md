@@ -562,5 +562,14 @@ Format: date · decision · reason · approved by
 - **Workspace said "Approved" for an item in an open conflict**, while the brief said "Conflict: needs a decision"
   and the Semantic Lock held it back. The card now uses the same sign-off rule as the brief (`signOff` in
   `lib/review.ts` mirrors E10 `sign_off_of`).
-- **Not changed (noted for the team):** the style question can rank last (step 20 of 20), and an off-topic answer
-  is accepted as given; nothing checks that an answer fits its question.
+- **Not changed (noted for the team):** an off-topic answer is accepted as given; nothing checks that an answer
+  fits its question.
+
+### 2026-12-12 · Guided flow: Missing and Unclear take turns
+- **Asked for by:** V Harshith, after the live test asked "It should look modern and professional" at step 20 of 20.
+- **Cause:** the guided flow asked every Missing question before any Unclear one. A store request has about 13
+  missing areas plus the store parts, so the client's own vague words always came last.
+- **Change (`lib/flow.ts`):** after follow-ups, Missing and Unclear questions alternate (Missing first), each list
+  by priority; Confirmed checks stay last; skipped and deferred items still return at the end. Step 1 is unchanged.
+- **Not changed:** the E04 priority formula, the "Most important" queue, the grouped "All questions" list and the
+  order of remaining questions in the brief.
