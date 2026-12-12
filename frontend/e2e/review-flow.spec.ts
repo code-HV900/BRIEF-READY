@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { analyseExample, itemCard, openDetails } from "./helpers";
+import { analyseExample, openItem } from "./helpers";
 
 // The main flow: paste -> answer (grouped questions, suggestions) -> approve -> submit -> copy.
 test("paste, answer, approve, undo, submit and copy the brief", async ({ page, context }) => {
@@ -37,7 +37,10 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
   await expect(form).not.toContainText("How should customers pay"); // the old card has left
   const second = (await form.locator("p").first().textContent()) ?? "";
-  await page.getByRole("button", { name: /^Use this suggestion:/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Use this suggestion:/ })
+    .first()
+    .click();
   await expect(page.getByText(/^2 of \d+ answered/)).toBeVisible();
 
   // A vague typed answer gets an easier follow-up, linked to it, instead of being accepted.
@@ -65,9 +68,8 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   await expect(page.getByText(/Which payment methods/)).toBeHidden();
   await page.getByRole("button", { name: "One at a time" }).click();
 
-  // Approve a confirmed item.
-  await openDetails(page);
-  const menu = itemCard(page, "menu page");
+  // Approve a confirmed item: select it in the Requirements list.
+  const menu = await openItem(page, "menu page");
   await menu.getByRole("button", { name: "Approve" }).click();
   await expect(menu).toContainText("Approved");
 
@@ -84,31 +86,29 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   await page.getByRole("button", { name: "Undo" }).first().click();
   await expect(page.getByText(/Undid DEC-/)).toBeVisible();
 
-  // Submit: the brief opens, shows the client's answer, keeps open points "To be confirmed"
+  // Build brief: the brief screen shows the client's answer, keeps open points "To be confirmed"
   // with the suggestion labelled, and can be copied.
-  await page.getByRole("button", { name: /^Submit/ }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Project brief (draft)" })).toBeVisible();
-  await page.screenshot({ path: "test-results/screens/3-brief.png" });
-  await dialog.getByRole("tab", { name: "Edit Markdown" }).click();
-  const brief = dialog.getByLabel("Brief (Markdown, editable)");
+  await page.getByRole("button", { name: /^Build brief/ }).click();
+  await expect(page.getByRole("heading", { name: "Your project brief" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Must implement/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/3-brief.png", fullPage: true });
+  const brief = page.getByLabel("Brief (Markdown, editable)");
   await expect(brief).toHaveValue(/Client answer/);
   await expect(brief).toHaveValue(/To be confirmed/);
   await expect(brief).toHaveValue(/Suggested for beginners: .+ \(AI suggestion, not agreed\)/);
-  await dialog.getByRole("button", { name: "Copy Markdown" }).click();
+  await page.getByRole("button", { name: "Copy brief" }).click();
+  await expect(page.getByRole("button", { name: "✓ Copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain("# Project brief (draft)");
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: /^Submit/ })).toBeFocused();
+  await page.getByRole("button", { name: "Back to review" }).click();
+  await expect(page.getByRole("heading", { name: "Here’s what we found" })).toBeVisible();
 });
 
 test("keyboard: tabs move with arrow keys", async ({ page }) => {
   await analyseExample(page);
-  await openDetails(page);
-  await page.getByRole("tab", { name: /All items/ }).focus();
+  await page.getByRole("tab", { name: /Scenarios/ }).focus();
   await page.keyboard.press("ArrowRight");
-  const next = page.getByRole("tab", { name: /Scenarios/ });
+  const next = page.getByRole("tab", { name: /Build rules/ });
   await expect(next).toBeFocused();
   await expect(next).toHaveAttribute("aria-selected", "true");
 });
@@ -118,7 +118,7 @@ test("help opens from the header and explains every main button", async ({ page 
   await page.getByRole("button", { name: /^❓ Help$/ }).click();
   const help = page.locator("details#help");
   await expect(help).toHaveAttribute("open", "");
-  for (const name of ["Use this", "Not sure yet", "Submit & get my brief", "Download PDF"]) {
+  for (const name of ["Use this", "Not sure yet", "Build brief", "Download PDF"]) {
     await expect(help).toContainText(name);
   }
 });
@@ -126,10 +126,9 @@ test("help opens from the header and explains every main button", async ({ page 
 // Improvements: Parallel Reality and scenarios, on saved responses.
 test("readings and scenarios become client decisions in the brief", async ({ page }) => {
   await analyseExample(page);
-  await openDetails(page);
 
   // Parallel Reality on "place orders online": readings are AI suggestions until chosen.
-  const item = itemCard(page, "place orders online");
+  const item = await openItem(page, "place orders online");
   await item.getByRole("button", { name: /More actions for/ }).click();
   await page.getByRole("button", { name: /^Possible meanings/ }).click();
   await page.getByRole("button", { name: "Show possible meanings" }).click();
@@ -154,10 +153,8 @@ test("readings and scenarios become client decisions in the brief", async ({ pag
   );
   await page.screenshot({ path: "test-results/screens/5-scenarios.png", fullPage: true });
 
-  await page.getByRole("button", { name: /^Submit/ }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("tab", { name: "Edit Markdown" }).click();
-  const brief = dialog.getByLabel("Brief (Markdown, editable)");
+  await page.getByRole("button", { name: /^Build brief/ }).click();
+  const brief = page.getByLabel("Brief (Markdown, editable)");
   await expect(brief).toHaveValue(/Business rules chosen by the client/);
   expect(rule).toBeTruthy();
   expect(await brief.inputValue()).toContain(rule ?? "missing rule");

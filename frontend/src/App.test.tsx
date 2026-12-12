@@ -90,25 +90,28 @@ describe("App", () => {
     expect(first).toHaveTextContent("Most important");
   });
 
-  it("opens the brief from the Submit button and shows the Markdown", async () => {
+  it("opens the brief from Build brief, with the Markdown to edit and export", async () => {
     mockApi({
       [`GET /api/sessions/${SESSION.session_id}/brief`]: {
         markdown: "# Project brief (draft)\n\n## Summary\n\n- Goal: **To be confirmed**",
-        data: {},
+        data: { fields: { Goal: "To be confirmed" } },
       },
     });
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: /Try the example/ }));
     await userEvent.click(screen.getByRole("button", { name: /Analyse request/ }));
-    await userEvent.click(await screen.findByRole("button", { name: /^Submit/ }));
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByRole("heading", { name: "Project brief (draft)" }),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Copy Markdown" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: /^Build brief/ }));
+    expect(await screen.findByRole("heading", { name: "Your project brief" })).toBeInTheDocument();
+    expect(await screen.findByLabelText("Brief (Markdown, editable)")).toHaveValue(
+      "# Project brief (draft)\n\n## Summary\n\n- Goal: **To be confirmed**",
+    );
+    expect(screen.getByRole("button", { name: "Copy Markdown" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Must implement/ })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Here’s what we found" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a server refusal as an error message", async () => {

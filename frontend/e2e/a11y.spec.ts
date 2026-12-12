@@ -2,29 +2,34 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { analyseExample, itemCard, openDetails } from "./helpers";
+import { analyseExample, openItem } from "./helpers";
 
 // Automated WCAG 2.1 AA scan (axe-core) of every screen. Automated checks catch only part of
 // the problems; keyboard and screen-reader behaviour is also reviewed by hand (docs/decisions.md).
 async function scan(page: Page, screen: string) {
   // Entrance animations fade content in, sliding pills move under their labels and colours
-  // transition: measure contrast only once everything has fully settled.
-  // (Some elements rest transformed, like an open chevron, so "settled" means unchanged
-  // since the previous poll.)
+  // transition: measure contrast only once everything has settled. Some elements rest
+  // transformed or see-through on purpose (an open chevron, the landing page's decorative
+  // squares), so "settled" means no inline transform or opacity changed over the last polls
+  // and no finite animation is still running.
   await page.waitForFunction(
     () => {
-      const w = window as unknown as { __lastTransforms?: string };
-      const transforms = [...document.querySelectorAll<HTMLElement>("[style*=transform]")]
-        .map((el) => el.style.transform)
+      const w = window as unknown as { __lastStyles?: string; __stillFor?: number };
+      const styles = [
+        ...document.querySelectorAll<HTMLElement>("[style*=transform], [style*=opacity]"),
+      ]
+        .map((el) => `${el.style.transform};${el.style.opacity}`)
         .join("|");
-      const still = w.__lastTransforms === transforms;
-      w.__lastTransforms = transforms;
+      w.__stillFor = w.__lastStyles === styles ? (w.__stillFor ?? 0) + 1 : 0;
+      w.__lastStyles = styles;
       return (
-        still &&
-        [...document.querySelectorAll<HTMLElement>("[style*=opacity]")].every(
-          (el) => el.style.opacity === "" || Number(el.style.opacity) === 1,
-        ) &&
-        document.getAnimations().every((a) => a.playState !== "running")
+        w.__stillFor >= 2 &&
+        document
+          .getAnimations()
+          .every(
+            (a) =>
+              a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity,
+          )
       );
     },
     undefined,
@@ -58,15 +63,14 @@ test("every screen passes an automated WCAG 2.1 AA scan", async ({ page }) => {
   await page.getByRole("button", { name: "All questions" }).click();
   await scan(page, "all questions");
 
-  await openDetails(page);
-  const item = itemCard(page, "place orders online");
+  const item = await openItem(page, "place orders online");
   await item.getByRole("button", { name: /More actions for/ }).click();
   await page.getByRole("button", { name: /^Possible meanings/ }).click();
   await page.getByRole("button", { name: "Show possible meanings" }).click();
   await expect(page.getByRole("region", { name: /Possible meanings of/ })).toBeVisible();
   await item.getByRole("button", { name: /More actions for/ }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await scan(page, "all items (meanings + edit open)");
+  await scan(page, "requirement selected (meanings + edit open)");
 
   await page.getByRole("tab", { name: /Scenarios/ }).click();
   await expect(page.getByRole("article").first()).toBeVisible();
@@ -77,14 +81,12 @@ test("every screen passes an automated WCAG 2.1 AA scan", async ({ page }) => {
   await page.getByRole("tab", { name: /History/ }).click();
   await scan(page, "history");
 
-  await page.getByRole("button", { name: /^Submit/ }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Project brief (draft)" })).toBeVisible();
-  await page.waitForTimeout(300); // let colour transitions finish before measuring contrast
-  await scan(page, "brief (preview)");
-  await dialog.getByRole("tab", { name: "Edit Markdown" }).click();
+  await page.getByRole("button", { name: /^Build brief/ }).click();
+  await expect(page.getByRole("heading", { name: "Your project brief" })).toBeVisible();
+  await expect(page.getByLabel("Brief (Markdown, editable)")).toBeVisible();
   await scan(page, "brief (edit)");
-  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Preview" }).click();
+  await scan(page, "brief (preview)");
 
   await page.getByRole("button", { name: /^❓ Help$/ }).click();
   await page.waitForTimeout(300);

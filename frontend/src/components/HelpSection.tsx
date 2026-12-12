@@ -61,6 +61,10 @@ const BUTTONS: { name: string; what: ReactNode }[] = [
     name: "Change",
     what: "Changes an answer you already gave. Items that depend on it are flagged for a re-check.",
   },
+  {
+    name: "Select a requirement",
+    what: "Click a row in Requirements, or a highlight in your request, to see its exact quote and its actions.",
+  },
   { name: "More ▾", what: "Less common actions, so the main screen stays simple." },
   {
     name: "Remove this question",
@@ -84,7 +88,7 @@ const BUTTONS: { name: string; what: ReactNode }[] = [
   },
   { name: "Decide later", what: "Parks an item. It stays in “Must not decide without approval”." },
   {
-    name: "Not needed (reject)",
+    name: "Not needed",
     what: "Marks an item as not wanted. It moves to “Must not implement”.",
   },
   {
@@ -96,11 +100,11 @@ const BUTTONS: { name: string; what: ReactNode }[] = [
     what: "Reverses your last action. History lists every action and lets you undo it.",
   },
   {
-    name: "Submit & get my brief",
-    what: "Opens your finished brief. You can copy it or download it as Markdown or PDF.",
+    name: "Build brief",
+    what: "Opens your brief: the confirmed requirements, the checklist, the plan and the Semantic Lock. You can edit it, copy it, or download it as Markdown or PDF.",
   },
   {
-    name: "Copy Markdown",
+    name: "Copy brief / Copy Markdown",
     what: "Copies the brief so you can paste it into an email, a document or a tool like Notion.",
   },
   { name: "Download .md", what: "Saves the brief as a Markdown file." },
@@ -115,7 +119,7 @@ export function HelpSection() {
   return (
     <details
       id={HELP_ID}
-      className="group scroll-mt-4 rounded-3xl bg-white shadow-sm ring-1 ring-slate-200"
+      className="group scroll-mt-20 rounded-3xl bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-5 text-lg font-extrabold focus-visible:outline-2 focus-visible:outline-violet-600 sm:p-6 [&::-webkit-details-marker]:hidden">
         <span>
@@ -145,8 +149,8 @@ export function HelpSection() {
               <em>Not sure yet</em>.
             </li>
             <li>
-              <strong>Submit</strong> to get your brief, then copy it or download it as Markdown or
-              PDF.
+              Press <strong>Build brief</strong> to get your brief, then copy it or download it as
+              Markdown or PDF.
             </li>
           </ol>
 

@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { SessionProvider } from "../state/SessionContext";
 import { req, SESSION } from "../test/fixtures";
@@ -35,43 +36,49 @@ describe("evidenceText", () => {
 });
 
 describe("RequirementTable", () => {
-  const renderTable = () =>
+  const renderTable = (selectedId: string | null = null) =>
     render(
       <SessionProvider>
         <RequirementTable
           requirements={SESSION.requirements}
-          selectedId={null}
+          selectedId={selectedId}
           onSelect={() => {}}
         />
       </SessionProvider>,
     );
 
-  it("groups items as Confirmed, Unclear and Missing, with the status as text", () => {
+  it("filters by Confirmed, Unclear and Missing, with each count and the status as text", async () => {
     renderTable();
-    for (const status of ["Confirmed", "Unclear", "Missing"]) {
-      const n = SESSION.requirements.filter((r) => r.status === status.toLowerCase()).length;
-      expect(screen.getByRole("heading", { name: `${status} (${n})` })).toBeInTheDocument();
-    }
+    const n = (s: string) => SESSION.requirements.filter((r) => r.status === s).length;
+    expect(
+      screen.getByRole("button", { name: `All ${SESSION.requirements.length}` }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: `Missing ${n("missing")}` }));
+    const rows = screen.getAllByRole("button", { name: /^Select REQ-/ });
+    expect(rows).toHaveLength(n("missing"));
+    for (const row of rows) expect(row).toHaveTextContent("Missing");
   });
 
   it("offers no Approve button without evidence, and says why", () => {
-    renderTable();
     const missing = SESSION.requirements.find((r) => r.status === "missing")!;
-    const item = screen.getByRole("button", { name: `Select ${missing.id}` }).closest("li")!;
-    expect(within(item).getByText("Missing")).toBeInTheDocument();
+    renderTable(missing.id);
+    const item = screen
+      .getByRole("button", { name: new RegExp(`^Select ${missing.id}(?!\\d)`) })
+      .closest("li")!;
+    expect(within(item).getAllByText("Missing").length).toBeGreaterThan(0);
     expect(within(item).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
     expect(within(item).getByText(/No evidence yet/)).toBeInTheDocument();
   });
 
   it("offers Approve all only for items that can be approved", () => {
-    renderTable();
+    const confirmed = req("REQ-001");
+    renderTable(confirmed.id);
     const n = SESSION.requirements.filter(
       (r) =>
         r.status === "confirmed" && approveBlocker(r) === null && r.review_state !== "rejected",
     ).length;
     expect(screen.getByRole("button", { name: `✓ Approve all ${n}` })).toBeEnabled();
-    const confirmed = req("REQ-001");
-    const item = screen.getByRole("button", { name: `Select ${confirmed.id}` }).closest("li")!;
+    const item = screen.getByRole("button", { name: /^Select REQ-001(?!\d)/ }).closest("li")!;
     expect(within(item).getByRole("button", { name: "Approve" })).toBeEnabled();
   });
 });

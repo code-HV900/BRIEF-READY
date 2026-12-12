@@ -130,6 +130,13 @@ Screens (redesign, 2026-12-07):
   Each step offers the suggestion with its request basis and trade-off, **Compare answers** (E12), and
   **What could … mean?** (E05). Previous / Skip / progress bar; "All questions" switches to the list.
   Animations use `motion` and follow the OS reduced-motion setting.
+- **Approved design (2026-12-12):** the screens follow the team's design files (colours, mountains, waves,
+  sticky notes). Effects live in `src/design/design.css` (`br-` classes) and `src/design/shapes.ts`; App.tsx
+  switches between four screens: **landing** (`InputPage`), **analysing** (`AnalysingPage`: timed steps, real
+  counts from the returned session), **review** (`WorkspacePage`: summary band, original request + evidence card,
+  guided questions, Requirements list with filter and per-row actions, then Scenarios / Build rules / History
+  tabs) and **brief** (`BriefPage`: warnings, the brief, Semantic Lock cards, then the editor with copy,
+  `.md`, PDF and JSON). The brief screen replaces the brief dialog described above.
 - **Help & guide:** a collapsible section at the bottom of every page, opened by the header's Help button.
 
 Saved responses are labelled (rule 10). Status is always shown as text and icon, not colour alone; every screen

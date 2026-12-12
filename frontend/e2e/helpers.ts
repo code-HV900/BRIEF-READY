@@ -9,17 +9,12 @@ export async function analyseExample(page: Page) {
   await expect(page.getByRole("heading", { name: "Here’s what we found" })).toBeVisible();
 }
 
-/** Open the "Review all items & extras" area. */
-export async function openDetails(page: Page) {
-  const toggle = page.getByRole("button", { name: /Review all items/ });
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-}
-
-/** The card of one item in the "All items" list. */
-export function itemCard(page: Page, text: string) {
-  return page
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("button", { name: /^Select REQ-/ }) })
+/** Select one requirement in the Requirements list; returns its row with the actions open. */
+export async function openItem(page: Page, text: string) {
+  const row = page
+    .getByRole("button", { name: /^Select REQ-/ })
     .filter({ hasText: text })
     .first();
+  if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
+  return page.getByRole("listitem").filter({ has: row }).first();
 }

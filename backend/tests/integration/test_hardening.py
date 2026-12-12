@@ -87,7 +87,11 @@ def test_rate_limit_on_analyze(client: TestClient) -> None:
 def test_security_headers(client: TestClient) -> None:
     res = client.get("/api/health")
     assert res.headers["X-Content-Type-Options"] == "nosniff"
-    assert "frame-ancestors 'self'" in res.headers["Content-Security-Policy"]
+    csp = res.headers["Content-Security-Policy"]
+    assert "frame-ancestors 'self'" in csp
+    # Only the design's font host is added; scripts stay same-origin.
+    assert "font-src 'self' https://fonts.gstatic.com" in csp
+    assert "script-src 'self';" in csp
 
 
 def test_frontend_never_renders_user_text_as_html() -> None:

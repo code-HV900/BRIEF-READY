@@ -521,3 +521,31 @@ Format: date · decision · reason · approved by
 - **Configurable rate limit.** `RATE_LIMIT_PER_MINUTE` (default 10 AI calls per IP per minute). The Playwright run
   sets 200 because the automatic scenario call made the e2e suite hit the limit.
 - **Checks:** `./scripts/check.sh` passes (backend 409 tests; frontend 46 unit tests; 5 Playwright tests with the axe scan, which now waits for every animation to settle and found one real issue: the what-if "Choose" buttons had a name that did not contain their visible text, now fixed).
+
+### 2026-12-12 · Frontend rebuilt to the team's approved design
+
+- **Asked for by:** V Harshith. A teammate's version (FINALBRIEF.zip) had a plain-JS frontend built from the approved
+  design files (Main, Loading, Workspace, Brief) and its own `/projects` backend with SQLite. Choice made with him:
+  **their look, our backend**. We kept React + TypeScript + Tailwind and our API, with every existing feature, and
+  rebuilt the screens to match the design. The teammate's backend and SQLite were not brought in (CLAUDE.md §1: no
+  database in the MVP).
+- **Four screens:** landing (hero, paste box, the three labels as sticky notes, the four steps), a new
+  **analysing** screen, the review workspace, and a new full-page **brief** screen (replaces the brief dialog;
+  Escape or "Back to review" returns).
+- **Analysing screen honesty:** its four steps light up on a timer while the single analysis call runs. They are
+  a progress indication, not live engine status. Counts (found, exact quotes, missing, questions) appear only from
+  the returned session.
+- **Layout deviation from the design:** in the workspace the questions take the wide middle column and the
+  Requirements list the right column (the design had the list in the middle), because answering questions is the
+  main task. On wide screens the Requirements list scrolls inside its own panel.
+- **Fonts and CSP:** Inter, JetBrains Mono, Syne, Caveat and Comic Neue load from Google Fonts. The CSP in
+  `main.py` now allows `https://fonts.googleapis.com` (styles) and `https://fonts.gstatic.com` (fonts) only; scripts
+  stay `'self'`. The browser sends Google a font request (no request text).
+- **Motion:** the landing intro (about 6 s) plays only on the first visit in a tab. All design animations are off
+  when the OS asks for reduced motion. Playwright now runs with reduced motion, and the axe scan waits until nothing
+  on the page is still moving.
+- **Help** sits at the bottom of every screen and opens from the header's Help button.
+- **Checks:** `./scripts/check.sh` passes (backend 409 tests; frontend 46 unit tests; 5 Playwright tests with
+  the axe scan on every screen). The scan found and we fixed: pale help text on the navy footer, a low-contrast
+  Missing label in the summary band, and requirement rows whose accessible name did not start with their
+  visible text.

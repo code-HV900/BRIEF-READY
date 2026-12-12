@@ -1,195 +1,583 @@
-// Step 1: paste one client request. The privacy warning is required (CLAUDE.md §3).
+// Screen 1 (approved design, "Main"): the landing page and the paste box. The headline letters fly
+// in and assemble, a red line draws, the paste box unfolds from it; sticky notes and "how it works"
+// tiles wait until they scroll into view. The privacy warning is required (CLAUDE.md §3).
 
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, FormEvent } from "react";
 
-import { Button, Card } from "../components/ui";
+import { HelpSection } from "../components/HelpSection";
+import { RED_BUTTON, TopBar } from "../components/TopBar";
+import { ArrowIcon, Mountains, Sea, StatusIcon } from "../design/Landscape";
+import { HERO_MOUNTAINS, SEA_HOW, SEA_LABELS, SEA_PASTE } from "../design/shapes";
 import { EXAMPLE_REQUEST } from "../lib/example";
-import { rise, stagger } from "../lib/motion";
-import { useSession } from "../state/SessionContext";
 
 export const MAX_CHARS = 5000;
+const INTRO_KEY = "briefready.intro_seen";
 
-const STEPS = [
-  { n: 1, title: "Paste", text: "One client email or message, as it is." },
-  { n: 2, title: "Answer", text: "Simple questions, with a suggested answer for each." },
-  { n: 3, title: "Get your brief", text: "Copy it, or download it as Markdown or PDF." },
-];
+interface Letter {
+  c: string;
+  cls: string;
+  x: number;
+  y: number;
+  d: string;
+}
 
-const WORK = [
-  "The AI reads the request and lists each requirement it finds.",
-  "Code checks every quote against your exact text, and flags vague words.",
-  "Questions are written for what is unclear or missing, most important first.",
-];
+/** Each letter starts somewhere off to the side and flies into place (design's "fly"). */
+function fly(
+  word: string,
+  start: number,
+  step: number,
+  pick: (i: number) => { x: number; y: number; d0: number },
+): Letter[] {
+  return Array.from(word).map((c, k) => {
+    const i = start + k;
+    const p = pick(i);
+    return {
+      c,
+      cls: ["br-fa", "br-fb", "br-fc"][i % 3] ?? "br-fa",
+      x: p.x,
+      y: p.y,
+      d: (p.d0 + i * step).toFixed(2),
+    };
+  });
+}
 
-/** Shown while the analysis runs. It says what happens, without pretending to track it. */
-function Analysing() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(t);
-  }, []);
+const HERO_WORDS = (() => {
+  let at = 0;
   return (
-    <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      exit={{ opacity: 0, height: 0 }}
-      className="overflow-hidden"
-    >
-      <div className="relative overflow-hidden rounded-2xl bg-violet-50 p-4 ring-1 ring-violet-200">
-        <motion.div
-          aria-hidden="true"
-          className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent"
-          animate={{ x: ["0%", "400%"] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <p className="relative text-sm font-bold text-violet-950">
-          Analysing your request… <span className="font-normal tabular-nums">{seconds}s</span>
-        </p>
-        <ul className="relative mt-2 space-y-1 text-sm text-violet-950">
-          {WORK.map((w, i) => (
-            <motion.li
-              key={w}
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.15 * i }}
-              className="flex gap-2"
-            >
-              <motion.span
-                aria-hidden="true"
-                className="mt-1.5 size-2 shrink-0 rounded-full bg-violet-600"
-                animate={{ opacity: [0.3, 1, 0.3] }}
-                transition={{ duration: 1.2, repeat: Infinity, delay: 0.3 * i }}
-              />
-              {w}
-            </motion.li>
-          ))}
-        </ul>
-        <p className="relative mt-2 text-xs text-violet-800">
-          Usually 10–40 seconds. On a free AI plan it can take up to a minute.
-        </p>
-      </div>
-    </motion.div>
+    [
+      ["IMPROVISE.", "#E63946", false],
+      ["ADAPT.", "#1D3557", false],
+      ["OVERCOME.", "#457B9D", true],
+    ] as const
+  ).map(([word, color, syne]) => {
+    const letters = fly(word, at, 0.075, (i) => ({
+      x: Math.round(Math.sin(i * 1.7) * 260),
+      y: Math.round(150 + ((i * 37) % 140)),
+      d0: 0.25,
+    }));
+    at += word.length;
+    return { word, color, syne, letters };
+  });
+})();
+
+const HOW_WORDS = (() => {
+  let at = 0;
+  return "From vague message to usable brief.".split(" ").map((word) => {
+    const letters = fly(word, at, 0.055, (i) => ({
+      x: Math.round(Math.cos(i * 2.3) * 300),
+      y: -Math.round(300 + ((i * 53) % 170)),
+      d0: 0.3,
+    }));
+    at += word.length;
+    return { word, letters };
+  });
+})();
+
+const TILES = [
+  {
+    sd: 2.4,
+    sbd: 4.4,
+    bg: "#E0F0F6",
+    clip: "polygon(9% 0, 100% 0, 91% 100%, 0 100%)",
+    n: "01",
+    t: "Paste one request",
+    d: "The original wording is kept exactly as written, beside every result.",
+  },
+  {
+    sd: 2.7,
+    sbd: 4.7,
+    bg: "#D6EBF3",
+    clip: "polygon(0 0, 91% 0, 100% 100%, 9% 100%)",
+    n: "02",
+    t: "Answer simple questions",
+    d: "One at a time, most important first. Vague answers get an easier follow-up.",
+  },
+  {
+    sd: 3.0,
+    sbd: 5.0,
+    bg: "#C6E2EE",
+    clip: "polygon(0 7%, 100% 0, 93% 100%, 5% 93%)",
+    n: "03",
+    t: "Compare before you choose",
+    d: "See what each answer would change: what it settles, adds, or makes unnecessary.",
+  },
+  {
+    sd: 3.3,
+    sbd: 5.3,
+    bg: "#D0E7F1",
+    clip: "polygon(6% 0, 95% 7%, 100% 100%, 0 92%)",
+    n: "04",
+    t: "Copy the brief",
+    d: "An editable brief with a checklist and clear must / must-not boundaries.",
+  },
+];
+
+const NOTES = [
+  {
+    status: "confirmed" as const,
+    pop: "br-p1",
+    rot: "br-r1",
+    paper: "#BBF7D0",
+    badge: "bg-emerald-100 text-emerald-900",
+    label: "Confirmed",
+    title: "Explicit and specific",
+    text: "Stated clearly by the client, backed by an exact quote.",
+    example: "“must go live by 15 January 2027”",
+    line: "#16A34A",
+    ink: "#14532D",
+  },
+  {
+    status: "unclear" as const,
+    pop: "br-p2",
+    rot: "br-r2",
+    paper: "#FEF08A",
+    badge: "bg-amber-100 text-amber-900",
+    label: "Unclear",
+    title: "Mentioned, but vague",
+    text: "Hedged, conditional or contradictory. Quoted, then questioned.",
+    example: "“Maybe a blog later”",
+    line: "#EAB308",
+    ink: "#713F12",
+  },
+  {
+    status: "missing" as const,
+    pop: "br-p3",
+    rot: "br-r3",
+    paper: "#FECACA",
+    badge: "bg-rose-100 text-rose-900",
+    label: "Missing",
+    title: "Never mentioned",
+    text: "A decision the project needs, with no supporting statement.",
+    example: "Payment model: To be confirmed",
+    line: "#DC2626",
+    ink: "#7F1D1D",
+  },
+];
+
+/** Starts a section's animations once it scrolls into view (or at once without an observer). */
+function useGate<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setGo(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setGo(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -30% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, go] as const;
+}
+
+function Letters({ letters }: { letters: Letter[] }) {
+  return (
+    <>
+      {letters.map((l, i) => (
+        <span key={i} className={l.cls} style={{ top: l.y, left: l.x, animationDelay: `${l.d}s` }}>
+          {l.c}
+        </span>
+      ))}
+    </>
   );
 }
 
-export function InputPage() {
-  const { analyze, busy } = useSession();
+export function InputPage({
+  onAnalyse,
+  busy,
+}: {
+  onAnalyse: (text: string) => void;
+  busy: boolean;
+}) {
   const [text, setText] = useState("");
+  const [introSeen] = useState(() => sessionStorage.getItem(INTRO_KEY) === "1");
+  const [labelsRef, labelsGo] = useGate<HTMLElement>();
+  const [howRef, howGo] = useGate<HTMLElement>();
+  const box = useRef<HTMLTextAreaElement>(null);
   const tooLong = text.length > MAX_CHARS;
+  const pct = Math.min(100, text.length / 50);
+
+  useEffect(() => {
+    sessionStorage.setItem(INTRO_KEY, "1");
+  }, []);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (text.trim() && !tooLong) void analyze(text);
+    if (text.trim() && !tooLong && !busy) onAnalyse(text);
+  };
+  const toPaste = () => {
+    document.getElementById("paste")?.scrollIntoView({ block: "start" });
+    box.current?.focus({ preventScroll: true });
   };
 
   return (
-    <motion.div
-      variants={stagger(0.08)}
-      initial="hidden"
-      animate="show"
-      className="mx-auto max-w-4xl space-y-8"
+    <div
+      className={`flex min-h-screen flex-col font-hand text-[17px] ${introSeen ? "br-intro-seen" : ""}`}
     >
-      <motion.div variants={rise} className="space-y-4 text-center">
-        <h1 className="text-4xl font-black tracking-tight text-balance text-slate-950 sm:text-5xl">
-          Turn a vague request into a{" "}
-          <span className="bg-gradient-to-r from-violet-700 to-fuchsia-600 bg-clip-text text-transparent">
-            clear project brief
-          </span>
-        </h1>
-        <p className="mx-auto max-w-2xl text-lg text-slate-600">
-          BriefReady finds what is <strong className="text-emerald-800">confirmed</strong>, what is{" "}
-          <strong className="text-amber-800">unclear</strong> and what is{" "}
-          <strong className="text-rose-800">missing</strong>, then asks only the questions that
-          matter.
-        </p>
-      </motion.div>
-
-      <motion.ol
-        variants={stagger(0.08)}
-        className="grid gap-3 sm:grid-cols-3"
-        aria-label="How it works"
-      >
-        {STEPS.map((s) => (
-          <motion.li
-            key={s.n}
-            variants={rise}
-            whileHover={{ y: -3 }}
-            className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md"
+      <TopBar
+        onLogo={() => window.scrollTo({ top: 0 })}
+        nav={
+          <nav
+            aria-label="Main"
+            className="br-nav flex flex-wrap gap-7 font-sans text-sm font-medium"
           >
-            <span
-              aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-violet-700 font-black text-white"
-            >
-              {s.n}
-            </span>
-            <span>
-              <span className="block font-bold text-slate-900">{s.title}</span>
-              <span className="block text-sm text-slate-600">{s.text}</span>
-            </span>
-          </motion.li>
-        ))}
-      </motion.ol>
+            <a href="#how" className="text-slate-900">
+              How it works
+            </a>
+            <a href="#labels" className="text-slate-900">
+              Labels
+            </a>
+            <a href="#privacy" className="text-slate-900">
+              Privacy
+            </a>
+          </nav>
+        }
+        actions={
+          <button type="button" onClick={toPaste} className={`${RED_BUTTON} font-sans`}>
+            Start a review
+          </button>
+        }
+      />
 
-      <motion.div variants={rise}>
-        <Card className="p-5 sm:p-7">
-          <form onSubmit={submit} className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <label htmlFor="request" className="text-lg font-extrabold">
-                Paste the client’s request
-              </label>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setText(EXAMPLE_REQUEST)}
-                disabled={busy}
-              >
-                ✨ Try the example
-              </Button>
-            </div>
-            <textarea
-              id="request"
-              className="h-60 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 text-[15px] leading-7 transition-[border-color,background-color,box-shadow] duration-200 focus:border-violet-500 focus:bg-white focus:shadow-[0_0_0_4px_rgba(139,92,246,0.15)] focus:outline-none"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Hi! We'd like a website for our bakery…"
-              aria-describedby="request-count privacy"
-              aria-invalid={tooLong}
+      <main id="main" className="flex-1">
+        {/* Hero: floating squares, three drifting mountain ranges, the flying headline. */}
+        <section
+          id="top"
+          className="relative overflow-hidden px-6 pt-16 pb-16 sm:px-8 sm:pt-[88px] sm:pb-[72px]"
+          style={{ background: "linear-gradient(180deg, #F1FAEE 0%, #E4F3F0 55%, #CBE8E9 100%)" }}
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <div
+              className="br-fl"
+              style={
+                {
+                  left: "5%",
+                  top: "14%",
+                  width: 96,
+                  height: 96,
+                  background: "#BBF7D0",
+                  opacity: 0.55,
+                  "--r": "-12deg",
+                  "--d": "7s",
+                } as CSSProperties
+              }
             />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p
-                id="request-count"
-                className={`text-sm ${tooLong ? "font-semibold text-rose-800" : "text-slate-600"}`}
-              >
-                {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()} characters
-                {tooLong && " (too long: please shorten it)"}
-              </p>
-              <Button
-                type="submit"
-                size="lg"
-                variant="primary"
-                disabled={busy || !text.trim() || tooLong}
-                aria-busy={busy}
-              >
-                {busy ? "Analysing…" : "Analyse request →"}
-              </Button>
+            <div
+              className="br-fl"
+              style={
+                {
+                  right: "6%",
+                  top: "10%",
+                  width: 84,
+                  height: 84,
+                  background: "#FEF08A",
+                  opacity: 0.6,
+                  "--r": "14deg",
+                  "--d": "10s",
+                } as CSSProperties
+              }
+            />
+            <div
+              className="br-fl"
+              style={
+                {
+                  right: "15%",
+                  top: "34%",
+                  width: 58,
+                  height: 58,
+                  background: "#FECACA",
+                  opacity: 0.55,
+                  "--r": "-8deg",
+                  "--d": "11s",
+                } as CSSProperties
+              }
+            />
+            <Mountains layers={HERO_MOUNTAINS} />
+          </div>
+          <div className="br-rise relative mx-auto flex max-w-[920px] flex-col items-center gap-[22px] text-center">
+            <h1
+              className="br-gulp m-0 text-[clamp(40px,8vw,72px)] leading-[1.12] font-bold tracking-[-0.02em]"
+              aria-label="Improvise. Adapt. Overcome."
+            >
+              <span aria-hidden="true">
+                {HERO_WORDS.map((w) => (
+                  <span
+                    key={w.word}
+                    className={
+                      w.syne
+                        ? "mx-auto mt-1 block font-syne text-[1.12em] font-extrabold tracking-[0.01em] whitespace-nowrap"
+                        : "mr-[0.28em] inline-block whitespace-nowrap"
+                    }
+                    style={{ color: w.color }}
+                  >
+                    <Letters letters={w.letters} />
+                  </span>
+                ))}
+              </span>
+            </h1>
+            <div
+              aria-hidden="true"
+              className="br-seam h-[3px] w-[440px] max-w-[80%] rounded bg-brand-red"
+            />
+            <p className="max-w-2xl text-lg text-slate-800">
+              Paste one vague client request. Get the requirements, the questions worth asking, and
+              a brief nobody has to guess from.
+            </p>
+          </div>
+        </section>
+
+        {/* The paste box unfolds from the red line. */}
+        <section
+          id="paste"
+          className="relative z-[3] scroll-mt-20 bg-brand-powder px-5 pb-14 sm:px-8"
+        >
+          <form
+            onSubmit={submit}
+            className="br-unfold mx-auto flex max-w-[920px] flex-col overflow-hidden rounded-3xl border border-white/90 bg-[rgba(241,250,238,0.82)] shadow-[0_30px_60px_-34px_rgba(29,53,87,0.45)] backdrop-blur-md"
+          >
+            <div aria-hidden="true" className="grid h-1 grid-cols-[2fr_1fr_1fr]">
+              <span className="bg-brand-red" />
+              <span className="bg-brand-powder" />
+              <span className="bg-brand-cerulean" />
             </div>
-            <div role="status" aria-live="polite">
-              <AnimatePresence>{busy && <Analysing key="busy" />}</AnimatePresence>
+            <div className="flex flex-col gap-4 px-5 pt-6 pb-7 sm:px-[30px]">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <span className="grid size-[46px] flex-none place-items-center rounded-[14px] bg-brand-red">
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="6" y="4" width="12" height="17" rx="2" />
+                      <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+                    </svg>
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    <label
+                      htmlFor="request"
+                      className="font-display text-[22px] leading-tight font-bold text-slate-900"
+                    >
+                      Paste the client’s request
+                    </label>
+                    <span className="font-sans text-sm text-brand-link">
+                      An email, chat message or call notes. One request at a time.
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 font-sans">
+                  <button
+                    type="button"
+                    onClick={() => setText(EXAMPLE_REQUEST)}
+                    disabled={busy}
+                    className="br-btn rounded-full px-3 py-1.5 text-sm font-semibold text-brand-link hover:bg-white/70 hover:text-slate-900"
+                  >
+                    ✨ Try the example
+                  </button>
+                  <span
+                    id="request-count"
+                    className={`rounded-full border bg-white px-3 py-1.5 font-mono text-xs ${tooLong ? "border-rose-300 text-rose-900" : "border-slate-300 text-slate-900"}`}
+                  >
+                    {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+                    {tooLong && <span> · too long: please shorten it</span>}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <textarea
+                  id="request"
+                  ref={box}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="e.g. “Hi! We’d like a modern website for our bakery, quickly…”"
+                  aria-describedby="request-count privacy"
+                  aria-invalid={tooLong}
+                  className="min-h-[190px] w-full resize-y rounded-2xl border-[1.5px] border-slate-300 bg-white px-5 py-[18px] font-sans text-base leading-[1.65] text-slate-900 transition-[border-color,box-shadow] duration-300 placeholder:text-slate-500 focus:border-brand-link focus:shadow-[0_0_0_4px_rgba(69,123,157,0.18)] focus:outline-none"
+                />
+                <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-[#D3E8E9]">
+                  <div
+                    className="h-full rounded-full transition-[width,background-color] duration-500"
+                    style={{ width: `${pct}%`, background: pct > 90 ? "#E63946" : "#457B9D" }}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <p
+                  id="privacy"
+                  className="m-0 inline-flex max-w-xl items-start gap-2 font-sans text-sm text-slate-900"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#E63946"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="mt-0.5 flex-none"
+                  >
+                    <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
+                  </svg>
+                  <span>
+                    <strong>Don’t paste confidential or personal data.</strong> The request goes to
+                    a free AI service (Google Gemini or Groq), which may use it to improve its
+                    products. Nothing is kept here after your session.
+                  </span>
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 font-sans">
+                  {text.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setText("")}
+                      className="br-btn min-h-12 rounded-full border-[1.5px] border-slate-300 bg-white px-[18px] py-3 text-[15px] font-semibold text-slate-900"
+                    >
+                      Clear
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={busy || !text.trim() || tooLong}
+                    aria-busy={busy}
+                    className={`${RED_BUTTON} min-h-12 px-[26px] py-[13px] text-base font-bold`}
+                  >
+                    {busy ? "Analysing…" : "Analyse request"}
+                    <ArrowIcon />
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
-        </Card>
-      </motion.div>
+        </section>
+        <Sea layers={SEA_PASTE} height={140} className="-mt-px bg-brand-powder" />
 
-      <motion.p
-        variants={rise}
-        id="privacy"
-        className="mx-auto max-w-2xl rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm text-amber-950 ring-1 ring-amber-200"
-      >
-        <strong>🔒 Privacy:</strong> don’t paste confidential or personal data. The request is sent
-        to a free AI service (Google Gemini or Groq), which may use it to improve its products.
-      </motion.p>
-    </motion.div>
+        {/* Labels: three sticky notes burst out and swing from their tape on hover. */}
+        <section
+          id="labels"
+          ref={labelsRef}
+          className={`br-gate ${labelsGo ? "br-go" : ""} scroll-mt-20 bg-brand-powder px-5 pt-6 pb-[72px] sm:px-8`}
+        >
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-9">
+            <div className="flex flex-col gap-2.5 text-center">
+              <h2 className="br-reveal m-0 text-[clamp(28px,4vw,40px)] leading-tight font-bold tracking-[-0.02em] text-slate-900">
+                Every line gets a label. Every label has evidence.
+              </h2>
+              <p className="m-0 text-[17px] text-slate-900">
+                Three statuses, always shown with a word and an icon, never colour alone.
+              </p>
+            </div>
+            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5 p-0">
+              {NOTES.map((n) => (
+                <li key={n.label} className={`br-pop ${n.pop} flex`}>
+                  <div
+                    className={`br-sticky ${n.rot} flex flex-1 flex-col gap-3.5 px-7 pt-10 pb-[30px]`}
+                    style={{ background: n.paper }}
+                  >
+                    <div className="br-tape" aria-hidden="true" />
+                    <span
+                      className={`inline-flex items-center gap-1.5 self-start rounded-full px-3 py-[5px] font-sans text-[13px] font-bold ${n.badge}`}
+                    >
+                      <StatusIcon status={n.status} />
+                      {n.label}
+                    </span>
+                    <h3 className="m-0 text-[21px] leading-tight font-bold text-slate-900">
+                      {n.title}
+                    </h3>
+                    <p className="m-0 text-[15px] leading-normal text-[#2F5A75]">{n.text}</p>
+                    <code
+                      className="rounded-lg px-3 py-2.5 font-mono text-[13px]"
+                      style={{
+                        background: "rgba(255,255,255,0.6)",
+                        borderLeft: `3px solid ${n.line}`,
+                        color: n.ink,
+                      }}
+                    >
+                      {n.example}
+                    </code>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+        <Sea layers={SEA_LABELS} height={110} className="bg-brand-powder" />
+
+        {/* How it works: the heading's letters fly in, then four tiles slide out and bob. */}
+        <section
+          id="how"
+          ref={howRef}
+          className={`br-gate ${howGo ? "br-go" : ""} scroll-mt-20 bg-brand-cerulean px-5 pt-6 pb-[72px] sm:px-8`}
+        >
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-8">
+            <h2
+              className="m-0 text-center text-[clamp(28px,4vw,40px)] leading-tight font-bold tracking-[-0.02em] text-white"
+              aria-label="From vague message to usable brief."
+            >
+              <span aria-hidden="true">
+                {HOW_WORDS.map((w) => (
+                  <span
+                    key={w.word}
+                    className="mr-[0.3em] inline-block whitespace-nowrap last:mr-0"
+                  >
+                    <Letters letters={w.letters} />
+                  </span>
+                ))}
+              </span>
+            </h2>
+            <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4 p-0">
+              {TILES.map((s) => (
+                <li
+                  key={s.n}
+                  className="br-tileout flex"
+                  style={{ animationDelay: `${s.sd}s, ${s.sbd}s` }}
+                >
+                  <div
+                    className="br-tile flex flex-1 flex-col gap-2.5 px-[42px] py-7"
+                    style={{ background: s.bg, clipPath: s.clip }}
+                  >
+                    <span className="self-start rounded-full bg-brand-button px-2.5 py-1 font-mono text-[13px] font-medium text-white">
+                      {s.n}
+                    </span>
+                    <h3 className="m-0 text-[19px] leading-tight font-bold text-slate-900">
+                      {s.t}
+                    </h3>
+                    <p className="m-0 text-sm leading-normal text-[#2C5F7C]">{s.d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+        <Sea layers={SEA_HOW} height={90} className="bg-brand-cerulean" />
+      </main>
+
+      <footer className="bg-brand-navy px-5 pt-8 pb-10 font-sans text-brand-powder sm:px-8">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
+          <HelpSection />
+          <p className="text-sm">
+            <strong className="text-white">AI reads. Code checks. People decide.</strong> Quotes are
+            checked against your original text, and AI suggestions are never treated as client
+            decisions.
+          </p>
+        </div>
+      </footer>
+    </div>
   );
 }

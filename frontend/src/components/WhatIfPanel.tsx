@@ -106,7 +106,7 @@ export function OutcomeCard({
           disabled={busy}
           onClick={onChoose}
         >
-          Choose<span className="sr-only"> “{o.label}”</span>
+          Choose <span className="sr-only">“{o.label}”</span>
         </Button>
       )}
     </motion.li>

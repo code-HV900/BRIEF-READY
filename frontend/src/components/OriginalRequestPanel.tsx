@@ -4,8 +4,15 @@
 import { useMemo } from "react";
 
 import { segments } from "../lib/highlight";
-import { MARK_STYLE, STATUS_LABEL } from "../lib/labels";
+import { STATUS_LABEL } from "../lib/labels";
 import type { RequirementRecord } from "../types";
+
+// Highlight colours from the approved design (missing items are never highlighted).
+const HL = {
+  confirmed: { bg: "#DCFCE7", on: "#86EFAC", line: "#16A34A" },
+  unclear: { bg: "#FEF3C7", on: "#FDE047", line: "#EAB308" },
+  missing: { bg: "#FEE2E2", on: "#FECACA", line: "#DC2626" },
+};
 
 interface Props {
   original: string;
@@ -20,30 +27,60 @@ export function OriginalRequestPanel({ original, requirements, selectedId, onSel
   return (
     <section
       aria-labelledby="original-title"
-      className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
+      className="flex flex-col gap-3 rounded-[20px] border border-brand-line bg-white p-[22px]"
     >
-      <h2 id="original-title" className="text-lg font-semibold">
-        Original request
-      </h2>
-      <p className="mb-3 text-xs text-slate-600">
-        Unchanged, exactly as pasted. Highlights are exact quotes checked by code. Select one to see
-        its requirement.
+      <div className="flex items-center justify-between gap-2">
+        <h2
+          id="original-title"
+          className="m-0 text-[13px] tracking-[0.08em] text-slate-600 uppercase"
+        >
+          Original request
+        </h2>
+        <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </svg>
+          Read-only
+        </span>
+      </div>
+      <p className="m-0 text-xs text-slate-600">
+        Exactly as pasted. Highlights are exact quotes checked by code: select one to see its
+        evidence.
       </p>
-      <p className="whitespace-pre-wrap text-[15px] leading-7" data-testid="original-text">
+      <p
+        className="m-0 text-[15px] leading-[1.85] whitespace-pre-wrap text-slate-900"
+        data-testid="original-text"
+      >
         {parts.map((seg) => {
           const first = seg.itemIds[0];
           if (!seg.status || first === undefined) return <span key={seg.start}>{seg.text}</span>;
           const selected = selectedId !== null && seg.itemIds.includes(selectedId);
           const label = `${seg.itemIds.join(", ")}: ${STATUS_LABEL[seg.status]}`;
+          const tone = HL[seg.status];
           return (
             <mark
               key={seg.start}
-              className={`cursor-pointer rounded-sm underline decoration-2 underline-offset-4 ${MARK_STYLE[seg.status]} ${selected ? "outline-2 outline-offset-1 outline-violet-600" : ""}`}
+              className="br-hl cursor-pointer rounded-[3px] text-inherit"
+              style={{
+                background: selected ? tone.on : tone.bg,
+                borderBottom: `2px solid ${tone.line}`,
+                boxShadow: selected ? "0 0 0 3px rgba(214,40,57,0.55)" : "none",
+              }}
               title={label}
             >
               <button
                 type="button"
-                className="cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-violet-600"
+                className="cursor-pointer text-left"
                 onClick={() => onSelect(first)}
                 aria-label={`${seg.text} (${label})`}
                 aria-pressed={selected}
@@ -54,14 +91,20 @@ export function OriginalRequestPanel({ original, requirements, selectedId, onSel
           );
         })}
       </p>
-      <p className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600" aria-label="Highlight legend">
+      <p className="m-0 flex flex-wrap gap-3 text-xs text-slate-600" aria-label="Highlight legend">
         <span>
-          <mark className={`rounded-sm px-1 underline decoration-2 ${MARK_STYLE.confirmed}`}>
+          <mark
+            className="rounded-[3px] px-1 text-inherit"
+            style={{ background: HL.confirmed.bg, borderBottom: `2px solid ${HL.confirmed.line}` }}
+          >
             Confirmed
           </mark>
         </span>
         <span>
-          <mark className={`rounded-sm px-1 underline decoration-2 ${MARK_STYLE.unclear}`}>
+          <mark
+            className="rounded-[3px] px-1 text-inherit"
+            style={{ background: HL.unclear.bg, borderBottom: `2px solid ${HL.unclear.line}` }}
+          >
             Unclear
           </mark>
         </span>

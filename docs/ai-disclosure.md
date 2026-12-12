@@ -6,6 +6,7 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 
 | Date | Tool | What it produced | Reviewed by |
 |---|---|---|---|
+| 2026-12-12 | Claude Code (Anthropic, Claude Opus 5.5) | Frontend rebuilt to the team's approved design (landing, analysing, review, brief screens; SVG shapes taken from the design files), CSP change for Google Fonts, tests | V Harshith |
 | 2026-12-12 | Claude Code (Anthropic, Claude Opus 5.5) | Guided flow, follow-up loop (`answer_checks.yaml`, `followup_v1.md`), E12 what-if engine, refined suggestions (`questions_v5.md`, trade-off notes in the knowledge YAML as drafts for Tvisha to review), Motion animations, tests | V Harshith |
 | 2026-12-08 | Claude Code (Anthropic, Claude Opus 5.5) | Second pass on the brief review: conflicts in remaining questions, no repeated answers, typo hints, third-person options, `questions_v4.md`, tests | V Harshith |
 | 2026-12-07 | Claude Code (Anthropic, Claude Opus 5.5) | Fixes from the brief review: opposite-wording conflicts, question coverage, online-store project type (`opposite_terms.yaml`, `project_types.yaml`, drafts for Tvisha to review), brief restructure, tests | V Harshith |
@@ -31,7 +32,7 @@ Required by the event's submission-integrity rules. Keep this file up to date.
 
 Backend: FastAPI, Uvicorn, Pydantic v2, python-dotenv, Jinja2, PyYAML, google-genai, groq. Dev: pytest, httpx, ruff, black, mypy.
 
-Frontend: React 19, Vite 8, TypeScript 6, Tailwind CSS 4, Motion (animations, added 2026-12-12). Dev: Vitest, Testing Library, jsdom, Playwright (Chromium), ESLint + typescript-eslint, Prettier. Node.js LTS v26.14.0 was installed per-user in `~/.local/node` (official nodejs.org build, checksum verified).
+Frontend: React 19, Vite 8, TypeScript 6, Tailwind CSS 4, Motion (animations, added 2026-12-12). Fonts from Google Fonts: Inter, JetBrains Mono, Syne, Caveat, Comic Neue (added 2026-12-12, open licences). Dev: Vitest, Testing Library, jsdom, Playwright (Chromium), ESLint + typescript-eslint, Prettier. Node.js LTS v26.14.0 was installed per-user in `~/.local/node` (official nodejs.org build, checksum verified).
 
 ## Templates / pre-existing code
 

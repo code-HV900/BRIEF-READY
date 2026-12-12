@@ -1,14 +1,14 @@
-// Step 2: answer, one thing at a time, with the original request beside it. The guided flow holds
-// everything needed (questions, comparisons, meanings, follow-ups and scenarios). The details
-// (every item, scenarios list, build rules and history) sit in one collapsible area. Step 3 is the
-// sticky "Submit & get my brief" bar, which opens the finished brief.
+// Screen 3 (approved design, "Review workspace"): a navy summary band, then the original request
+// with the selected item's evidence, the questions for the client (guided, one at a time, or all
+// at once), and the requirements list. Scenarios, build rules and history sit below. "Build
+// brief" opens screen 4.
 
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { BriefDialog } from "../components/BriefEditor";
 import { DecisionHistory } from "../components/DecisionHistory";
 import { GuidedFlow } from "../components/GuidedFlow";
+import { HelpSection } from "../components/HelpSection";
 import { ImpactFlags } from "../components/ImpactFlags";
 import { OriginalRequestPanel } from "../components/OriginalRequestPanel";
 import { QuestionQueue } from "../components/QuestionQueue";
@@ -16,59 +16,19 @@ import { RequirementTable } from "../components/RequirementTable";
 import { ScenarioList } from "../components/ScenarioCard";
 import { SemanticLockPanel } from "../components/SemanticLockPanel";
 import { Tabs } from "../components/Tabs";
-import { Button } from "../components/ui";
+import { RED_BUTTON, Slash, TopBar } from "../components/TopBar";
+import { ArrowIcon, PageBackdrop } from "../design/Landscape";
+import { PAGE_BACKGROUND, requestTitle } from "../design/page";
 import { progress } from "../lib/flow";
-import { STATUS_ICON } from "../lib/labels";
-import { quick, rise, softSpring, stagger } from "../lib/motion";
-import { GROUP_COPY } from "../lib/questions";
+import { quick, softSpring } from "../lib/motion";
 import { useSession } from "../state/SessionContext";
-import type { Status } from "../types";
+import type { ProjectSession, Status } from "../types";
 
-const STAT_STYLE: Record<Status, string> = {
-  confirmed: "bg-emerald-50 text-emerald-950 ring-emerald-200",
-  unclear: "bg-amber-50 text-amber-950 ring-amber-200",
-  missing: "bg-rose-50 text-rose-950 ring-rose-200",
+const STAT: Record<Status, { label: string; hint: string; color: string }> = {
+  confirmed: { label: "Confirmed", hint: "quoted & specific", color: "#4ADE80" },
+  unclear: { label: "Unclear", hint: "vague or hedged", color: "#FACC15" },
+  missing: { label: "Missing", hint: "not mentioned", color: "#FCA5A5" },
 };
-const TIPS_KEY = "briefready.tips_dismissed";
-
-function Steps({ current }: { current: 2 | 3 }) {
-  const steps = ["Paste", "Answer", "Get your brief"];
-  return (
-    <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label="Progress">
-      {steps.map((label, i) => {
-        const n = i + 1;
-        const done = n < current;
-        const active = n === current;
-        return (
-          <li key={label} className="flex items-center gap-2">
-            <span
-              aria-current={active ? "step" : undefined}
-              className={`relative inline-flex items-center gap-2 rounded-full px-3 py-1 font-semibold ${active ? "text-white" : done ? "bg-emerald-100 text-emerald-900" : "bg-slate-200 text-slate-700"}`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="active-step"
-                  className="absolute inset-0 rounded-full bg-violet-700"
-                  transition={softSpring}
-                />
-              )}
-              <span aria-hidden="true" className="relative">
-                {done ? "✓" : n}
-              </span>
-              <span className="relative">{label}</span>
-              {done && <span className="sr-only"> (done)</span>}
-            </span>
-            {n < steps.length && (
-              <span aria-hidden="true" className="text-slate-400">
-                →
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 /** A number that counts up when it first appears or changes. Plain text for reduced motion. */
 function CountUp({ value }: { value: number }) {
@@ -95,187 +55,203 @@ function CountUp({ value }: { value: number }) {
   return <span ref={ref}>{value}</span>;
 }
 
-function Tips() {
-  const [hidden, setHidden] = useState(() => localStorage.getItem(TIPS_KEY) === "1");
-  const tips = [
-    [
-      "1",
-      "Answer one question at a time",
-      "Pick a choice, use the 💡 suggestion, or type your own.",
-    ],
-    [
-      "2",
-      "Not sure? Compare first",
-      "🔮 Compare answers shows what each choice changes, before you pick.",
-    ],
-    [
-      "3",
-      "Too vague? It gets easier",
-      "If an answer is not specific, you get a simpler follow-up.",
-    ],
-  ];
+function SummaryBand({ session }: { session: ProjectSession }) {
+  const count = (s: Status) => session.requirements.filter((r) => r.status === s).length;
+  const p = progress(session);
+  const conflicts = session.conflicts.filter((c) => !c.resolved).length;
+  const recheck = session.requirements.filter((r) => r.flags.includes("impact_review")).length;
+  const box = "flex items-center gap-3 rounded-2xl border px-[18px] py-3.5";
   return (
-    <AnimatePresence initial={false}>
-      {!hidden && (
-        <motion.section
-          aria-label="How this works"
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0, transition: quick }}
-          className="overflow-hidden"
-        >
-          <div className="relative rounded-2xl bg-gradient-to-r from-violet-700 to-fuchsia-600 p-4 text-white shadow-lg sm:p-5">
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem(TIPS_KEY, "1");
-                setHidden(true);
-              }}
-              className="absolute top-2 right-2 rounded-full px-2 py-1 text-sm text-white/90 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
-              aria-label="Hide these tips"
+    <section
+      aria-label="Summary"
+      className="relative z-[2] bg-brand-navy px-5 py-[22px] text-white sm:px-7"
+    >
+      <ul className="m-0 mx-auto flex max-w-[1360px] list-none flex-wrap items-stretch gap-3.5 p-0">
+        {(["confirmed", "unclear", "missing"] as const).map((s) => (
+          <li key={s} className={`${box} flex-[1_1_160px] border-white/10 bg-white/[0.06]`}>
+            <span className="text-[32px] font-extrabold tracking-[-0.03em] tabular-nums">
+              <CountUp value={count(s)} />
+            </span>
+            <span className="flex flex-col">
+              <span className="text-[13px] font-bold" style={{ color: STAT[s].color }}>
+                ● {STAT[s].label}
+              </span>
+              <span className="text-xs text-brand-powder">{STAT[s].hint}</span>
+            </span>
+          </li>
+        ))}
+        <li className={`${box} flex-[2_1_300px] border-white/10 bg-white/[0.06]`}>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="m-0 text-sm text-white">
+              <b>
+                {p.done} of {p.total} answered
+              </b>
+              {p.done < p.total && (
+                <span className="text-brand-powder"> · open ones stay “To be confirmed”</span>
+              )}
+            </p>
+            <div
+              className="h-2 overflow-hidden rounded-full bg-white/15"
+              role="progressbar"
+              aria-label="Questions answered"
+              aria-valuemin={0}
+              aria-valuemax={p.total}
+              aria-valuenow={p.done}
             >
-              ✕
-            </button>
-            <motion.ol
-              variants={stagger(0.08, 0.1)}
-              initial="hidden"
-              animate="show"
-              className="grid gap-3 pr-6 sm:grid-cols-3"
-            >
-              {tips.map(([n, title, text]) => (
-                <motion.li key={n} variants={rise} className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 shrink-0 place-items-center rounded-full bg-white/20 font-black"
-                  >
-                    {n}
-                  </span>
-                  <span>
-                    <span className="block font-bold">{title}</span>
-                    <span className="block text-sm text-white/90">{text}</span>
-                  </span>
-                </motion.li>
-              ))}
-            </motion.ol>
+              <motion.div
+                className="h-full rounded-full bg-brand-red"
+                initial={false}
+                animate={{ width: `${p.total ? (p.done / p.total) * 100 : 100}%` }}
+                transition={softSpring}
+              />
+            </div>
           </div>
-        </motion.section>
-      )}
-    </AnimatePresence>
+        </li>
+        {(conflicts > 0 || recheck > 0) && (
+          <li
+            className={`${box} flex-[2_1_300px] border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.12)]`}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FCA5A5"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="flex-none"
+            >
+              <path d="M12 3l9.5 17h-19z" />
+              <path d="M12 10v4M12 17h.01" />
+            </svg>
+            <a
+              href="#impact-title"
+              className="text-sm leading-snug text-[#FDE2E2] hover:text-white"
+            >
+              <b className="text-white">Needs attention:</b>{" "}
+              {[
+                conflicts && `${conflicts} conflict${conflicts === 1 ? "" : "s"} to settle`,
+                recheck && `${recheck} item${recheck === 1 ? "" : "s"} to re-check`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </a>
+          </li>
+        )}
+      </ul>
+    </section>
   );
 }
 
-export function WorkspacePage() {
-  const { session, reset } = useSession();
-  const [tab, setTab] = useState("items");
+const PANEL = "rounded-[20px] border border-brand-line bg-white p-[22px]";
+
+export function WorkspacePage({ onBrief, onHome }: { onBrief: () => void; onHome: () => void }) {
+  const { session } = useSession();
+  const [tab, setTab] = useState("scenarios");
   const [view, setView] = useState<"guided" | "list">("guided");
   const [selected, setSelected] = useState<string | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [briefOpen, setBriefOpen] = useState(false);
-  const submitRef = useRef<HTMLButtonElement>(null);
-  const detailsId = useId();
-  const closeBrief = useCallback(() => {
-    setBriefOpen(false);
-    submitRef.current?.focus();
-  }, []);
   if (!session) return null;
 
   const reqs = session.requirements;
-  const count = (s: Status) => reqs.filter((r) => r.status === s).length;
-  const p = progress(session);
   const selectItem = (id: string) => {
     setSelected(id);
-    setTab("items");
-    setDetailsOpen(true);
+    document.getElementById("requirements-title")?.scrollIntoView({ block: "nearest" });
   };
 
   return (
-    <motion.div variants={stagger(0.06)} initial="hidden" animate="show" className="space-y-6">
-      {session.used_saved_responses && (
-        <motion.div
-          variants={rise}
-          role="note"
-          className="rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950 ring-1 ring-sky-200"
-        >
-          <strong>Demo mode:</strong> this analysis used responses recorded earlier for this exact
-          request, not a live AI call.
-        </motion.div>
-      )}
-      {session.notices.map((n) => (
-        <motion.p
-          variants={rise}
-          key={n}
-          role="note"
-          className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-800 ring-1 ring-slate-200"
-        >
-          {n}
-        </motion.p>
-      ))}
-
-      <motion.div variants={rise} className="flex flex-wrap items-center justify-between gap-3">
-        <Steps current={briefOpen ? 3 : 2} />
-        <Button variant="ghost" onClick={reset}>
-          ↺ Start over
-        </Button>
-      </motion.div>
-
-      <motion.div variants={rise}>
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Here’s what we found</h1>
-        <p className="mt-1 text-slate-600">
-          {reqs.length} items in your request. Answer the questions below to fill the gaps.
-        </p>
-      </motion.div>
-
-      <motion.ul
-        variants={stagger(0.08)}
-        className="grid grid-cols-3 gap-2 sm:gap-3"
-        aria-label="Summary"
-      >
-        {(["confirmed", "unclear", "missing"] as const).map((s) => (
-          <motion.li
-            key={s}
-            variants={rise}
-            whileHover={{ y: -2 }}
-            className={`rounded-2xl p-3 ring-1 sm:p-4 ${STAT_STYLE[s]}`}
-          >
-            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase sm:text-sm">
-              <span aria-hidden="true">{STATUS_ICON[s]}</span>
-              {GROUP_COPY[s].title}
-            </p>
-            <p className="text-3xl font-black tabular-nums sm:text-4xl">
-              <CountUp value={count(s)} />
-            </p>
-            <p className="hidden text-sm opacity-80 sm:block">{GROUP_COPY[s].description}</p>
-          </motion.li>
-        ))}
-      </motion.ul>
-
-      <motion.div variants={rise}>
-        <Tips />
-      </motion.div>
-
-      <ImpactFlags
-        requirements={reqs}
-        conflicts={session.conflicts}
-        onSelect={selectItem}
-        onSelectQuestion={() => document.getElementById("questions-title")?.scrollIntoView()}
+    <div
+      className="relative flex min-h-screen flex-col overflow-hidden"
+      style={{ background: PAGE_BACKGROUND }}
+    >
+      <PageBackdrop />
+      <TopBar
+        wide
+        solid
+        onLogo={onHome}
+        logoLabel="(start over)"
+        crumbs={
+          <>
+            <Slash />
+            <span className="max-w-[22rem] truncate text-[15px] font-semibold text-slate-900">
+              Request review · {requestTitle(session.original_text)}
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={onHome}
+              className="br-btn min-h-11 rounded-full px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-slate-300 ring-inset hover:bg-white"
+            >
+              ↺ Start over
+            </button>
+            <button type="button" onClick={onBrief} className={RED_BUTTON}>
+              Build brief
+              <ArrowIcon size={15} />
+            </button>
+          </>
+        }
       />
+      <SummaryBand session={session} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="space-y-8">
-          <motion.section variants={rise} aria-labelledby="questions-title" className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold tracking-widest text-violet-700 uppercase">
-                  Step 2
-                </p>
-                <h2 id="questions-title" className="text-2xl font-extrabold tracking-tight">
-                  Answer these questions
+      <main
+        id="main"
+        className="relative z-[2] mx-auto box-border flex w-full max-w-[1360px] flex-1 flex-col gap-5 px-5 pt-10 pb-[260px] sm:px-7"
+      >
+        <div className="flex flex-col gap-1">
+          <h1 className="m-0 text-[28px] font-bold tracking-[-0.02em]">Here’s what we found</h1>
+          <p className="m-0 text-slate-600">
+            {reqs.length} items in your request. Answer the client questions to fill the gaps; open
+            points stay “To be confirmed”.
+          </p>
+        </div>
+        {session.used_saved_responses && (
+          <p
+            role="note"
+            className="m-0 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950 ring-1 ring-sky-200"
+          >
+            <strong>Demo mode:</strong> this analysis used responses recorded earlier for this exact
+            request, not a live AI call.
+          </p>
+        )}
+        {session.notices.map((n) => (
+          <p
+            key={n}
+            role="note"
+            className="m-0 rounded-2xl bg-white px-4 py-3 text-sm text-slate-800 ring-1 ring-slate-200"
+          >
+            {n}
+          </p>
+        ))}
+        <ImpactFlags
+          requirements={reqs}
+          conflicts={session.conflicts}
+          onSelect={selectItem}
+          onSelectQuestion={() => document.getElementById("questions-title")?.scrollIntoView()}
+        />
+
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] xl:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)_minmax(320px,1.25fr)]">
+          {/* Ask the client: first on small screens, the wide middle column on large ones. */}
+          <section
+            aria-labelledby="questions-title"
+            className={`${PANEL} order-1 flex min-w-0 flex-col gap-4 lg:order-2 lg:col-span-1`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col">
+                <h2 id="questions-title" className="m-0 text-xl tracking-[-0.02em]">
+                  Ask the client
                 </h2>
+                <span className="text-xs text-slate-600">
+                  ranked by impact · most important first
+                </span>
               </div>
               <div
                 role="group"
                 aria-label="How to show the questions"
-                className="relative inline-flex rounded-full bg-slate-200 p-1 text-sm font-semibold"
+                className="inline-flex gap-1 rounded-full bg-slate-100 p-1 text-[13px] font-semibold"
               >
                 {(
                   [
@@ -288,16 +264,9 @@ export function WorkspacePage() {
                     type="button"
                     aria-pressed={view === v}
                     onClick={() => setView(v)}
-                    className={`relative rounded-full px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-violet-600 ${view === v ? "text-white" : "text-slate-700 hover:text-slate-950"}`}
+                    className={`br-btn min-h-9 rounded-full px-3.5 py-2 ${view === v ? "bg-white text-slate-900 shadow-[0_2px_8px_rgba(29,53,87,0.12)]" : "text-brand-link hover:text-slate-900"}`}
                   >
-                    {view === v && (
-                      <motion.span
-                        layoutId="view-pill"
-                        className="absolute inset-0 rounded-full bg-slate-900"
-                        transition={softSpring}
-                      />
-                    )}
-                    <span className="relative">{label}</span>
+                    {label}
                   </button>
                 ))}
               </div>
@@ -310,7 +279,7 @@ export function WorkspacePage() {
                 exit={{ opacity: 0, y: -8, transition: quick }}
               >
                 {view === "guided" ? (
-                  <GuidedFlow onSelectItem={selectItem} onFinish={() => setBriefOpen(true)} />
+                  <GuidedFlow onSelectItem={selectItem} onFinish={onBrief} />
                 ) : (
                   <>
                     <p className="mb-4 text-sm text-slate-600">
@@ -322,143 +291,145 @@ export function WorkspacePage() {
                 )}
               </motion.div>
             </AnimatePresence>
-          </motion.section>
+          </section>
 
-          <motion.section variants={rise} aria-labelledby={`${detailsId}-title`}>
-            <h2 id={`${detailsId}-title`}>
-              <button
-                type="button"
-                aria-expanded={detailsOpen}
-                aria-controls={detailsId}
-                onClick={() => setDetailsOpen(!detailsOpen)}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white p-4 text-left text-lg font-extrabold shadow-sm ring-1 ring-slate-200 transition-shadow hover:bg-slate-50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-violet-600"
-              >
-                <span>
-                  Review all items & extras
-                  <span className="block text-sm font-normal text-slate-600">
-                    Approve items, see every scenario, the build rules and your history. Optional.
-                  </span>
-                </span>
-                <motion.span
-                  aria-hidden="true"
-                  animate={{ rotate: detailsOpen ? 180 : 0 }}
-                  transition={quick}
-                >
-                  ▾
-                </motion.span>
-              </button>
-            </h2>
-            <div id={detailsId} hidden={!detailsOpen} className="pt-4">
-              {detailsOpen && (
-                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                  <Tabs
-                    label="Details"
-                    active={tab}
-                    onChange={setTab}
-                    tabs={[
-                      {
-                        id: "items",
-                        label: "All items",
-                        badge: String(reqs.length),
-                        content: (
-                          <RequirementTable
-                            requirements={reqs}
-                            interpretations={session.interpretations}
-                            selectedId={selected}
-                            onSelect={setSelected}
-                          />
-                        ),
-                      },
-                      {
-                        id: "scenarios",
-                        label: "Scenarios",
-                        badge: session.scenarios.length
-                          ? String(session.scenarios.length)
-                          : undefined,
-                        content: <ScenarioList onSelectItem={selectItem} />,
-                      },
-                      {
-                        id: "lock",
-                        label: "Build rules",
-                        content: <SemanticLockPanel lock={session.lock} />,
-                      },
-                      {
-                        id: "history",
-                        label: "History",
-                        badge: String(session.decisions.length),
-                        content: <DecisionHistory />,
-                      },
-                    ]}
-                  />
-                </motion.div>
-              )}
-            </div>
-          </motion.section>
-        </div>
+          {/* Original request and the selected item's evidence. */}
+          <aside
+            aria-label="Original request"
+            className="order-2 flex min-w-0 flex-col gap-4 lg:order-1 lg:row-span-2 xl:row-span-1"
+          >
+            <OriginalRequestPanel
+              original={session.original_text}
+              requirements={reqs}
+              selectedId={selected}
+              onSelect={setSelected}
+            />
+            <EvidenceCard id={selected} />
+          </aside>
 
-        <motion.aside
-          variants={rise}
-          className="lg:sticky lg:top-4 lg:self-start"
-          aria-label="Original request"
-        >
-          <OriginalRequestPanel
-            original={session.original_text}
-            requirements={reqs}
-            selectedId={selected}
-            onSelect={selectItem}
-          />
-        </motion.aside>
-      </div>
-
-      <motion.div
-        initial={{ y: 80 }}
-        animate={{ y: 0 }}
-        transition={{ ...softSpring, delay: 0.3 }}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/90 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur"
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">
-              {p.done} of {p.total} answered
-              {p.done < p.total && (
-                <span className="hidden font-normal text-slate-600 sm:inline">
-                  {" "}
-                  · open ones stay “To be confirmed”
-                </span>
-              )}
-            </p>
-            <div
-              className="mt-1.5 h-2 max-w-md overflow-hidden rounded-full bg-slate-200"
-              role="progressbar"
-              aria-label="Questions answered"
-              aria-valuemin={0}
-              aria-valuemax={p.total}
-              aria-valuenow={p.done}
-            >
-              <motion.div
-                className="h-full rounded-full bg-violet-600"
-                initial={false}
-                animate={{ width: `${p.total ? (p.done / p.total) * 100 : 100}%` }}
-                transition={softSpring}
-              />
-            </div>
-          </div>
-          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-            <Button
-              ref={submitRef}
-              variant="primary"
-              className="shrink-0 sm:px-5 sm:py-3 sm:text-base"
-              onClick={() => setBriefOpen(true)}
-            >
-              <span>
-                Submit<span className="hidden sm:inline"> &amp; get my brief</span> →
+          {/* Requirements with their labels. */}
+          <section
+            aria-labelledby="requirements-title"
+            className={`${PANEL} order-3 flex min-w-0 scroll-mt-24 flex-col gap-3.5 lg:col-start-2 xl:sticky xl:top-24 xl:col-start-auto xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto`}
+          >
+            <div className="flex flex-col">
+              <h2 id="requirements-title" className="m-0 text-xl tracking-[-0.02em]">
+                Requirements
+              </h2>
+              <span className="text-xs text-slate-600">
+                select one to see its evidence and actions
               </span>
-            </Button>
-          </motion.div>
+            </div>
+            <RequirementTable
+              requirements={reqs}
+              interpretations={session.interpretations}
+              selectedId={selected}
+              onSelect={setSelected}
+            />
+          </section>
         </div>
-      </motion.div>
 
-      <AnimatePresence>{briefOpen && <BriefDialog onClose={closeBrief} />}</AnimatePresence>
-    </motion.div>
+        <section aria-labelledby="more-title" className={`${PANEL} flex flex-col gap-4`}>
+          <div className="flex flex-col">
+            <h2 id="more-title" className="m-0 text-xl tracking-[-0.02em]">
+              Scenarios, build rules & history
+            </h2>
+            <span className="text-xs text-slate-600">
+              Optional: “what happens when…” situations, the Semantic Lock, and every decision (each
+              one can be undone).
+            </span>
+          </div>
+          <Tabs
+            label="Details"
+            active={tab}
+            onChange={setTab}
+            tabs={[
+              {
+                id: "scenarios",
+                label: "Scenarios",
+                badge: session.scenarios.length ? String(session.scenarios.length) : undefined,
+                content: <ScenarioList onSelectItem={selectItem} />,
+              },
+              {
+                id: "lock",
+                label: "Build rules",
+                content: <SemanticLockPanel lock={session.lock} />,
+              },
+              {
+                id: "history",
+                label: "History",
+                badge: String(session.decisions.length),
+                content: <DecisionHistory />,
+              },
+            ]}
+          />
+        </section>
+
+        <HelpSection />
+      </main>
+    </div>
+  );
+}
+
+/** The selected item's evidence: the exact quote and its character span, or why there is none. */
+function EvidenceCard({ id }: { id: string | null }) {
+  const { session } = useSession();
+  const r = session?.requirements.find((x) => x.id === id);
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={r?.id ?? "none"}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, transition: quick }}
+        className="flex flex-col gap-2.5 rounded-[20px] border border-brand-line bg-white p-5"
+        aria-live="polite"
+      >
+        {!r ? (
+          <p className="m-0 text-sm text-slate-600">
+            Select a highlight or a requirement to see its evidence here.
+          </p>
+        ) : (
+          <>
+            <span className="font-mono text-xs font-medium text-brand-link">{r.id} · Evidence</span>
+            <span className="text-[17px] font-bold">{r.text}</span>
+            {r.quote && r.span ? (
+              <>
+                <code className="rounded-[10px] bg-slate-50 px-3 py-2.5 font-mono text-[13px] leading-normal text-slate-900">
+                  “{r.quote}”
+                </code>
+                <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-900">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12l5 5 9-10" />
+                  </svg>
+                  Exact match · characters {r.span[0]}–{r.span[1]}
+                </span>
+              </>
+            ) : r.source_type === "client_answer" ? (
+              <span className="text-sm leading-normal text-brand-link">
+                Confirmed by the client’s answer to {r.linked_questions.join(", ")}.
+              </span>
+            ) : (
+              <span className="text-sm leading-normal text-brand-link">
+                No quote. Nothing in the request covers this, so it stays <b>To be confirmed</b>.
+              </span>
+            )}
+            {r.open_detail && (
+              <span className="text-[13px] text-brand-link">Open detail: {r.open_detail}</span>
+            )}
+          </>
+        )}
+      </motion.div>
+    </AnimatePresence>
   );
 }

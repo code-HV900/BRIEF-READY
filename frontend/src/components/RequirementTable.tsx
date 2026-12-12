@@ -1,6 +1,5 @@
-// Every item from the request, grouped as Confirmed / Unclear / Missing, with its evidence.
-// One main action per item (Approve); the rest sits under "More". The server decides what each
-// action does; the UI only explains the rules up front.
+// Every item from the request with its label and evidence (approved design, "Requirements").
+// The server decides what each action does; the UI only explains the rules up front.
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -19,12 +18,13 @@ import type {
   Status,
 } from "../types";
 import { InterpretationCards } from "./InterpretationCards";
-import { Button, Card, Chip, MoreMenu, StatusBadge } from "./ui";
+import { Button, Chip, MoreMenu, StatusBadge } from "./ui";
 
 const ALERT_FLAGS = new Set(["conflict", "impact_review", "injection_suspect"]);
 const ORDER: Status[] = ["confirmed", "unclear", "missing"];
-
 const prefersMotion = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+type Filter = "all" | Status;
 
 interface Props {
   requirements: RequirementRecord[];
@@ -33,6 +33,8 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
+/** The design's requirements list: filter tabs, compact rows, and the selected row opens its
+ * evidence and actions. One main action (Approve); the rest are one click away. */
 export function RequirementTable({
   requirements,
   interpretations = [],
@@ -40,59 +42,87 @@ export function RequirementTable({
   onSelect,
 }: Props) {
   const { approveMany, busy } = useSession();
-  const [open, setOpen] = useState<{ id: string; panel: "edit" | "meanings" } | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [panel, setPanel] = useState<"edit" | "meanings" | null>(null);
+  const count = (s: Status) => requirements.filter((r) => r.status === s).length;
+  const shown = requirements
+    .filter((r) => filter === "all" || r.status === filter)
+    .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+  const approvable = requirements.filter(
+    (r) => r.status === "confirmed" && approveBlocker(r) === null && r.review_state !== "rejected",
+  );
+  const tabs: [Filter, string][] = [
+    ["all", `All ${requirements.length}`],
+    ...ORDER.map((s): [Filter, string] => [s, `${GROUP_COPY[s].title} ${count(s)}`]),
+  ];
+
+  // A newly selected item (from a highlight or a question) shows even if it was filtered out,
+  // and any open edit or meanings panel closes (adjusted during render, not in an effect).
+  const [lastSelected, setLastSelected] = useState(selectedId);
+  if (selectedId !== lastSelected) {
+    setLastSelected(selectedId);
+    setPanel(null);
+    const r = requirements.find((x) => x.id === selectedId);
+    if (r && filter !== "all" && r.status !== filter) setFilter("all");
+  }
 
   return (
-    <div className="space-y-6">
-      {ORDER.map((status) => {
-        const items = requirements.filter((r) => r.status === status);
-        if (items.length === 0) return null;
-        const approvable = items.filter(
-          (r) => approveBlocker(r) === null && r.review_state !== "rejected",
-        );
-        return (
-          <section key={status} aria-labelledby={`items-${status}`} className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 id={`items-${status}`} className="text-base font-extrabold">
-                  {GROUP_COPY[status].title} ({items.length})
-                </h3>
-                <p className="text-xs text-slate-600">{GROUP_COPY[status].description}</p>
-              </div>
-              {status === "confirmed" && approvable.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="success"
-                  disabled={busy}
-                  onClick={() => approveMany(approvable.map((r) => r.id))}
-                >
-                  ✓ Approve all {approvable.length}
-                </Button>
-              )}
-            </div>
-            <Card>
-              <ul className="divide-y divide-slate-200">
-                {items.map((r) => (
-                  <Item
-                    key={r.id}
-                    r={r}
-                    selected={r.id === selectedId}
-                    panel={open?.id === r.id ? open.panel : null}
-                    interpretation={interpretations.find((i) => i.requirement_id === r.id)}
-                    onSelect={() => onSelect(r.id)}
-                    onPanel={(panel) =>
-                      setOpen(
-                        open?.id === r.id && open.panel === panel ? null : { id: r.id, panel },
-                      )
-                    }
-                    onClosePanel={() => setOpen(null)}
-                  />
-                ))}
-              </ul>
-            </Card>
-          </section>
-        );
-      })}
+    <div className="flex flex-col gap-3.5">
+      <div
+        role="group"
+        aria-label="Filter by status"
+        className="flex flex-wrap gap-1 self-start rounded-[18px] bg-slate-100 p-1"
+      >
+        {tabs.map(([key, label]) => {
+          const on = filter === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setFilter(key)}
+              className={`br-btn min-h-9 rounded-full px-2.5 py-1.5 text-xs font-semibold ${on ? "bg-white text-slate-900 shadow-[0_2px_8px_rgba(29,53,87,0.12)]" : "text-brand-link hover:text-slate-900"}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {approvable.length > 0 && filter !== "unclear" && filter !== "missing" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-950 ring-1 ring-emerald-200">
+          <span>
+            {approvable.length} confirmed {approvable.length === 1 ? "item is" : "items are"} not
+            signed off yet.
+          </span>
+          <Button
+            size="sm"
+            variant="success"
+            disabled={busy}
+            onClick={() => approveMany(approvable.map((r) => r.id))}
+          >
+            ✓ Approve all {approvable.length}
+          </Button>
+        </div>
+      )}
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Requirements">
+        {shown.map((r) => (
+          <Item
+            key={r.id}
+            r={r}
+            selected={r.id === selectedId}
+            panel={r.id === selectedId ? panel : null}
+            interpretation={interpretations.find((i) => i.requirement_id === r.id)}
+            onSelect={() => onSelect(r.id)}
+            onPanel={(p) => setPanel(panel === p ? null : p)}
+            onClosePanel={() => setPanel(null)}
+          />
+        ))}
+        {shown.length === 0 && (
+          <li className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+            Nothing with this label.
+          </li>
+        )}
+      </ul>
     </div>
   );
 }
@@ -119,10 +149,11 @@ function Item({
   const blocker = approveBlocker(r);
   const rejected = r.review_state === "rejected";
   const approved = r.review_state === "approved";
+  const showReview = r.review_state !== "pending" || r.status === "confirmed";
 
   useEffect(() => {
     if (selected)
-      ref.current?.scrollIntoView({
+      ref.current?.scrollIntoView?.({
         block: "nearest",
         behavior: prefersMotion() ? "smooth" : "auto",
       });
@@ -135,21 +166,40 @@ function Item({
     <li
       ref={ref}
       aria-current={selected ? "true" : undefined}
-      className={`p-4 ${selected ? "bg-violet-50" : ""} ${rejected ? "text-slate-500" : ""}`}
+      className={`rounded-[14px] border transition-colors duration-500 ${selected ? "border-brand-cerulean bg-[#E3F2F3]" : "border-[#E3EFEF] bg-white"} ${rejected ? "text-slate-500" : ""}`}
     >
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={r.status} />
-            <button
-              type="button"
-              onClick={onSelect}
-              className="font-mono text-xs text-slate-500 underline-offset-2 hover:underline"
-              aria-label={`Select ${r.id}`}
-            >
-              {r.id}
-            </button>
-            {(r.review_state !== "pending" || r.status === "confirmed") && (
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-expanded={selected}
+        className="br-row flex w-full flex-col gap-1 rounded-[13px] px-3.5 py-2.5 text-left"
+      >
+        <span className="flex items-center justify-between gap-2">
+          <span className="font-mono text-xs text-slate-600">
+            <span className="sr-only">Select</span> {r.id}
+          </span>
+          <StatusBadge status={r.status} />
+        </span>
+        <span className={`text-[15px] leading-snug font-semibold ${rejected ? "line-through" : ""}`}>
+          {r.text}
+        </span>
+        <span className="truncate text-[13px] text-slate-600">
+          {r.open_detail ?? evidenceText(r)}
+          {showReview && ` · ${REVIEW_LABEL[r.review_state]}`}
+        </span>
+      </button>
+
+      {selected && (
+        <div className="br-in flex flex-col gap-3 rounded-b-[13px] border-t border-[#D3E8E9] bg-white/70 px-3.5 py-3">
+          <p className="text-sm">
+            <span className={r.quote ? "text-slate-800 italic" : "text-slate-600"}>
+              {evidenceText(r)}
+            </span>
+            <span className="text-xs text-slate-600"> · {SOURCE_LABEL[r.source_type]}</span>
+          </p>
+          <div className="flex flex-wrap gap-1">
+            <Chip>{humanize(r.decision_area)}</Chip>
+            {showReview && (
               <Chip
                 tone={
                   approved
@@ -165,28 +215,13 @@ function Item({
                 {REVIEW_LABEL[r.review_state]}
               </Chip>
             )}
-          </div>
-          <p className={`font-semibold ${rejected ? "line-through" : "text-slate-900"}`}>
-            {r.text}
-          </p>
-          <p className="text-sm">
-            <span className={r.quote ? "text-slate-700 italic" : "text-slate-500"}>
-              {evidenceText(r)}
-            </span>
-            <span className="text-xs text-slate-500"> · {SOURCE_LABEL[r.source_type]}</span>
-          </p>
-          {r.open_detail && <p className="text-xs text-slate-600">Open: {r.open_detail}</p>}
-          <div className="flex flex-wrap gap-1">
-            <Chip>{humanize(r.decision_area)}</Chip>
             {r.flags.map((f) => (
               <Chip key={f} tone={ALERT_FLAGS.has(f) ? "rose" : "amber"}>
                 {flagLabel(f)}
               </Chip>
             ))}
           </div>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2">
             {!approved && !blocker && (
               <Button
                 size="sm"
@@ -195,6 +230,21 @@ function Item({
                 onClick={() => act("approve", "approved")}
               >
                 Approve
+              </Button>
+            )}
+            {r.review_state !== "deferred" && (
+              <Button size="sm" disabled={busy} onClick={() => act("defer", "set to decide later")}>
+                Decide later
+              </Button>
+            )}
+            {!rejected && (
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={busy}
+                onClick={() => act("reject", "rejected")}
+              >
+                Not needed
               </Button>
             )}
             <MoreMenu
@@ -209,33 +259,20 @@ function Item({
                   onSelect: () => onPanel("meanings"),
                   hidden: !(interpretation || canInterpret(r)),
                 },
-                {
-                  label: "Decide later",
-                  onSelect: () => act("defer", "set to decide later"),
-                  hidden: r.review_state === "deferred",
-                },
-                {
-                  label: "Not needed (reject)",
-                  danger: true,
-                  onSelect: () => act("reject", "rejected"),
-                  hidden: rejected,
-                },
               ]}
             />
           </div>
-          {blocker && !approved && (
-            <p className="max-w-52 text-right text-xs text-slate-500">{blocker}</p>
+          {blocker && !approved && <p className="text-xs text-slate-600">{blocker}</p>}
+          {panel === "edit" && (
+            <div className="rounded-xl bg-slate-50 p-4">
+              <EditForm r={r} onDone={onClosePanel} />
+            </div>
           )}
-        </div>
-      </div>
-      {panel === "edit" && (
-        <div className="mt-3 rounded-xl bg-slate-50 p-4">
-          <EditForm r={r} onDone={onClosePanel} />
-        </div>
-      )}
-      {panel === "meanings" && (
-        <div className="mt-3 rounded-xl bg-slate-50 p-4">
-          <InterpretationCards r={r} interpretation={interpretation} />
+          {panel === "meanings" && (
+            <div className="rounded-xl bg-slate-50 p-4">
+              <InterpretationCards r={r} interpretation={interpretation} />
+            </div>
+          )}
         </div>
       )}
     </li>
