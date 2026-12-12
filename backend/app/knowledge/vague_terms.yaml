@@ -26,6 +26,8 @@ vague_quality:
     - minimal
     - high quality
     - best
+    - proper     # "a proper approval system": proper by whose standard? (added 2026-12-12)
+    - properly
 
 vague_time:
   reason: Time word with no date.
@@ -56,6 +58,8 @@ hedge:
     - might
     - ideally
     - if possible
+    - if necessary  # "refunds should be available if necessary": when is it necessary? (2026-12-12)
+    - if needed
     - flexible
     - mostly
     - roughly
@@ -76,6 +80,8 @@ vague_quantity:
     - several
     - many
     - lots of
+    - large number   # "a large number of students": how many? (added 2026-12-12)
+    - large numbers
     - a bunch of
     - various
     - etc

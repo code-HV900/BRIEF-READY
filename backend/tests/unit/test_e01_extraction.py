@@ -1,5 +1,7 @@
 """E01: classification rules applied in Python after the LLM step."""
 
+import pytest
+
 from app.engines.e01_extraction import (
     FLAG_UNVERIFIED,
     build_extract_prompt,
@@ -149,3 +151,21 @@ def test_consistent_quotes_are_not_a_conflict() -> None:
     text = "Customers pay online. Use a Stripe checkout."
     reg = register(cand(quote="pay online"), cand(quote="Stripe checkout"), text=text)
     assert reg.conflicts == []
+
+
+@pytest.mark.parametrize(
+    ("text", "term"),
+    [
+        ("We need a proper approval system for registrations.", "proper"),
+        ("Refunds should be available if necessary.", "if necessary"),
+        ("It should handle a large number of students.", "large number"),
+        ("It should handle large numbers of users.", "large numbers"),
+    ],
+)
+def test_tech_fest_vague_wording_is_found(text: str, term: str) -> None:
+    """Added 2026-12-12: these phrases came out Confirmed in the tech fest example."""
+    assert term in [t for t, _ in find_vague_terms(text)]
+
+
+def test_whole_words_only_for_new_terms() -> None:
+    assert find_vague_terms("See the property page.") == []

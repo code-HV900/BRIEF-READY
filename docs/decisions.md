@@ -589,9 +589,8 @@ Format: date · decision · reason · approved by
   cards, readings for 4 items.
 - **Kept:** the bakery request and its saved responses stay as the backend test fixture (many tests use its ids).
   The browser tests paste the bakery text; a new browser test covers "Try the example".
-- **Seen in the recording, not changed (for Tvisha, `vague_terms.yaml`):** "a large number of students", "refunds
-  ... if necessary" and "a proper approval system" came out Confirmed because those phrases are not in the vague
-  word list.
+- **Seen in the recording:** "a large number of students", "refunds ... if necessary" and "a proper approval
+  system" came out Confirmed because those phrases were not in the vague word list (fixed below).
 
 ### 2026-12-12 · Neutral wording for the built-in payment question
 - **Asked for by:** V Harshith, after the live tech fest run asked "How should customers pay for their orders?".
@@ -599,3 +598,11 @@ Format: date · decision · reason · approved by
   and bookings alike, so it now reads "How should people pay: online or in person?", with option notes that don't
   assume checkout or pickup. The label "Pay at pickup / in person" is now "Pay in person". The online store
   question set (`project_types.yaml`) keeps its "customers ... orders" wording, which fits stores.
+
+### 2026-12-12 · More vague words (`knowledge/vague_terms.yaml`)
+- **Asked for by:** V Harshith. Owner of the file: Tvisha Agrawal (please review the wording).
+- **Added:** `proper`, `properly` (vague quality); `if necessary`, `if needed` (hedge); `large number`,
+  `large numbers` (vague quantity). Whole-word matching, so "property" does not match.
+- **Effect on the tech fest example:** REQ-004 ("a proper approval system"), REQ-007 ("a large number of students")
+  and REQ-008 ("refunds ... if necessary") are now Unclear with the reason shown; the example reads 5 Confirmed,
+  7 Unclear, 9 Missing (was 8 / 4 / 9). Stricter only: nothing that was Unclear becomes Confirmed.
