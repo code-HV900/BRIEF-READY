@@ -1120,6 +1120,19 @@ def answer_text(base: str | None, answered: Sequence[Question], area: str) -> st
     return f"{label}: {joined}."
 
 
+def _clarified(answered: Sequence[Question]) -> list[Question]:
+    """The answers an item should read as. A vague answer ("not sure, maybe later") that an
+    easier follow-up made specific ("Under ₹50,000") is replaced by that follow-up's answer, so
+    the brief does not list both. The vague answer stays in the question's own history and in the
+    item's evidence ("Client answer to Q-001, Q-019"); nothing is deleted."""
+    return [
+        q
+        for q in answered
+        if e03.answer_gap(q) is None
+        or not any(c.parent_question_id == q.id and c.follow_up_round > 0 for c in answered)
+    ] or list(answered)
+
+
 def apply_answers(session: ProjectSession) -> ProjectSession:
     by_id = {q.id: q for q in session.questions}
     out = []
@@ -1143,6 +1156,7 @@ def _apply_to(r: RequirementRecord, by_id: dict[str, Question]) -> RequirementRe
     vague = [q for q in answered if not e03.settled(q, pool)]
 
     if live and len(answered) == len(live) and not vague:
+        answered = _clarified(answered)
         if by_answer:
             base = pre["text"] if pre and r.quote else None
             text = answer_text(base, answered, r.decision_area)

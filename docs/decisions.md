@@ -647,3 +647,17 @@ Format: date · decision · reason · approved by
 - **To do (team):** create the form and set `FEEDBACK_FORM_URL` in Render. Until then the live site shows no
   feedback section.
 
+
+### 2026-12-13 · A follow-up's answer replaces the vague one; goal options fit any project
+- **Asked for by:** V Harshith, after the live full-flow test.
+- **Follow-ups:** when a vague answer ("not sure, maybe later") gets an easier follow-up and that is answered
+  ("Under ₹50,000"), the item and the brief now read only the specific answer. Before, they listed both
+  ("Not sure, maybe later; Under ₹50,000"). This replaces the 2026-12-12 rule that both answers stay visible
+  in the item's text. Nothing is deleted: the vague answer stays recorded on its question with its history, the
+  evidence still names both questions ("Client answer to Q-001, Q-019"), and undoing the follow-up's answer
+  reopens the item. An item quoted from the request still keeps the request's own words first.
+- **Goal question:** the built-in options assumed a business ("Get more customers or sales" was even the
+  suggested default, and showed up for the college tech fest). They are now: "Let people sign up, register, book
+  or order online", "Share information clearly", "Reach more people, customers or members", "Save time on admin and
+  paperwork". The goal question no longer has a suggested default: the goal is the client's reason for the
+  project, and any default would be a guess at it (CLAUDE.md §2 rule 5). **For Tvisha to review** (knowledge/).

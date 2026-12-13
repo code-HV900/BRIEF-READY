@@ -121,11 +121,18 @@ def test_a_vague_answer_gets_an_easier_follow_up_and_keeps_the_item_open() -> No
     assert "maybe" in (f.explanation or "")
     # the item is not settled by a vague answer
     assert e07.find_req(s, "REQ-001").status is Status.UNCLEAR
-    # answering the easier question settles it, and both answers stay visible
+    # answering the easier question settles it. The item reads the specific answer, not both
+    # ("soon, maybe summer; June 2027"); the vague one stays recorded on its question.
     s = e07.answer(s, f.id, f.options[1]).session
     r = e07.find_req(s, "REQ-001")
     assert r.status is Status.CONFIRMED
-    assert "soon, maybe summer" in r.text.lower() and f.options[1] in r.text
+    assert f.options[1] in r.text and "maybe" not in r.text.lower()
+    assert r.text.startswith("The site should launch soon. Client answer: ")  # request wording kept
+    assert e07.find_q(s, parent.id).answer.value == "soon, maybe summer"  # type: ignore[union-attr]
+    assert set(r.linked_questions) >= {parent.id, f.id}  # evidence names both questions
+    # undoing the follow-up's answer reopens the item; nothing was lost
+    s = e07.revert(s, s.decisions[-1].id).session
+    assert e07.find_req(s, "REQ-001").status is Status.UNCLEAR
 
 
 def test_each_round_is_easier_and_the_loop_stops_after_three() -> None:
@@ -156,6 +163,7 @@ def test_yes_to_a_proposal_reads_as_the_proposed_value() -> None:
         current = next(x for x in s.questions if x.parent_question_id == current.id)
     s = e07.answer(s, current.id, True).session
     assert "Home, menu and contact" in e07.find_req(s, "REQ-001").text
+    assert "dunno" not in e07.find_req(s, "REQ-001").text  # the three vague answers are replaced
     assert e07.find_req(s, "REQ-001").status is Status.CONFIRMED
 
 

@@ -21,15 +21,19 @@ goal:
   question: What is the main goal of this project, and how will you know it worked?
   simple_question: What is the main thing this project should do for you?
   why: Knowing the main goal helps decide what to build first and what can wait.
+  # Options fit any kind of project (a shop, a college fest, a club, a portfolio), not only a
+  # business. No suggested default: the goal is the client's reason for the project, and any
+  # default would be a guess at it.
   options:
-    - "Get more customers or sales"
-    - "Show information about the business"
-    - "Save time on bookings or orders"
-  suggested: "Get more customers or sales"
+    - "Let people sign up, register, book or order online"
+    - "Share information clearly"
+    - "Reach more people, customers or members"
+    - "Save time on admin and paperwork"
   option_notes:
-    "Get more customers or sales": "Pages are built to turn visitors into enquiries or orders."
-    "Show information about the business": "Simplest: clear pages, no ordering or booking to run."
-    "Save time on bookings or orders": "Less admin later, but online forms and rules take more work now."
+    "Let people sign up, register, book or order online": "Visitors can act on the site, so forms, rules and confirmations take more work."
+    "Share information clearly": "Simplest: clear pages, nothing for visitors to submit."
+    "Reach more people, customers or members": "Pages are built to be found and to turn visitors into enquiries or sign-ups."
+    "Save time on admin and paperwork": "Less manual work later, but online forms and rules take more work now."
 
 deliverables:
   label: Deliverables
