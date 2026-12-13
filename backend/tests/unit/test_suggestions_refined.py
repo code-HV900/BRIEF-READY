@@ -84,9 +84,9 @@ def test_no_suggestion_for_personal_facts_money_or_counts_without_a_basis() -> N
             id="Q-002",
             text="What is your budget?",
             type=QuestionType.MULTIPLE_CHOICE,
-            options=["Under $500", "$500–$2,000"],
+            options=["Under ₹25,000", "₹25,000–₹1,00,000"],
             decision_area="budget_and_resources",
-            suggested_answer="Under $500",
+            suggested_answer="Under ₹25,000",
         ),
         Question(
             id="Q-003",
@@ -160,3 +160,35 @@ def test_process_counts_and_non_date_when_questions_keep_their_suggestion() -> N
     assert out["Q-001"].suggested_answer == "When the client signs off"  # "when" is not a date
     assert out["Q-002"].suggested_answer == "2 rounds"  # a process choice, safe default
     assert out["Q-003"].suggested_answer is None  # a fact about the business: client must say
+
+
+def test_money_is_in_rupees() -> None:
+    """Rupees are the standard unit: AI options in another currency become the rupee ranges
+    (never a conversion), and the built-in budget options are in rupees too."""
+    q = build(
+        text="What budget are you comfortable with?",
+        type="multiple_choice",
+        decision_area="budget_and_resources",
+        options=["Under $500", "$500 to $2,000", "More than 2,000 USD"],
+        suggested_answer="Under $500",
+        option_notes=[{"option": "Under $500", "note": "A template site."}],
+    )
+    assert q.options == list(e03.load_answer_checks().budget_choices)
+    assert all("₹" in o for o in q.options)
+    assert q.suggested_answer is None and q.option_notes == {}
+    rupees = build(
+        type="multiple_choice",
+        decision_area="budget_and_resources",
+        options=["Under ₹50,000", "₹50,000 to ₹2,00,000"],
+    )
+    assert rupees.options == ["Under ₹50,000", "₹50,000 to ₹2,00,000"]
+    cake = build(type="multiple_choice", options=["1 pound cake", "2 pound cake"])
+    assert cake.options == ["1 pound cake", "2 pound cake"]  # weight, not money
+    budget = next(a for a in e03.load_areas() if a.key == "budget_and_resources")
+    assert all("₹" in o and "$" not in o for o in budget.options)
+
+
+def test_a_typed_budget_in_lakhs_counts_as_a_number() -> None:
+    q = build(text="What is your budget?", decision_area="budget_and_resources")
+    assert e03.needs(q) == "number"
+    assert e03._has_number("about two lakh")

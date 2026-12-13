@@ -55,6 +55,15 @@
   font-family: var(--font-sans);
 }
 
+/* Phones: nothing may push the page sideways (wide waves, animations), and iOS must not
+   inflate text in landscape. */
+html,
+body {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: var(--color-brand-honeydew);
@@ -78,44 +87,19 @@ h3 {
   }
 }
 
+/* iPhones zoom into any field whose text is under 16px and stay zoomed in: keep fields at 16px
+   on small screens. */
+@media (max-width: 639px) {
+  input:not([type="radio"]):not([type="checkbox"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Smooth scrolling only for people who have not asked for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
-  }
-}
-
-/* "Download PDF" prints only the brief (the browser's print dialog saves it as a PDF). */
-.print-only {
-  display: none;
-}
-
-@media print {
-  @page {
-    margin: 16mm;
-  }
-  body {
-    background: white;
-  }
-  body * {
-    visibility: hidden;
-  }
-  .print-only,
-  .print-only * {
-    visibility: visible;
-  }
-  .print-only {
-    display: block;
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-  }
-  .print-only h2,
-  .print-only h3 {
-    break-after: avoid;
-  }
-  .print-only table,
-  .print-only li {
-    break-inside: avoid;
   }
 }

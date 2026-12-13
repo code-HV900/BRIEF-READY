@@ -46,7 +46,7 @@ describe("App", () => {
     mockApi();
     render(<App />);
     expect(screen.getByText(/don’t paste confidential or personal data/i)).toBeInTheDocument();
-    expect(await screen.findByText(/Demo mode/)).toBeInTheDocument();
+    expect(await screen.findByTitle("Saved responses only")).toHaveTextContent("Demo mode");
   });
 
   it("analyses a request and shows the questions grouped by status", async () => {

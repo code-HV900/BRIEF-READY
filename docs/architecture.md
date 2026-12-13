@@ -123,16 +123,17 @@ Screens (redesign, 2026-12-07):
 - **Knowledge added 2026-12-07:** `opposite_terms.yaml` (answer vs request wording, E07 conflicts) and
   `project_types.yaml` (standard questions and checklist parts for a project type, used by E03 and E10).
 - **Brief (step 3):** the sticky **Submit & get my brief** bar opens a dialog: preview (`lib/markdown.tsx`, React
-  elements only, no HTML injection) or edit the Markdown, then copy, download `.md`, or **Download PDF**, which uses
-  the browser's print dialog with a print-only copy of the brief. JSON download stays as a small link.
+  elements only, no HTML injection) or edit the Markdown, then copy, download `.md`, or **Download PDF**, which builds a
+  real PDF file in the browser (`lib/pdf.ts`: the parsed Markdown laid out on A4 with the PDF standard fonts, no
+  dependency, no print dialog). JSON download stays as a small link.
 - **Guided flow (2026-12-12):** the workspace opens in "One at a time" mode (`components/GuidedFlow.tsx`,
   `lib/flow.ts`): follow-ups first, then Missing and Unclear questions taking turns (each by priority, so the
   client's own vague words are clarified early), Confirmed checks last, a scenario card every third step.
   Each step offers the suggestion with its request basis and trade-off, **Compare answers** (E12), and
   **What could … mean?** (E05). Previous / Skip / progress bar; "All questions" switches to the list.
   Animations use `motion` and follow the OS reduced-motion setting.
-- **Approved design (2026-12-12):** the screens follow the team's design files (colours, mountains, waves,
-  sticky notes). Effects live in `src/design/design.css` (`br-` classes) and `src/design/shapes.ts`; App.tsx
+- **Approved design (2026-12-12):** the screens follow the team's design files (colours, mountains, waves).
+  Since 2026-12-13 the landing's label tiles and "how it works" tiles float on the waves (no sticky notes). Effects live in `src/design/design.css` (`br-` classes) and `src/design/shapes.ts`; App.tsx
   switches between four screens: **landing** (`InputPage`), **analysing** (`AnalysingPage`: timed steps, real
   counts from the returned session), **review** (`WorkspacePage`: summary band, original request + evidence card,
   guided questions, Requirements list with filter and per-row actions, then Scenarios / Build rules / History

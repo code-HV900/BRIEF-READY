@@ -1,22 +1,26 @@
 // Edit & export panel of the brief screen: the editable Markdown and a preview, with Copy,
-// Download .md, Download PDF (the browser's "Save as PDF" on a print-only copy) and the JSON data.
+// Download .md, Download PDF (a real PDF file built in the browser, no print dialog) and the JSON
+// data.
 // Edits stay in this tab; the server copy is regenerated after every review change.
 
 import { useState } from "react";
-import { createPortal } from "react-dom";
 
 import { MarkdownView } from "../lib/markdown";
+import { briefPdf } from "../lib/pdf";
 import type { Brief } from "../types";
 import { Tabs } from "./Tabs";
 import { Button } from "./ui";
 
-function download(name: string, type: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
+function download(name: string, type: string, content: string | Blob) {
+  const blob = typeof content === "string" ? new Blob([content], { type }) : content;
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
+  document.body.append(a); // some mobile browsers ignore clicks on detached links
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function BriefEditor({
@@ -57,7 +61,10 @@ export function BriefEditor({
           >
             Download .md
           </Button>
-          <Button onClick={() => window.print()} disabled={!text}>
+          <Button
+            onClick={() => download("project-brief.pdf", "application/pdf", briefPdf(text))}
+            disabled={!text}
+          >
             Download PDF
           </Button>
           {edited && (
@@ -109,12 +116,6 @@ export function BriefEditor({
         </button>
         . It is the generated brief, without your edits.
       </p>
-      {createPortal(
-        <div className="print-only" aria-hidden="true">
-          <MarkdownView markdown={text} />
-        </div>,
-        document.body,
-      )}
     </section>
   );
 }

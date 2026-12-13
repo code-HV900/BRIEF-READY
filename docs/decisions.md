@@ -606,3 +606,29 @@ Format: date · decision · reason · approved by
 - **Effect on the tech fest example:** REQ-004 ("a proper approval system"), REQ-007 ("a large number of students")
   and REQ-008 ("refunds ... if necessary") are now Unclear with the reason shown; the example reads 5 Confirmed,
   7 Unclear, 9 Missing (was 8 / 4 / 9). Stricter only: nothing that was Unclear becomes Confirmed.
+
+### 2026-12-13 · Rupees, a real PDF download, wider pages, phone fixes, floating tiles
+- **Asked for by:** V Harshith.
+- **Rupees are the standard unit for money.** Budget options in `decision_areas.yaml` and `answer_checks.yaml` are
+  now rupee ranges with Indian digit grouping (Under ₹25,000 / ₹25,000–₹1,00,000 / ₹1,00,000–₹3,00,000 / More than
+  ₹3,00,000). `questions_v6.md` tells the AI to use rupees. As a safety net, E03 replaces AI-written options in
+  another currency ($, €, £, USD, dollars...) with the rupee ranges and drops that question's suggestion: amounts
+  are never converted, because a converted guess would still be a guess. "lakh"/"crore" count as numbers in typed
+  answers. **For Tvisha to review:** the range boundaries are a first draft.
+- **Download PDF no longer opens the print dialog.** `lib/pdf.ts` writes a PDF 1.4 file in the browser from the
+  brief Markdown (headings, quotes, lists, checkboxes, tables, page numbers). No new dependency (CLAUDE.md §14).
+  Limitation: the PDF standard fonts cover Western European characters only, so "₹" is written "Rs." and
+  characters outside that set show as "?". The Markdown copy and download keep "₹".
+- **Wider pages 2–4.** Analysing, review and brief pages use up to 1760px; the analysing card is wider (steps in
+  two columns), the review's middle "Ask the client" column gets the largest share, and the brief article grows
+  beside a capped Semantic Lock column.
+- **Phones.** One-row header (logo mark, short "Demo" pill, icon buttons with full accessible names, crumbs hidden
+  under 768px); compact summary band; the hero headline stacks and shrinks instead of being cut off; nothing can
+  scroll the page sideways; form fields are 16px on small screens so iPhones don't zoom in and stay zoomed;
+  `min-h-dvh` instead of `100vh`. New browser test `e2e/mobile.spec.ts`.
+- **Landing tiles float on the waves.** The sticky notes (tape, folded corner, tilt, burst-in) are gone. The label
+  tiles and the "how it works" tiles surface from the water when scrolled into view, then bob and rock around
+  their waterline, each a little behind the one before so the swell seems to travel along the row. The back wave
+  is behind the tiles and the front wave covers their bottom edge. On phones the tiles sit in a swipeable row so
+  they all stay on the water. Everything stops under reduced motion.
+

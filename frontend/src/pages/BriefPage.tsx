@@ -197,11 +197,12 @@ export function BriefPage({ onBack, onHome }: { onBack: () => void; onHome: () =
 
   return (
     <div
-      className="relative flex min-h-screen flex-col overflow-hidden"
+      className="relative flex min-h-dvh flex-col overflow-hidden"
       style={{ background: PAGE_BACKGROUND }}
     >
       <PageBackdrop />
       <TopBar
+        wide
         solid
         onLogo={onHome}
         logoLabel="(start over)"
@@ -224,15 +225,21 @@ export function BriefPage({ onBack, onHome }: { onBack: () => void; onHome: () =
             <button
               type="button"
               onClick={onBack}
-              className="br-btn inline-flex min-h-11 items-center rounded-full border-[1.5px] border-slate-300 bg-white px-[18px] py-2.5 text-sm font-semibold text-slate-900"
+              aria-label="Back to review"
+              className="br-btn inline-flex min-h-11 items-center rounded-full border-[1.5px] border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap text-slate-900 sm:px-[18px]"
             >
-              Back to review
+              <span aria-hidden="true" className="sm:hidden">
+                ← Back
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                Back to review
+              </span>
             </button>
             <button
               type="button"
               onClick={() => void copy()}
               disabled={!text}
-              className={`br-btn inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white ${copied ? "bg-emerald-700" : "bg-brand-navy"}`}
+              className={`br-btn inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white sm:px-5 ${copied ? "bg-emerald-700" : "bg-brand-navy"}`}
             >
               {copied ? "✓ Copied" : "Copy brief"}
             </button>
@@ -242,7 +249,7 @@ export function BriefPage({ onBack, onHome }: { onBack: () => void; onHome: () =
 
       <main
         id="main"
-        className="relative z-[2] mx-auto box-border flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-5 pt-12 pb-[260px] sm:px-7"
+        className="relative z-[2] mx-auto box-border flex w-full max-w-[1760px] flex-1 flex-col gap-6 px-5 pt-12 pb-[260px] sm:px-7 lg:px-10"
       >
         <p role="status" aria-live="polite" className="sr-only">
           {copied ? "Brief copied to the clipboard." : ""}
@@ -526,7 +533,7 @@ export function BriefPage({ onBack, onHome }: { onBack: () => void; onHome: () =
 
           <aside
             aria-label="Semantic Lock"
-            className="flex min-w-0 flex-[1_1_340px] flex-col gap-4"
+            className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 lg:max-w-[440px]"
           >
             <div className="flex flex-col gap-2 rounded-3xl bg-brand-navy p-6 text-white">
               <span className="font-mono text-xs text-brand-powder">SEMANTIC LOCK</span>

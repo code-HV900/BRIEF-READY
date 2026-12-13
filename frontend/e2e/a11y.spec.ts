@@ -88,7 +88,7 @@ test("every screen passes an automated WCAG 2.1 AA scan", async ({ page }) => {
   await page.getByRole("tab", { name: "Preview" }).click();
   await scan(page, "brief (preview)");
 
-  await page.getByRole("button", { name: /^❓ Help$/ }).click();
+  await page.getByRole("button", { name: "Help", exact: true }).click();
   await page.waitForTimeout(300);
   await scan(page, "help");
 });

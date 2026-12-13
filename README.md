@@ -18,8 +18,8 @@ You paste one client request. BriefReady:
    suggestion counts only if you press **Use this**.
 4. Lets you approve, reject, defer or edit each item and record the client's answers. Every action can be undone.
 5. **Submit & get my brief** opens an editable brief with a checklist, acceptance criteria and a **Semantic Lock**
-   (Must implement, Must not implement, Must not decide without approval). Copy it, download it as Markdown, or save
-   it as a PDF from the browser's print dialog. Unanswered questions stay "To be confirmed", with the suggestion shown
+   (Must implement, Must not implement, Must not decide without approval). Copy it, or download it as Markdown or as a
+   PDF file (built in the browser; rupee amounts read "Rs." in the PDF). Unanswered questions stay "To be confirmed", with the suggestion shown
    as "AI suggestion, not agreed".
 
 A **Help & guide** section at the bottom of every page (or the **❓ Help** button in the header) explains each step and

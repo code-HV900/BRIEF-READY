@@ -61,19 +61,19 @@ export function AnalysingPage({
 
   return (
     <div
-      className="relative flex min-h-screen flex-col overflow-hidden"
+      className="relative flex min-h-dvh flex-col overflow-hidden"
       style={{ background: "linear-gradient(180deg, #F1FAEE 0%, #E4F3F0 55%, #CBE8E9 100%)" }}
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <Mountains layers={LOADING_MOUNTAINS} />
       </div>
-      <TopBar onLogo={onLogo} />
+      <TopBar wide onLogo={onLogo} />
 
       <main
         id="main"
         className="relative z-[2] flex flex-1 flex-col items-center gap-8 px-5 pt-16 pb-[220px] sm:px-8"
       >
-        <div className="br-asm flex w-full max-w-[720px] flex-col overflow-hidden rounded-3xl border border-white/90 bg-[rgba(241,250,238,0.85)] shadow-[0_30px_70px_-34px_rgba(29,53,87,0.45)] backdrop-blur-md">
+        <div className="br-asm flex w-full max-w-[1180px] flex-col overflow-hidden rounded-3xl border border-white/90 bg-[rgba(241,250,238,0.85)] shadow-[0_30px_70px_-34px_rgba(29,53,87,0.45)] backdrop-blur-md">
           <div
             aria-hidden="true"
             className="br-pc br-pt grid h-1 grid-cols-[2fr_1fr_1fr]"
@@ -83,9 +83,12 @@ export function AnalysingPage({
             <span className="bg-brand-powder" />
             <span className="bg-brand-cerulean" />
           </div>
-          <div className="flex flex-col gap-6 px-6 pt-8 pb-8 sm:px-9">
+          <div className="flex flex-col gap-6 px-6 pt-8 pb-8 sm:px-9 lg:px-12 lg:pt-10 lg:pb-10">
             <div className="br-pc br-pt flex flex-col gap-2" style={{ animationDelay: ".35s" }}>
-              <h1 className="m-0 text-[30px] font-bold tracking-[-0.02em]" aria-live="polite">
+              <h1
+                className="m-0 text-[30px] font-bold tracking-[-0.02em] lg:text-[36px]"
+                aria-live="polite"
+              >
                 {finished ? "Review ready." : "Analysing your request…"}
               </h1>
               <p className="m-0 text-base text-brand-link">
@@ -105,7 +108,7 @@ export function AnalysingPage({
                 {!finished && <span className="br-tip" />}
               </div>
             </div>
-            <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+            <ol className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 lg:grid-cols-2">
               {STEPS.map((s, i) => {
                 const isDone = i < done;
                 const active = !finished && i === step;
@@ -175,7 +178,7 @@ export function AnalysingPage({
 
         <div
           aria-hidden="true"
-          className="grid w-full max-w-[1100px] grid-cols-1 gap-4 opacity-85 sm:grid-cols-3"
+          className="grid w-full max-w-[1180px] grid-cols-1 gap-4 opacity-85 sm:grid-cols-3"
         >
           {[
             ["40%", "85%", "70%"],

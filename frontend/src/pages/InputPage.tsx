@@ -1,14 +1,16 @@
 // Screen 1 (approved design, "Main"): the landing page and the paste box. The headline letters fly
-// in and assemble, a red line draws, the paste box unfolds from it; sticky notes and "how it works"
-// tiles wait until they scroll into view. The privacy warning is required (CLAUDE.md §3).
+// in and assemble, a red line draws, the paste box unfolds from it. The label tiles and the "how it
+// works" tiles float on the waves: they surface when they scroll into view, then bob and rock with
+// the swell. The privacy warning is required (CLAUDE.md §3).
 
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 
 import { HelpSection } from "../components/HelpSection";
 import { RED_BUTTON, TopBar } from "../components/TopBar";
 import { ArrowIcon, Mountains, Sea, StatusIcon } from "../design/Landscape";
 import { HERO_MOUNTAINS, SEA_HOW, SEA_LABELS, SEA_PASTE } from "../design/shapes";
+import type { ShapeLayer } from "../design/shapes";
 import { EXAMPLE_REQUEST } from "../lib/example";
 
 export const MAX_CHARS = 5000;
@@ -76,8 +78,6 @@ const HOW_WORDS = (() => {
 
 const TILES = [
   {
-    sd: 2.4,
-    sbd: 4.4,
     bg: "#E0F0F6",
     clip: "polygon(9% 0, 100% 0, 91% 100%, 0 100%)",
     n: "01",
@@ -85,8 +85,6 @@ const TILES = [
     d: "The original wording is kept exactly as written, beside every result.",
   },
   {
-    sd: 2.7,
-    sbd: 4.7,
     bg: "#D6EBF3",
     clip: "polygon(0 0, 91% 0, 100% 100%, 9% 100%)",
     n: "02",
@@ -94,8 +92,6 @@ const TILES = [
     d: "One at a time, most important first. Vague answers get an easier follow-up.",
   },
   {
-    sd: 3.0,
-    sbd: 5.0,
     bg: "#C6E2EE",
     clip: "polygon(0 7%, 100% 0, 93% 100%, 5% 93%)",
     n: "03",
@@ -103,8 +99,6 @@ const TILES = [
     d: "See what each answer would change: what it settles, adds, or makes unnecessary.",
   },
   {
-    sd: 3.3,
-    sbd: 5.3,
     bg: "#D0E7F1",
     clip: "polygon(6% 0, 95% 7%, 100% 100%, 0 92%)",
     n: "04",
@@ -116,9 +110,6 @@ const TILES = [
 const NOTES = [
   {
     status: "confirmed" as const,
-    pop: "br-p1",
-    rot: "br-r1",
-    paper: "#BBF7D0",
     badge: "bg-emerald-100 text-emerald-900",
     label: "Confirmed",
     title: "Explicit and specific",
@@ -129,9 +120,6 @@ const NOTES = [
   },
   {
     status: "unclear" as const,
-    pop: "br-p2",
-    rot: "br-r2",
-    paper: "#FEF08A",
     badge: "bg-amber-100 text-amber-900",
     label: "Unclear",
     title: "Mentioned, but vague",
@@ -142,9 +130,6 @@ const NOTES = [
   },
   {
     status: "missing" as const,
-    pop: "br-p3",
-    rot: "br-r3",
-    paper: "#FECACA",
     badge: "bg-rose-100 text-rose-900",
     label: "Missing",
     title: "Never mentioned",
@@ -154,6 +139,57 @@ const NOTES = [
     ink: "#7F1D1D",
   },
 ];
+
+/** Each tile rides the swell a little behind the one before it, so the wave seems to pass along
+ *  the row; slightly different periods keep them from moving in lockstep. */
+const FLOAT = [
+  { delay: -0.2, period: 5.4 },
+  { delay: -1.9, period: 5.9 },
+  { delay: -3.5, period: 5.1 },
+  { delay: -4.6, period: 5.6 },
+];
+
+/** A tile floating on the water: it surfaces once (when its section scrolls into view), then
+ *  bobs and rocks around its waterline for as long as it is on screen. */
+function Floating({
+  index,
+  row,
+  children,
+}: {
+  index: number;
+  /** Where the swipeable row becomes a grid. */
+  row: "md" | "lg";
+  children: ReactNode;
+}) {
+  const f = FLOAT[index % FLOAT.length] ?? { delay: 0, period: 5.4 };
+  return (
+    <li
+      className={`br-surface flex w-[82%] max-w-[340px] flex-none snap-center ${row === "md" ? "md:w-auto md:max-w-none" : "lg:w-auto lg:max-w-none"}`}
+      style={{ animationDelay: `${(0.15 + index * 0.18).toFixed(2)}s` }}
+    >
+      <div
+        className="br-float flex flex-1"
+        style={{ animationDelay: `${f.delay}s`, animationDuration: `${f.period}s` }}
+      >
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** One layer of a wave band, laid over the bottom of a section (behind or in front of tiles). */
+function Water({ layer, height, front }: { layer: ShapeLayer; height: number; front?: boolean }) {
+  return (
+    <Sea
+      layers={[layer]}
+      height={height}
+      className={`absolute! inset-x-0 bottom-0 ${front ? "pointer-events-none z-[2]" : "z-0"}`}
+    />
+  );
+}
+
+const [LABELS_BACK, LABELS_FRONT] = SEA_LABELS;
+const [HOW_BACK, HOW_FRONT] = SEA_HOW;
 
 /** Starts a section's animations once it scrolls into view (or at once without an observer). */
 function useGate<T extends Element>() {
@@ -222,7 +258,7 @@ export function InputPage({
 
   return (
     <div
-      className={`flex min-h-screen flex-col font-hand text-[17px] ${introSeen ? "br-intro-seen" : ""}`}
+      className={`flex min-h-dvh flex-col font-hand text-[17px] ${introSeen ? "br-intro-seen" : ""}`}
     >
       <TopBar
         onLogo={() => window.scrollTo({ top: 0 })}
@@ -306,7 +342,7 @@ export function InputPage({
           </div>
           <div className="br-rise relative mx-auto flex max-w-[920px] flex-col items-center gap-[22px] text-center">
             <h1
-              className="br-gulp m-0 text-[clamp(40px,8vw,72px)] leading-[1.12] font-bold tracking-[-0.02em]"
+              className="br-gulp m-0 text-[clamp(34px,9.5vw,72px)] leading-[1.12] font-bold tracking-[-0.02em]"
               aria-label="Improvise. Adapt. Overcome."
             >
               <span aria-hidden="true">
@@ -315,8 +351,8 @@ export function InputPage({
                     key={w.word}
                     className={
                       w.syne
-                        ? "mx-auto mt-1 block font-syne text-[1.12em] font-extrabold tracking-[0.01em] whitespace-nowrap"
-                        : "mr-[0.28em] inline-block whitespace-nowrap"
+                        ? "mx-auto mt-1 block font-syne text-[0.8em] font-extrabold tracking-[0.01em] whitespace-nowrap sm:text-[1.12em]"
+                        : "block whitespace-nowrap sm:mr-[0.28em] sm:inline-block"
                     }
                     style={{ color: w.color }}
                   >
@@ -468,13 +504,14 @@ export function InputPage({
         </section>
         <Sea layers={SEA_PASTE} height={140} className="-mt-px bg-brand-powder" />
 
-        {/* Labels: three sticky notes burst out and swing from their tape on hover. */}
+        {/* Labels: three tiles floating on the waves. On phones they sit side by side in a
+            swipeable row, so every tile stays on the water. */}
         <section
           id="labels"
           ref={labelsRef}
-          className={`br-gate ${labelsGo ? "br-go" : ""} scroll-mt-20 bg-brand-powder px-5 pt-6 pb-[72px] sm:px-8`}
+          className={`br-gate ${labelsGo ? "br-go" : ""} relative scroll-mt-20 overflow-hidden bg-brand-powder px-5 pt-6 sm:px-8`}
         >
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-9">
+          <div className="relative z-[1] mx-auto flex max-w-[1200px] flex-col gap-6">
             <div className="flex flex-col gap-2.5 text-center">
               <h2 className="br-reveal m-0 text-[clamp(28px,4vw,40px)] leading-tight font-bold tracking-[-0.02em] text-slate-900">
                 Every line gets a label. Every label has evidence.
@@ -483,14 +520,13 @@ export function InputPage({
                 Three statuses, always shown with a word and an icon, never colour alone.
               </p>
             </div>
-            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5 p-0">
-              {NOTES.map((n) => (
-                <li key={n.label} className={`br-pop ${n.pop} flex`}>
+            <ul className="br-raft -mx-5 m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto px-5 pt-8 pb-[32px] md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
+              {NOTES.map((n, i) => (
+                <Floating key={n.label} index={i} row="md">
                   <div
-                    className={`br-sticky ${n.rot} flex flex-1 flex-col gap-3.5 px-7 pt-10 pb-[30px]`}
-                    style={{ background: n.paper }}
+                    className="br-tile flex flex-1 flex-col gap-3.5 rounded-[22px] bg-white px-6 pt-6 pb-14 shadow-[0_22px_40px_-24px_rgba(29,53,87,0.55)] ring-1 ring-white"
+                    style={{ borderTop: `6px solid ${n.line}` }}
                   >
-                    <div className="br-tape" aria-hidden="true" />
                     <span
                       className={`inline-flex items-center gap-1.5 self-start rounded-full px-3 py-[5px] font-sans text-[13px] font-bold ${n.badge}`}
                     >
@@ -504,7 +540,7 @@ export function InputPage({
                     <code
                       className="rounded-lg px-3 py-2.5 font-mono text-[13px]"
                       style={{
-                        background: "rgba(255,255,255,0.6)",
+                        background: "rgba(168,218,220,0.25)",
                         borderLeft: `3px solid ${n.line}`,
                         color: n.ink,
                       }}
@@ -512,20 +548,21 @@ export function InputPage({
                       {n.example}
                     </code>
                   </div>
-                </li>
+                </Floating>
               ))}
             </ul>
           </div>
+          {LABELS_BACK && <Water layer={LABELS_BACK} height={110} />}
+          {LABELS_FRONT && <Water layer={LABELS_FRONT} height={110} front />}
         </section>
-        <Sea layers={SEA_LABELS} height={110} className="bg-brand-powder" />
 
-        {/* How it works: the heading's letters fly in, then four tiles slide out and bob. */}
+        {/* How it works: the heading's letters fly in, then four tiles surface and float. */}
         <section
           id="how"
           ref={howRef}
-          className={`br-gate ${howGo ? "br-go" : ""} scroll-mt-20 bg-brand-cerulean px-5 pt-6 pb-[72px] sm:px-8`}
+          className={`br-gate ${howGo ? "br-go" : ""} relative scroll-mt-20 overflow-hidden bg-brand-cerulean px-5 pt-10 sm:px-8`}
         >
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-8">
+          <div className="relative z-[1] mx-auto flex max-w-[1200px] flex-col gap-6">
             <h2
               className="m-0 text-center text-[clamp(28px,4vw,40px)] leading-tight font-bold tracking-[-0.02em] text-white"
               aria-label="From vague message to usable brief."
@@ -541,31 +578,31 @@ export function InputPage({
                 ))}
               </span>
             </h2>
-            <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4 p-0">
-              {TILES.map((s) => (
-                <li
-                  key={s.n}
-                  className="br-tileout flex"
-                  style={{ animationDelay: `${s.sd}s, ${s.sbd}s` }}
-                >
-                  <div
-                    className="br-tile flex flex-1 flex-col gap-2.5 px-[42px] py-7"
-                    style={{ background: s.bg, clipPath: s.clip }}
-                  >
-                    <span className="self-start rounded-full bg-brand-button px-2.5 py-1 font-mono text-[13px] font-medium text-white">
-                      {s.n}
-                    </span>
-                    <h3 className="m-0 text-[19px] leading-tight font-bold text-slate-900">
-                      {s.t}
-                    </h3>
-                    <p className="m-0 text-sm leading-normal text-[#2C5F7C]">{s.d}</p>
+            <ol className="br-raft -mx-5 m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto px-5 pt-8 pb-[22px] lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+              {TILES.map((t, i) => (
+                <Floating key={t.n} index={i} row="lg">
+                  {/* The shadow sits on a wrapper: a clip-path would cut it off. */}
+                  <div className="flex flex-1 drop-shadow-[0_14px_14px_rgba(29,53,87,0.32)]">
+                    <div
+                      className="br-tile flex flex-1 flex-col gap-2.5 px-[38px] pt-7 pb-12"
+                      style={{ background: t.bg, clipPath: t.clip }}
+                    >
+                      <span className="self-start rounded-full bg-brand-button px-2.5 py-1 font-mono text-[13px] font-medium text-white">
+                        {t.n}
+                      </span>
+                      <h3 className="m-0 text-[19px] leading-tight font-bold text-slate-900">
+                        {t.t}
+                      </h3>
+                      <p className="m-0 text-sm leading-normal text-[#2C5F7C]">{t.d}</p>
+                    </div>
                   </div>
-                </li>
+                </Floating>
               ))}
             </ol>
           </div>
+          {HOW_BACK && <Water layer={HOW_BACK} height={90} />}
+          {HOW_FRONT && <Water layer={HOW_FRONT} height={90} front />}
         </section>
-        <Sea layers={SEA_HOW} height={90} className="bg-brand-cerulean" />
       </main>
 
       <footer className="bg-brand-navy px-5 pt-8 pb-10 font-sans text-brand-powder sm:px-8">

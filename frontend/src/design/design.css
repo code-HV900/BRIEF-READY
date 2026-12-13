@@ -386,124 +386,47 @@
   animation: br-in 0.5s cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
 
-/* ---- landing: sticky notes burst out from under the paste box and swing from their tape ---- */
-.br-sticky {
-  position: relative;
-  transform-origin: 50% -6px;
-  transform: rotate(var(--r));
-  border-radius: 3px;
-  box-shadow:
-    0 1px 2px rgba(29, 53, 87, 0.1),
-    0 14px 20px -12px rgba(29, 53, 87, 0.4);
-  transition: box-shadow 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+/* ---- landing: tiles floating on the waves ----
+   A tile first surfaces from the water (once, when its section scrolls into view), then rides
+   the swell: it rises and falls and rocks around its waterline, like a raft. The pivot is the
+   bottom edge, which sits in the front wave, so the water hides where it dips in. */
+.br-surface {
+  animation: br-surface 1.6s cubic-bezier(0.22, 1.25, 0.36, 1) both;
 }
-.br-r1 {
-  --r: -2deg;
-}
-.br-r2 {
-  --r: 1.5deg;
-}
-.br-r3 {
-  --r: -1deg;
-}
-.br-sticky:hover {
-  animation: br-swing 2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-  box-shadow:
-    0 2px 3px rgba(29, 53, 87, 0.1),
-    0 36px 44px -20px rgba(29, 53, 87, 0.5);
-}
-.br-sticky::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 30px;
-  height: 30px;
-  background: linear-gradient(315deg, #a8dadc 50%, rgba(29, 53, 87, 0.14) 50%);
-}
-.br-tape {
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  width: 96px;
-  height: 26px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 1px 2px rgba(29, 53, 87, 0.12);
-  transform: translateX(-50%) rotate(-3deg);
-}
-@keyframes br-swing {
-  0% {
-    transform: rotate(var(--r));
-  }
-  14% {
-    transform: rotate(calc(var(--r) + 9deg));
-  }
-  32% {
-    transform: rotate(calc(var(--r) - 6deg));
-  }
-  50% {
-    transform: rotate(calc(var(--r) + 3.5deg));
-  }
-  68% {
-    transform: rotate(calc(var(--r) - 1.8deg));
-  }
-  84% {
-    transform: rotate(calc(var(--r) + 0.6deg));
-  }
-  100% {
-    transform: rotate(var(--r));
-  }
-}
-.br-pop {
-  animation: br-pop 1.7s cubic-bezier(0.34, 1.45, 0.5, 1) 0.3s both;
-}
-.br-p1 {
-  --x: calc(100% + 20px);
-}
-.br-p2 {
-  --x: 0px;
-}
-.br-p3 {
-  --x: calc(-100% - 20px);
-}
-@keyframes br-pop {
+@keyframes br-surface {
   0% {
     opacity: 0;
-    transform: translate(var(--x), -430px) scale(0.15);
+    transform: translateY(110px) rotate(4deg);
+  }
+  45% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(-14px) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.br-float {
+  transform-origin: 50% 100%;
+  animation: br-float 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes br-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.3deg);
   }
   22% {
-    opacity: 1;
-    transform: translate(var(--x), -330px) scale(0.45);
+    transform: translateY(-9px) rotate(0.2deg);
   }
-  100% {
-    opacity: 1;
-    transform: none;
+  48% {
+    transform: translateY(-3px) rotate(1.4deg);
   }
-}
-
-/* ---- landing: "how it works" tiles slide out of the notes and bob ---- */
-.br-tileout {
-  animation:
-    br-tslide 1.4s cubic-bezier(0.34, 1.4, 0.5, 1) both,
-    br-bob 4.5s ease-in-out infinite alternate;
-  filter: drop-shadow(0 14px 14px rgba(29, 53, 87, 0.32));
-}
-@keyframes br-tslide {
-  from {
-    opacity: 0;
-    transform: translateY(-440px) scale(0.3);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes br-bob {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-8px);
+  74% {
+    transform: translateY(-12px) rotate(-0.3deg);
   }
 }
 .br-tile {
@@ -512,23 +435,28 @@
     background-color 0.7s;
 }
 .br-tile:hover {
-  transform: translateY(-12px) scale(1.02);
-  background: #f1faee !important;
+  transform: translateY(-10px);
+}
+/* The swipeable row of tiles on phones: no scrollbar, the half-visible next tile says "swipe". */
+.br-raft {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.br-raft::-webkit-scrollbar {
+  display: none;
 }
 
 /* Sections below the fold wait until they scroll into view. */
-.br-gate .br-pop,
+.br-gate .br-surface,
 .br-gate .br-fa,
 .br-gate .br-fb,
-.br-gate .br-fc,
-.br-gate .br-tileout {
+.br-gate .br-fc {
   animation-play-state: paused;
 }
-.br-gate.br-go .br-pop,
+.br-gate.br-go .br-surface,
 .br-gate.br-go .br-fa,
 .br-gate.br-go .br-fb,
-.br-gate.br-go .br-fc,
-.br-gate.br-go .br-tileout {
+.br-gate.br-go .br-fc {
   animation-play-state: running;
 }
 

@@ -187,16 +187,16 @@ budget_and_resources:
   simple_question: What budget range are you comfortable with?
   why: The budget decides how much can be built in the first version.
   options:
-    - "Under $500"
-    - "$500–$2,000"
-    - "$2,000–$5,000"
-    - "More than $5,000"
-  suggested: "$500–$2,000"
+    - "Under ₹25,000"
+    - "₹25,000–₹1,00,000"
+    - "₹1,00,000–₹3,00,000"
+    - "More than ₹3,00,000"
+  suggested: "₹25,000–₹1,00,000"
   option_notes:
-    "Under $500": "A template-based site with few pages."
-    "$500–$2,000": "A small custom site."
-    "$2,000–$5,000": "A larger site, or online booking or ordering."
-    "More than $5,000": "Custom features such as a full online shop."
+    "Under ₹25,000": "A template-based site with few pages."
+    "₹25,000–₹1,00,000": "A small custom site."
+    "₹1,00,000–₹3,00,000": "A larger site, or online booking or ordering."
+    "More than ₹3,00,000": "Custom features such as a full online shop."
 
 responsibilities:
   label: Responsibilities

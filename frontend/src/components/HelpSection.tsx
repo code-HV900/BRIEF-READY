@@ -110,7 +110,7 @@ const BUTTONS: { name: string; what: ReactNode }[] = [
   { name: "Download .md", what: "Saves the brief as a Markdown file." },
   {
     name: "Download PDF",
-    what: "Opens your browser's print window with just the brief. Choose “Save as PDF” as the destination.",
+    what: "Saves the brief, with your edits, as a PDF file. Rupee amounts show as “Rs.” in the PDF.",
   },
   { name: "Start over", what: "Clears this session so you can paste a new request." },
 ];

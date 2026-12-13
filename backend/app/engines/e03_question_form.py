@@ -64,7 +64,7 @@ from app.models.question import (
 )
 from app.models.requirement import RequirementRecord
 
-QUESTIONS_PROMPT = ("questions", "v5")
+QUESTIONS_PROMPT = ("questions", "v6")
 MAX_QUESTIONS = 12
 TYPES_PATH = Path(__file__).resolve().parent.parent / "knowledge" / "project_types.yaml"
 TYPE_AREA = "functions_and_content"
@@ -197,13 +197,20 @@ def build_questions(
         elif qtype is not QuestionType.MULTIPLE_CHOICE:
             options = []
         options = list(dict.fromkeys(options))
+        foreign_money = qtype is QuestionType.MULTIPLE_CHOICE and any(
+            _FOREIGN_MONEY.search(o) for o in options
+        )
+        if foreign_money:  # rupees are the standard unit: use the rupee ranges, not a conversion
+            options = list(load_answer_checks().budget_choices)
         if qtype is QuestionType.YES_NO and not is_yes_no_text(text):
             mapped = decision_question(key) if key else None
             if mapped and is_yes_no_text(mapped):
                 text = mapped  # "Who will update...?" can't be answered yes/no: use the map's
             else:
                 qtype = QuestionType.TEXT
-        suggested = normalise_suggestion(qtype, options, cand.suggested_answer)
+        suggested = (
+            None if foreign_money else normalise_suggestion(qtype, options, cand.suggested_answer)
+        )
         if qtype is QuestionType.DATE and suggested and suggested < date.today().isoformat():
             suggested = None  # the model's idea of "today" can be years out: never suggest the past
         basis = ground_suggestion(original, cand.suggestion_quote) if suggested else None
@@ -692,6 +699,10 @@ def request_date(original: str, today: date | None = None) -> tuple[str, str] | 
     return when.isoformat(), m.group(0).strip()
 
 
+# Money in another currency in AI-written options ("$500", "USD 2,000"). Budgets are in rupees.
+_FOREIGN_MONEY = re.compile(r"[$€£]|\b(?:USD|EUR|GBP|dollars?|euros?)\b", re.IGNORECASE)
+
+
 def _money(q: Question) -> bool:
     return q.decision_area == "budget_and_resources" or bool(
         re.search(r"\b(budget|spend|cost|price|pay you|fee)\b", q.text, re.IGNORECASE)
@@ -783,7 +794,7 @@ _MONTHS = (
 _WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday weekend".split()
 _NUMBER_WORDS = (
     "one two three four five six seven eight nine ten eleven twelve twenty thirty forty "
-    "fifty hundred thousand dozen"
+    "fifty hundred thousand lakh lakhs crore crores dozen"
 ).split()
 
 

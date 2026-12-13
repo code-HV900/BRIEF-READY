@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { analyseExample, openItem } from "./helpers";
@@ -97,6 +99,21 @@ test("paste, answer, approve, undo, submit and copy the brief", async ({ page, c
   await expect(page.getByRole("button", { name: "✓ Copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain("# Project brief (draft)");
+  // Download PDF saves a real PDF file straight away (no print dialog).
+  let printed = false;
+  await page.exposeFunction("markPrinted", () => (printed = true));
+  await page.evaluate(() => {
+    window.print = () => void (window as unknown as { markPrinted: () => void }).markPrinted();
+  });
+  const [pdf] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download PDF" }).click(),
+  ]);
+  expect(pdf.suggestedFilename()).toBe("project-brief.pdf");
+  const bytes = readFileSync((await pdf.path()) ?? "");
+  expect(bytes.subarray(0, 8).toString()).toBe("%PDF-1.4");
+  expect(bytes.toString()).toContain("(Project brief \\(draft\\))");
+  expect(printed).toBe(false);
   await page.getByRole("button", { name: "Back to review" }).click();
   await expect(page.getByRole("heading", { name: "Here’s what we found" })).toBeVisible();
 });
@@ -134,7 +151,7 @@ test("keyboard: tabs move with arrow keys", async ({ page }) => {
 
 test("help opens from the header and explains every main button", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^❓ Help$/ }).click();
+  await page.getByRole("button", { name: "Help", exact: true }).click();
   const help = page.locator("details#help");
   await expect(help).toHaveAttribute("open", "");
   for (const name of ["Use this", "Not sure yet", "Build brief", "Download PDF"]) {

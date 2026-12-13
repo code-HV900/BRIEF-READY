@@ -127,7 +127,7 @@ function Shell() {
   }, [screen]);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-2"

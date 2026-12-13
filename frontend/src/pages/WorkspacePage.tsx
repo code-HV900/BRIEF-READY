@@ -60,34 +60,40 @@ function SummaryBand({ session }: { session: ProjectSession }) {
   const p = progress(session);
   const conflicts = session.conflicts.filter((c) => !c.resolved).length;
   const recheck = session.requirements.filter((r) => r.flags.includes("impact_review")).length;
-  const box = "flex items-center gap-3 rounded-2xl border px-[18px] py-3.5";
+  const box = "flex items-center gap-3 rounded-2xl border px-3 py-2.5 sm:px-[18px] sm:py-3.5";
   return (
     <section
       aria-label="Summary"
-      className="relative z-[2] bg-brand-navy px-5 py-[22px] text-white sm:px-7"
+      className="relative z-[2] bg-brand-navy px-4 py-3.5 text-white sm:px-7 sm:py-[22px] lg:px-10"
     >
-      <ul className="m-0 mx-auto flex max-w-[1360px] list-none flex-wrap items-stretch gap-3.5 p-0">
+      <ul className="m-0 mx-auto grid max-w-[1760px] list-none grid-cols-3 items-stretch gap-2 p-0 sm:flex sm:flex-wrap sm:gap-3.5">
         {(["confirmed", "unclear", "missing"] as const).map((s) => (
-          <li key={s} className={`${box} flex-[1_1_160px] border-white/10 bg-white/[0.06]`}>
-            <span className="text-[32px] font-extrabold tracking-[-0.03em] tabular-nums">
+          <li
+            key={s}
+            className={`${box} flex-[1_1_160px] flex-col items-start gap-0.5! border-white/10 bg-white/[0.06] sm:flex-row sm:items-center sm:gap-3!`}
+          >
+            <span className="text-2xl leading-none font-extrabold tracking-[-0.03em] tabular-nums sm:text-[32px]">
               <CountUp value={count(s)} />
             </span>
             <span className="flex flex-col">
               <span className="text-[13px] font-bold" style={{ color: STAT[s].color }}>
                 ● {STAT[s].label}
               </span>
-              <span className="text-xs text-brand-powder">{STAT[s].hint}</span>
+              <span className="hidden text-xs text-brand-powder sm:block">{STAT[s].hint}</span>
             </span>
           </li>
         ))}
-        <li className={`${box} flex-[2_1_300px] border-white/10 bg-white/[0.06]`}>
+        <li className={`${box} col-span-3 flex-[2_1_300px] border-white/10 bg-white/[0.06]`}>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <p className="m-0 text-sm text-white">
               <b>
                 {p.done} of {p.total} answered
               </b>
               {p.done < p.total && (
-                <span className="text-brand-powder"> · open ones stay “To be confirmed”</span>
+                <span className="hidden text-brand-powder sm:inline">
+                  {" "}
+                  · open ones stay “To be confirmed”
+                </span>
               )}
             </p>
             <div
@@ -109,7 +115,7 @@ function SummaryBand({ session }: { session: ProjectSession }) {
         </li>
         {(conflicts > 0 || recheck > 0) && (
           <li
-            className={`${box} flex-[2_1_300px] border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.12)]`}
+            className={`${box} col-span-3 flex-[2_1_300px] border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.12)]`}
           >
             <svg
               width="22"
@@ -162,7 +168,7 @@ export function WorkspacePage({ onBrief, onHome }: { onBrief: () => void; onHome
 
   return (
     <div
-      className="relative flex min-h-screen flex-col overflow-hidden"
+      className="relative flex min-h-dvh flex-col overflow-hidden"
       style={{ background: PAGE_BACKGROUND }}
     >
       <PageBackdrop />
@@ -184,9 +190,11 @@ export function WorkspacePage({ onBrief, onHome }: { onBrief: () => void; onHome
             <button
               type="button"
               onClick={onHome}
-              className="br-btn min-h-11 rounded-full px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-slate-300 ring-inset hover:bg-white"
+              aria-label="Start over"
+              className="br-btn min-h-11 min-w-11 rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap text-slate-900 ring-1 ring-slate-300 ring-inset hover:bg-white sm:px-4"
             >
-              ↺ Start over
+              <span aria-hidden="true">↺</span>
+              <span className="hidden sm:inline"> Start over</span>
             </button>
             <button type="button" onClick={onBrief} className={RED_BUTTON}>
               Build brief
@@ -199,7 +207,7 @@ export function WorkspacePage({ onBrief, onHome }: { onBrief: () => void; onHome
 
       <main
         id="main"
-        className="relative z-[2] mx-auto box-border flex w-full max-w-[1360px] flex-1 flex-col gap-5 px-5 pt-10 pb-[260px] sm:px-7"
+        className="relative z-[2] mx-auto box-border flex w-full max-w-[1760px] flex-1 flex-col gap-5 px-5 pt-10 pb-[260px] sm:px-7 lg:px-10"
       >
         <div className="flex flex-col gap-1">
           <h1 className="m-0 text-[28px] font-bold tracking-[-0.02em]">Here’s what we found</h1>
@@ -233,7 +241,7 @@ export function WorkspacePage({ onBrief, onHome }: { onBrief: () => void; onHome
           onSelectQuestion={() => document.getElementById("questions-title")?.scrollIntoView()}
         />
 
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] xl:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)_minmax(320px,1.25fr)]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] xl:grid-cols-[minmax(260px,1fr)_minmax(0,2.2fr)_minmax(360px,1.35fr)]">
           {/* Ask the client: first on small screens, the wide middle column on large ones. */}
           <section
             aria-labelledby="questions-title"
