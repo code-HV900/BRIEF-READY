@@ -23,3 +23,6 @@ services:
         value: gemini,groq,fixture
       - key: LLM_TEMPERATURE
         value: "0.1"
+      # Optional: the team's Google Form for site feedback. Unset: the feedback section stays hidden.
+      - key: FEEDBACK_FORM_URL
+        sync: false

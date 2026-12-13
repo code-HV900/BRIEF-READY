@@ -146,6 +146,13 @@ If you create the service as a plain **Web Service** instead of a Blueprint, Ren
 `GROQ_API_KEY`, `GROQ_MODEL` and `GROQ_REASONING_EFFORT` under **Environment** yourself. The other settings are built
 into the image.
 
+**Feedback section (optional).** The landing page can link to a Google Form where visitors say what they think of
+the site. Create the form in Google Forms, copy its share link (`https://forms.gle/...` or
+`https://docs.google.com/forms/...`), and set it as `FEEDBACK_FORM_URL` under the service's **Environment**
+settings. Render restarts the service, and the "Tell us how BriefReady did" section appears above the footer.
+Without it, or with any link that is not a Google Form, the section stays hidden. Answers are stored in the form
+owner's Google account, not by BriefReady.
+
 Notes on the free plan:
 - The service sleeps after 15 minutes without visits, and the next visit takes about a minute to wake it.
 - Sessions live in memory, so they are lost when the service sleeps or restarts.

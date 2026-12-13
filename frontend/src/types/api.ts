@@ -77,6 +77,8 @@ export interface Health {
   configured_providers: string[];
   active_provider: string | null;
   fixture_mode: boolean;
+  /** The team's Google Form for site feedback; null when none is set. */
+  feedback_url?: string | null;
 }
 
 // --- What-if explorer (E12): previews only, nothing is recorded ----------------------------

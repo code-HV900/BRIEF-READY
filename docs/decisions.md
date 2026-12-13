@@ -632,3 +632,18 @@ Format: date · decision · reason · approved by
   is behind the tiles and the front wave covers their bottom edge. On phones the tiles sit in a swipeable row so
   they all stay on the water. Everything stops under reduced motion.
 
+### 2026-12-13 · Feedback section on the landing page (Google Form)
+- **Asked for by:** V Harshith, who chose a Google Form for storage and the landing page for placement.
+- **Why a Google Form and not our server:** BriefReady has no database (CLAUDE.md §1), and Render's free plan wipes
+  the disk whenever the service sleeps or restarts, so feedback saved by our backend would be lost. A Google Form
+  keeps answers in the team's Google account with no new dependency and no change to our data model.
+- **How it works:** the form's link is a setting, `FEEDBACK_FORM_URL` (Render **Environment**, never in the code).
+  `/api/health` returns it as `feedback_url`, and the landing page shows a "Tell us how BriefReady did" section
+  with a "Give feedback" link that opens the form in a new tab. Only https Google Forms links (`forms.gle`,
+  `docs.google.com/forms/`) are accepted, on the server and again in the browser; anything else, or no setting,
+  hides the section, so the page never offers a link that goes nowhere (CLAUDE.md §2.10).
+- **Privacy:** the section says Google stores the answers and asks people not to include confidential or personal
+  data. The form's questions, and whether it asks for an email address, are up to the form's owner.
+- **To do (team):** create the form and set `FEEDBACK_FORM_URL` in Render. Until then the live site shows no
+  feedback section.
+

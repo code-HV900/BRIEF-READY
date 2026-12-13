@@ -52,6 +52,11 @@ async function scan(page: Page, screen: string) {
 test("every screen passes an automated WCAG 2.1 AA scan", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Analyse request/ })).toBeVisible();
+  // The feedback section shows once the server names a form (a placeholder in this run).
+  await expect(page.getByRole("link", { name: /Give feedback/ })).toHaveAttribute(
+    "href",
+    "https://forms.gle/e2e-placeholder",
+  );
   await scan(page, "input");
 
   await analyseExample(page);

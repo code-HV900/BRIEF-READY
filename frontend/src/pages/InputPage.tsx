@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 
+import { FeedbackSection } from "../components/FeedbackSection";
 import { HelpSection } from "../components/HelpSection";
 import { RED_BUTTON, TopBar } from "../components/TopBar";
 import { ArrowIcon, Mountains, Sea, StatusIcon } from "../design/Landscape";
@@ -603,6 +604,9 @@ export function InputPage({
           {HOW_BACK && <Water layer={HOW_BACK} height={90} />}
           {HOW_FRONT && <Water layer={HOW_FRONT} height={90} front />}
         </section>
+
+        {/* Feedback: a link to the team's Google Form (hidden when none is set). */}
+        <FeedbackSection />
       </main>
 
       <footer className="bg-brand-navy px-5 pt-8 pb-10 font-sans text-brand-powder sm:px-8">

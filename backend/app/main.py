@@ -82,6 +82,8 @@ def health(chain: Annotated[LLMChain, Depends(default_chain)]) -> dict[str, obje
         # "Active" means first configured provider in order; it may still fall back at call time.
         "active_provider": active,
         "fixture_mode": active == "fixture",
+        # Where the landing page's "Give feedback" link goes (a Google Form), or None.
+        "feedback_url": settings.feedback_form_url,
     }
 
 

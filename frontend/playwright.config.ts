@@ -24,7 +24,12 @@ export default defineConfig({
       cwd: "../backend",
       url: `http://localhost:${API_PORT}/api/health`,
       // Every test runs from one machine, so the per-IP AI limit is raised for this run only.
-      env: { LLM_PROVIDER_ORDER: "fixture", RATE_LIMIT_PER_MINUTE: "200" },
+      // A placeholder feedback form, so the landing page's feedback section is tested too.
+      env: {
+        LLM_PROVIDER_ORDER: "fixture",
+        RATE_LIMIT_PER_MINUTE: "200",
+        FEEDBACK_FORM_URL: "https://forms.gle/e2e-placeholder",
+      },
       reuseExistingServer: false,
     },
     {

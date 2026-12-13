@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -25,6 +26,20 @@ def _strip_comment(value: str) -> str:
 
 def _env(name: str, default: str = "") -> str:
     return _strip_comment(os.getenv(name, default))
+
+
+def feedback_form_url(value: str) -> str | None:
+    """The team's Google Form for site feedback, or None. Only an https Google Forms address is
+    accepted, so a typo or a stray value never puts some other link on the landing page."""
+    value = value.strip()
+    parts = urlsplit(value)
+    if parts.scheme != "https" or parts.username or parts.password:
+        return None
+    if parts.hostname == "forms.gle" and parts.path.strip("/"):
+        return value
+    if parts.hostname == "docs.google.com" and parts.path.startswith("/forms/"):
+        return value
+    return None
 
 
 @dataclass(frozen=True)
@@ -59,6 +74,10 @@ class Settings:
     # Built frontend to serve from the API (production container). Unset in development.
     frontend_dist: Path | None = field(
         default_factory=lambda: Path(_env("FRONTEND_DIST")) if _env("FRONTEND_DIST") else None
+    )
+    # Google Form where visitors leave feedback about the site (landing page). Unset: no section.
+    feedback_form_url: str | None = field(
+        default_factory=lambda: feedback_form_url(_env("FEEDBACK_FORM_URL"))
     )
     cors_origins: list[str] = field(
         default_factory=lambda: _csv(_env("CORS_ORIGINS", "http://localhost:5173"))
