@@ -42,10 +42,9 @@ function mockApi(overrides: Record<string, unknown> = {}) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
-  it("shows the privacy warning before anything is pasted", async () => {
+  it("shows Demo mode when the server only has saved responses", async () => {
     mockApi();
     render(<App />);
-    expect(screen.getByText(/don’t paste confidential or personal data/i)).toBeInTheDocument();
     expect(await screen.findByTitle("Saved responses only")).toHaveTextContent("Demo mode");
   });
 

@@ -197,10 +197,6 @@ export function HelpSection() {
               decisions depend on it, and how easy it is to answer.
             </li>
             <li>
-              <strong>Privacy:</strong> don’t paste confidential or personal information. The
-              request is sent to a free AI service.
-            </li>
-            <li>
               <strong>Saved responses:</strong> when the AI is busy, the example request uses
               answers recorded earlier. The page says so when that happens.
             </li>

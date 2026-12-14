@@ -90,9 +90,6 @@ Settings live in `backend/.env`, which git ignores. The full list is in [.env.ex
 
 Model names are never hard-coded. Free-tier models change often, so check each provider's current list.
 
-**Privacy:** free tiers may use what you send to improve the provider's products. Use synthetic or anonymised
-requests only. The app shows this warning too.
-
 ## Evaluation
 
 `eval/run_eval.py` runs the pipeline and a plain single-prompt baseline on 6 synthetic, hand-labelled requests. They

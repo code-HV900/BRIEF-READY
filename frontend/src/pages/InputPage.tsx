@@ -1,7 +1,7 @@
 // Screen 1 (approved design, "Main"): the landing page and the paste box. The headline letters fly
 // in and assemble, a red line draws, the paste box unfolds from it. The label tiles and the "how it
 // works" tiles float on the waves: they surface when they scroll into view, then bob and rock with
-// the swell. The privacy warning is required (CLAUDE.md §3).
+// the swell.
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
@@ -274,9 +274,6 @@ export function InputPage({
             <a href="#labels" className="text-slate-900">
               Labels
             </a>
-            <a href="#privacy" className="text-slate-900">
-              Privacy
-            </a>
           </nav>
         }
         actions={
@@ -443,7 +440,7 @@ export function InputPage({
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="e.g. “We want an online platform for our college tech fest…”"
-                  aria-describedby="request-count privacy"
+                  aria-describedby="request-count"
                   aria-invalid={tooLong}
                   className="min-h-[190px] w-full resize-y rounded-2xl border-[1.5px] border-slate-300 bg-white px-5 py-[18px] font-sans text-base leading-[1.65] text-slate-900 transition-[border-color,box-shadow] duration-300 placeholder:text-slate-500 focus:border-brand-link focus:shadow-[0_0_0_4px_rgba(69,123,157,0.18)] focus:outline-none"
                 />
@@ -454,31 +451,7 @@ export function InputPage({
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <p
-                  id="privacy"
-                  className="m-0 inline-flex max-w-xl items-start gap-2 font-sans text-sm text-slate-900"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#E63946"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="mt-0.5 flex-none"
-                  >
-                    <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
-                  </svg>
-                  <span>
-                    <strong>Don’t paste confidential or personal data.</strong> The request goes to
-                    a free AI service (Google Gemini or Groq), which may use it to improve its
-                    products. Nothing is kept here after your session.
-                  </span>
-                </p>
+              <div className="flex flex-wrap items-center justify-end gap-4">
                 <div className="flex flex-wrap items-center gap-2.5 font-sans">
                   {text.length > 0 && (
                     <button

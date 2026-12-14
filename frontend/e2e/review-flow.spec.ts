@@ -8,7 +8,6 @@ import { analyseExample, openItem } from "./helpers";
 test("paste, answer, approve, undo, submit and copy the brief", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
-  await expect(page.locator("#privacy")).toBeVisible();
   await analyseExample(page);
   await expect(page.getByText(/responses recorded earlier/)).toBeVisible(); // rule 10 label
   await page.screenshot({ path: "test-results/screens/1-workspace.png", fullPage: true });

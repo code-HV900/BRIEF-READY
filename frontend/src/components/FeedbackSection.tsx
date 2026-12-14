@@ -44,8 +44,7 @@ export function FeedbackSection() {
             decide what to fix next.
           </p>
           <p className="m-0 text-sm leading-normal text-brand-muted">
-            Opens a short Google Form in a new tab, and Google stores your answers. Please don’t
-            include confidential or personal data.
+            Opens a short Google Form in a new tab.
           </p>
         </div>
         <a

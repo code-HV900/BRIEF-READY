@@ -83,7 +83,8 @@ Rules for using them:
   improvement feature (interpretations, scenarios, follow-ups). Cache responses by
   `hash(prompt + model)` in memory during a session.
 - **Privacy:** free tiers may use inputs to improve the provider's products. Use **synthetic or consented,
-  anonymised** requests only. The UI must show a warning not to paste confidential or personal data.
+  anonymised** requests only. (The UI no longer shows a privacy warning: removed at the team's request on
+  2026-12-14, see `docs/decisions.md`.)
 - **Keys stay server-side.** Keys live only in `backend/.env` (git-ignored). The frontend never sees them.
 - `temperature` should be low (0–0.2) for extraction and classification.
 

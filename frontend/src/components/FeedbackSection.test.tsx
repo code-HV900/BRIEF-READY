@@ -35,7 +35,6 @@ describe("FeedbackSection", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link).toHaveAccessibleName(/opens Google Forms in a new tab/);
     expect(screen.getByRole("region", { name: "Tell us how BriefReady did" })).toBeInTheDocument();
-    expect(screen.getByText(/confidential or personal data/)).toBeInTheDocument();
   });
 
   it.each([null, undefined, "https://evil.example/forms/x"])(

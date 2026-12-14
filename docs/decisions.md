@@ -661,3 +661,16 @@ Format: date · decision · reason · approved by
   or order online", "Share information clearly", "Reach more people, customers or members", "Save time on admin and
   paperwork". The goal question no longer has a suggested default: the goal is the client's reason for the
   project, and any default would be a guess at it (CLAUDE.md §2 rule 5). **For Tvisha to review** (knowledge/).
+
+### 2026-12-14 · Privacy text removed from the site and docs (overrides CLAUDE.md §3)
+- **Asked for by:** V Harshith ("remove the privacy policy stuff from everywhere"), after being told that CLAUDE.md
+  §3 requires the UI to warn against pasting confidential or personal data. Chose to remove all of it.
+- **Removed:** the "Privacy" link in the landing page header; the "Don't paste confidential or personal data…"
+  warning under the request box; the "Privacy:" line in Help & guide; the personal-data sentence in the feedback
+  section; the privacy note in the README; the mention in `docs/architecture.md`. CLAUDE.md §3 no longer asks for
+  a UI warning.
+- **Kept:** the team practice of using synthetic or anonymised requests only (CLAUDE.md §3). The free Gemini and
+  Groq tiers may still use what is sent to improve their products; visitors are no longer told so on the site.
+- **Not changed:** `privacy_policy` in `knowledge/dependency_map.yaml`. It is a question BriefReady asks about the
+  client's project when it needs accounts, not a notice about this site. Earlier entries in this log keep their
+  wording, because they record what was decided at the time.

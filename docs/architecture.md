@@ -111,8 +111,7 @@ calls the API and replaces the local copy with the returned one. Nothing is deci
 
 Screens (redesign, 2026-12-07):
 
-- **Input page:** headline, three-step guide, request box with "Try the example", 5,000-character limit, privacy
-  warning.
+- **Input page:** headline, three-step guide, request box with "Try the example", 5,000-character limit.
 - **Workspace (step 2):** Confirmed/Unclear/Missing counts; conflicts and impact flags; questions grouped Missing →
   Unclear → Confirmed (`lib/questions.ts`: a question takes the most serious status among its linked items; one
   with no item counts as Missing), each with "Why this matters", a suggested answer with **Use this**, the choices,
